@@ -211,19 +211,24 @@ def create_session(
     user_agent: str = "",
 ) -> tuple[str, models.UserSession]:
     token = secrets.token_urlsafe(32)
+    # Derive created_at, last_seen_at and expires_at from one clock reading so
+    # the persisted session lifetime is exactly session_ttl_seconds() with no
+    # microsecond drift between separate clock calls.
+    created = utcnow()
+    expires = created + timedelta(seconds=session_ttl_seconds())
     session = models.UserSession(
         id=secrets.token_hex(16),
         user_id=user.id,
         token_digest=hash_token(token),
         csrf_token=secrets.token_urlsafe(24),
-        created_at=now(),
-        expires_at=future_seconds(session_ttl_seconds()),
-        last_seen_at=now(),
+        created_at=created.isoformat(),
+        expires_at=expires.isoformat(),
+        last_seen_at=created.isoformat(),
         ip_address=(ip_address or "")[:80],
         user_agent=(user_agent or "")[:300],
     )
     db.add(session)
-    user.last_login_at = now()
+    user.last_login_at = created.isoformat()
     return token, session
 
 

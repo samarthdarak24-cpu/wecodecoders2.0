@@ -863,7 +863,9 @@ def run_baseline_raw(baseline_dir: Path, dataset_path: Path) -> dict[str, Any]:
 
 
 def _digest(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    # Hash canonical LF bytes so Windows CRLF checkouts produce the same digest
+    # as Linux checkouts and CI.
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
 
 def main() -> None:

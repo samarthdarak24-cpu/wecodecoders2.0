@@ -2,7 +2,7 @@
   "generated_at": "2026-12-26T04:46:47.261614+00:00",
   "dataset_version": "round3-heldout-v2-synthetic",
   "dataset_file": "C:\\Users\\darak\\Downloads\\3rdhackthon project\\briefready\\backend\\evaluations\\datasets\\round3_heldout_v2_synthetic.json",
-  "dataset_sha256": "ac39586ec7c4e830ce15fdcc23aac4f40487eba9273619790aba7cf56ed5c4de",
+  "dataset_sha256": "135f7192f3ca8b4672ac35afa136578acad54b786002aa654d7c4e209214d369",
   "mode": "deterministic (LLM_PROVIDER=none, NLI_ENABLED=false)",
   "environment": {
     "python": "3.12.10",
