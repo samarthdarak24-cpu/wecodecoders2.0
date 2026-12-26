@@ -8,6 +8,8 @@ const RUN_DIR = process.env.MBA_RUN_DIR;
 if (!RUN_DIR) throw new Error("MBA_RUN_DIR required");
 const SHOTS = path.join(RUN_DIR, "screenshots");
 const TRACES = path.join(RUN_DIR, "traces");
+const OUTPUT = process.env.AUDIT_OUTPUT || "lead_questions_lifecycle.json";
+const PREFIX = process.env.AUDIT_SHOT_PREFIX || "";
 fs.mkdirSync(SHOTS, { recursive: true });
 fs.mkdirSync(TRACES, { recursive: true });
 
@@ -32,7 +34,7 @@ async function api(p) {
     return { status: r.status, body };
   }, p);
 }
-async function shot(name) { await page.screenshot({ path: path.join(SHOTS, name) }); }
+async function shot(name) { await page.screenshot({ path: path.join(SHOTS, `${PREFIX}${name}`) }); }
 async function openProject(title) {
   await page.goto(BASE, { waitUntil: "networkidle" });
   const homeVisible = await page.getByText("Turn your idea into a complete, working application.").isVisible().catch(() => false);
@@ -239,7 +241,7 @@ try {
   try { await shot("lead_lifecycle_error.png"); } catch {}
 } finally {
   report.finished_at = new Date().toISOString();
-  fs.writeFileSync(path.join(TRACES, "lead_questions_lifecycle.json"), JSON.stringify(report, null, 2));
+  fs.writeFileSync(path.join(TRACES, OUTPUT), JSON.stringify(report, null, 2));
   await browser.close();
 }
 console.log(JSON.stringify({ ok: !report.fatal_error && report.passed_core, error: report.fatal_error || null, checks: report.checks, requests: report.requests, audit_actions: undefined }, null, 2));

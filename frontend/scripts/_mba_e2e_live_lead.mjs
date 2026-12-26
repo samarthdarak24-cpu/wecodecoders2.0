@@ -15,7 +15,9 @@ const BASE = process.env.E2E_BASE_URL || "http://localhost:3000";
 const API = process.env.E2E_API_URL || "http://127.0.0.1:8000";
 const CHROME = process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const ROOT = path.resolve(process.cwd(), "..");
-const OUT = path.join(ROOT, "artifacts", "manual_browser_audit", "MBA-20261225T193020Z", "e2e_live");
+const OUT = process.env.E2E_OUT_DIR
+  ? path.resolve(process.env.E2E_OUT_DIR)
+  : path.join(ROOT, "artifacts", "manual_browser_audit", "MBA-20261225T193020Z", "e2e_live");
 const SHOTS = path.join(OUT, "screenshots");
 const TRACES = path.join(OUT, "traces");
 const DOWNLOADS = path.join(OUT, "downloads");
