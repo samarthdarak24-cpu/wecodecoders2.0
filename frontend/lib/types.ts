@@ -349,6 +349,8 @@ export interface Analysis {
     validation_mode?: string;
     segmenter?: string;
     llm?: {
+      provider?: string;
+      model?: string;
       structured_output?: string;
       attempts?: number;
       accepted?: number;

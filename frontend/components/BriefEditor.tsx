@@ -51,6 +51,7 @@ export function BriefEditor({
   saving,
   canEdit = true,
   canApprove = true,
+  showApproveButton = true,
 }: {
   content: Record<string, string>;
   onChange: (key: string, value: string) => void;
@@ -61,6 +62,7 @@ export function BriefEditor({
   saving: boolean;
   canEdit?: boolean;
   canApprove?: boolean;
+  showApproveButton?: boolean;
 }) {
   const [section, setSection] = useState(SECTIONS[0].key);
   const value = content[section] || "";
@@ -110,15 +112,17 @@ export function BriefEditor({
           >
             <Save size={13} /> {saving ? "Saving..." : "Save edits"}
           </button>
-          <button
-            onClick={onApprove}
-            disabled={!canApprove}
-            title={canApprove ? "Approve this brief as the baseline" : "Your role cannot approve briefs"}
-            data-testid="approve-brief"
-            className="flex h-8 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-[11px] font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {approved ? "✓ Approved" : "Approve"}
-          </button>
+          {showApproveButton && (
+            <button
+              onClick={onApprove}
+              disabled={!canApprove}
+              title={canApprove ? "Approve this brief as the baseline" : "Your role cannot approve briefs"}
+              data-testid="approve-brief"
+              className="flex h-8 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-[11px] font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {approved ? "✓ Approved" : "Approve"}
+            </button>
+          )}
         </div>
       </div>
 

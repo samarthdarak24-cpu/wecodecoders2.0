@@ -384,6 +384,33 @@ export function Workspace() {
 
   const selected = requests.find((record) => record.id === selectedId) || null;
 
+  // Deep links from the guided app open the classic advanced workspace straight
+  // on a project (and optional brief/scope tab or Findings category):
+  //   /advanced?project=<requestId>&tab=scope
+  //   /advanced?project=<requestId>&findings=conflicts
+  const deepLinkApplied = useRef(false);
+  useEffect(() => {
+    if (!me || deepLinkApplied.current || requests.length === 0) return;
+    const params = new URLSearchParams(window.location.search);
+    const projectId = params.get("project");
+    if (!projectId || !requests.some((record) => record.id === projectId)) return;
+    deepLinkApplied.current = true;
+    const requestedTab = params.get("tab");
+    const requestedFindings = params.get("findings") || "";
+    const findingTabs: FindingsTab[] = ["radar", "conflicts", "firewall", "dependencies", "questions", "ask", "quality", "changes", "comments"];
+    const focusTab = findingTabs.find((item) => item === requestedFindings) || null;
+    const openFindings = Boolean(requestedFindings);
+    void loadRequest(projectId).then(() => {
+      if (requestedTab && ["source", "requirements", "brief", "scope"].includes(requestedTab)) {
+        setTab(requestedTab as "source" | "requirements" | "brief" | "scope");
+      }
+      if (openFindings) {
+        setShowFindings(true);
+        if (focusTab) setFindingsFocus({ tab: focusTab, nonce: Date.now() });
+      }
+    });
+  }, [me, requests, loadRequest]);
+
   const openFromChat = useCallback(
     async (requestId: string, target: ChatOpenTarget) => {
       await loadRequest(requestId);
