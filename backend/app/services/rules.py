@@ -214,8 +214,10 @@ def _finding(
     module: str = "",
     confidence: float = 0.9,
     source_kind: str | None = None,
+    priority_num: int | None = None,
+    order: int | None = None,
 ) -> dict[str, Any]:
-    return {
+    finding = {
         "id": _fid(kind.split("_")[0]),
         "type": kind,
         "dimension": DIMENSIONS.get(kind, "ambiguity"),
@@ -235,6 +237,50 @@ def _finding(
             kind == "vague_term" and (trigger or "").lower() in {"secure", "instant", "instantly", "premium"}
         ),
     }
+    if priority_num is not None:
+        finding["priority_num"] = priority_num
+    if order is not None:
+        finding["order"] = order
+    return finding
+
+
+def findings_from_decision_specs(
+    specs: list[dict[str, Any]], segments: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Turn domain-profile decision specs into missing_decision findings.
+
+    Findings make the missing decisions visible in the Risk Radar and let the
+    question builder turn each of them into a prioritised clarification
+    question linked to a finding id.
+    """
+    findings: list[dict[str, Any]] = []
+    for spec in specs or []:
+        if not spec.get("question"):
+            continue
+        category = str(spec.get("category") or "")
+        anchor = next((s for s in segments if category and category in s["text"].lower()), None)
+        if anchor is None:
+            anchor = segments[0] if segments else None
+        if anchor is None:
+            continue
+        finding = _finding(
+            "missing_decision",
+            spec["statement"],
+            "This decision is not stated in the client brief.",
+            "Confirm before drafting the final scope.",
+            "An assumption is built into scope and later rejected.",
+            spec["question"],
+            [make_evidence("", anchor, anchor["text"])],
+            "high",
+            "",
+            "missing_decisions",
+            0.8,
+            source_kind="missing_information",
+            priority_num=int(spec.get("priority_num") or 2),
+            order=int(spec.get("order", 1000)),
+        )
+        findings.append(finding)
+    return findings
 
 
 def detect_vague_terms(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -271,9 +317,9 @@ def detect_vague_terms(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 ROLE_STEMS = (
     "student", "teacher", "admin", "administrator", "parent", "customer", "manager", "owner",
-    "staff", "instructor", "learner", "employer", "seller", "vendor", "driver", "patient",
-    "doctor", "nurse", "agent", "guest", "member", "operator", "supervisor", "employee",
-    "supplier", "buyer", "user",
+    "staff", "instructor", "learner", "employer", "seller", "vendor", "driver", "dispatcher",
+    "patient", "doctor", "nurse", "agent", "guest", "member", "operator", "supervisor",
+    "employee", "supplier", "buyer", "user",
 )
 WORKFLOW_CUES = (
     "register", "sign up", "log in", "login", "upload", "download", "quiz", "lesson",
@@ -306,11 +352,15 @@ def decision_answered_by_role_or_workflow(question: str, all_text: str) -> bool:
 
 
 def _content_owner_assigned(all_text: str) -> bool:
+    # A sentence that explicitly leaves ownership open ("we have not decided
+    # who will write the food descriptions") mentions "we ... write ...
+    # descriptions" but does not assign the work to anyone.
+    assigned_text = strip_open_decisions(all_text)
     return bool(
         re.search(
             r"\b(?:client|we|our|team|agency|business|company)\b[^.]{0,50}\b(?:will\s+|to\s+)?"
             r"(?:provide|supply|deliver|write|create)\b[^.]{0,60}\b(?:images?|videos?|descriptions?|content|photos?)\b",
-            all_text,
+            assigned_text,
             re.I,
         )
     )
@@ -355,10 +405,20 @@ def decision_answered(question: str, all_text: str) -> bool:
     if "add, edit" in lowered and re.search(r"\badmin(?:istrator)?\b[^.]{0,40}\bmanage\s+products?\b", effective):
         return True
     explicit_values = {
-        "payment provider": ["stripe", "paypal", "razorpay", "payu", "square", "checkout.com"],
+        "payment provider": [
+            "stripe", "paypal", "razorpay", "payu", "square", "checkout.com", "phonepe",
+            "phone pe", "paytm", "google pay", "googlepay", "gpay", "bhim", "amazon pay",
+            "mobikwik", "freecharge", "cashfree", "instamojo",
+        ],
         "authentication method": ["oauth", "email", "phone", "passwordless", "google"],
         "payment networks": ["visa", "mastercard", "upi", "sepa", "ach", "swift", "ideal", "paypal", "stripe"],
     }
+    if "provider" in lowered and re.search(
+        r"\b(?:which|what)\s+payment\s+provider\b[^.?!]*\?", effective, re.I
+    ) and not any(value in effective for value in explicit_values["payment provider"]):
+        # The brief itself asks which payment provider to use; naming the
+        # subject of an open question is not an answer to it.
+        return False
     for key, values in explicit_values.items():
         if key in lowered and any(value in effective for value in values):
             return True
@@ -373,14 +433,87 @@ def decision_answered(question: str, all_text: str) -> bool:
 # Backwards-compatible alias used by domains.py.
 _decision_answered = decision_answered
 
+_PAYMENT_CUE = re.compile(
+    r"\b(?:payment|payments|pay|paying|paid|checkout|purchase|purchases|purchasing|"
+    r"buy|buying|billing|gateway|wallet|card|upi|razorpay|stripe|paypal|phonepe|paytm|"
+    r"gpay|bhim|cashfree|instamojo|payu|square)\b",
+    re.I,
+)
+
+_CURRENCY_MARKER = re.compile(
+    r"(?:₹|\brs\.?\s*\d|\binr\b|\brupees?\b|रुपये|रुपया|रुपयांचा|रुपयांत|\$|€|£|\busd\b|\beur\b|\bgbp\b)",
+    re.I,
+)
+_MULTI_CURRENCY = re.compile(
+    r"\b(?:multi[- ]?currency|multiple\s+currencies|international\s+(?:payments?|customers?|buyers?|shipping)|"
+    r"export|worldwide|globally|foreign\s+currency|forex)\b",
+    re.I,
+)
+_LOCAL_MARKET_CUE = re.compile(
+    r"\b(?:kirana|local\s+shop|local\s+customers?|home\s+delivery|neighbou?rhood|village|small\s+town)\b",
+    re.I,
+)
+_EXPLICIT_CONTENT_OPEN = re.compile(
+    r"\b(?:not|never)\s+(?:yet\s+)?(?:decided|selected|chosen|confirmed|settled|finali[sz]ed)\b"
+    r"[^.!?]{0,80}\bwho\b[^.!?]{0,40}\b(?:write|writes|provide|provides|prepare|prepares|"
+    r"create|creates|supply|supplies|own|owns)\b[^.!?]{0,50}\b(?:descriptions?|content|copy|"
+    r"images?|photos?|names?|menu)\b"
+    r"|\bwho\b[^.!?]{0,40}\b(?:will|should|would|must)\s+(?:write|provide|prepare|create|supply)\b"
+    r"[^.!?]{0,50}\b(?:descriptions?|content|copy|images?|photos?|menu)\b[^.!?]{0,60}"
+    r"\b(?:not|undecided|tbd|unclear|open)\b",
+    re.I,
+)
+
+
+def payment_in_scope(all_text: str) -> bool:
+    """True when the brief positively puts payment/checkout in scope.
+
+    A negated clause such as "we do not want online fee payment" or
+    "फीस ऑनलाइन भुगतान नहीं चाहिए" is an exclusion, not a payment requirement,
+    so it must not trigger payment-provider, currency or refund questions.
+    Open payment decisions ("have not yet selected the payment provider") still
+    count as payment scope.
+    """
+    from app.services import lexicon, polarity
+
+    canonical = lexicon.canonicalize(all_text or "")
+    for text in ((all_text or ""), canonical):
+        for clause in re.split(r"[.!?।;\n]+", text):
+            # "supported payment networks" is a payment-rails decision, not a
+            # payment flow: it must not pull in provider/refund questions.
+            clause = re.sub(r"\bpayment\s+networks?\b", " ", clause, flags=re.I)
+            if not _PAYMENT_CUE.search(clause):
+                continue
+            if polarity._NEGATION.search(clause) and not polarity._UNCERTAINTY.search(clause):
+                continue
+            return True
+    return False
+
+
+def single_currency_context(all_text: str) -> bool:
+    """True when the brief already implies one local currency."""
+    from app.services import lexicon
+
+    canonical = lexicon.canonicalize(all_text or "")
+    combined = f"{all_text or ''} {canonical}"
+    if _MULTI_CURRENCY.search(combined):
+        return False
+    return bool(_CURRENCY_MARKER.search(combined) or _LOCAL_MARKET_CUE.search(combined))
+
 
 def missing_requirement_specs(segments: list[dict[str, Any]], categories: set[str]) -> list[dict[str, Any]]:
     """Missing items are rule-produced, never LLM-produced. quote = null."""
     all_text = " ".join(s["text"].lower() for s in segments)
     effective = strip_open_decisions(all_text)
     specs: list[dict[str, Any]] = []
-    if re.search(r"\b(?:purchase|purchases|purchasing|buy|buying|checkout|order placement)\b", all_text):
-        categories = set(categories) | {"payments"}
+    categories = set(categories)
+    if payment_in_scope(all_text):
+        categories.add("payments")
+    else:
+        # An explicitly excluded or absent payment capability must not produce
+        # payment questions (education fee exclusions, guest-checkout only,
+        # and similar briefs).
+        categories.discard("payments")
 
     def add(statement: str, category: str, question: str, why: str | None = None) -> None:
         if decision_answered(question, all_text):
@@ -404,14 +537,24 @@ def missing_requirement_specs(segments: list[dict[str, Any]], categories: set[st
             # physical delivery; a digital product must not inherit it.
             if "shipping" in lowered and not re.search(r"\b(?:ship|shipping|delivery|courier|physical|dispatch)\b", all_text):
                 continue
-            # A brief that already names three or more concrete user flows has
-            # answered the page-list question in substance.
-            if "pages" in lowered and _concrete_flow_count(all_text) >= 3:
+            # A brief that already names four or more concrete user flows has
+            # answered the page-list question in substance. E-commerce briefs
+            # with three flows (accounts, search, checkout) still need a page
+            # inventory decision.
+            if "pages" in lowered and _concrete_flow_count(all_text) >= 4:
                 continue
             # Explicit "pay online" fixes the payment channel; currencies and
             # refund policy are still useful for generic purchase/checkout
             # wording but are not the primary gap for an explicit online payment.
             if ("currencies" in lowered or "refund" in lowered) and re.search(r"\bpay\s+online\b", effective):
+                continue
+            # A local business that already quotes one currency does not need a
+            # multi-currency question (Rs/INR/₹/रुपये or an explicit local market).
+            if "currencies" in lowered and single_currency_context(all_text):
+                continue
+            # The ecommerce domain profile owns the cancellation/return/refund
+            # decision; keep the generic payments question for other domains.
+            if "refund" in lowered and "ecommerce" in categories:
                 continue
             add(question.rstrip("?"), category, question)
 
@@ -484,6 +627,15 @@ def missing_requirement_specs(segments: list[dict[str, Any]], categories: set[st
             "What test environment and load profile will validate the concurrency target?",
             "A concurrency figure can only be accepted with an agreed test environment and workload.",
         )
+    # Explicitly open content authorship ("we have not decided who will write
+    # the food descriptions") is a missing content-ownership decision.
+    if _EXPLICIT_CONTENT_OPEN.search(all_text):
+        add(
+            "Who provides product and menu descriptions and content",
+            "content",
+            "Who will write or provide the descriptions and content?",
+            "Content authorship and sign-off are explicitly still open.",
+        )
     # Notification threshold condition: channel is still a decision.
     if re.search(r"\bnotifications?\b", effective):
         add(
@@ -528,10 +680,17 @@ def detect_missing_decisions(segments: list[dict[str, Any]], categories: set[str
     return findings
 
 
+FROM_TODAY_DEADLINE = re.compile(r"\b(\d+)\s*(days?|weeks?|months?)\s+from\s+(?:today|now)\b", re.I)
+FROM_ANCHOR_DEADLINE = re.compile(
+    r"\b(\d+)\s*(days?|weeks?|months?)\s+(?:from|after)\s+(?:approval|kickoff|start|sign[- ]?off|today|now)\b",
+    re.I,
+)
+
+
 def _deadline_mentions(segment_text: str) -> list[tuple[int, str, int, int]]:
     mentions: list[tuple[int, str, int, int]] = []
     spans: list[tuple[int, int]] = []
-    for pattern in (NUMERIC_DEADLINE, CHANGED_DEADLINE):
+    for pattern in (NUMERIC_DEADLINE, CHANGED_DEADLINE, FROM_TODAY_DEADLINE, FROM_ANCHOR_DEADLINE):
         for match in pattern.finditer(segment_text):
             start, end = match.span()
             if any(s <= start and end <= e for s, e in spans):
@@ -541,24 +700,60 @@ def _deadline_mentions(segment_text: str) -> list[tuple[int, str, int, int]]:
     return mentions
 
 
+def _capability_clause(text: str, start: int, end: int) -> tuple[int, int, str]:
+    """Return the local clause bounds and exact slice around a capability mention."""
+    boundary = re.compile(r"[.!?।;\n]|,\s*|\b(?:and|but|however|whereas|while)\b", re.I)
+    left = 0
+    for match in boundary.finditer(text[:start]):
+        left = match.end()
+    right = len(text)
+    match = boundary.search(text, end)
+    if match:
+        right = match.start()
+    return left, right, text[left:right].strip(" ,;:\t")
+
+
+def _capability_occurrence_negated(text: str, start: int, end: int) -> bool:
+    """True when this occurrence (not merely its sentence) is negated/excluded."""
+    left, right, _ = _capability_clause(text, start, end)
+    prefix = text[left:start]
+    suffix = text[end:right]
+    if re.search(
+        r"\b(?:no|not|never|without|remove[ds]?|removing|disable[ds]?|exclude[ds]?|skip|drop|"
+        r"cannot|can't|don't|doesn't|didn't|won't|wouldn't|shouldn't|mustn't|isn't|aren't)\b"
+        r"(?:\s+\w+){0,3}\s*$",
+        prefix,
+        re.I,
+    ):
+        return True
+    if re.search(
+        r"^\s*(?:\w+\s+){0,3}(?:removed|disabled|excluded|no longer|not important|not needed|not required|"
+        r"isn't needed|won't be included)\b",
+        suffix,
+        re.I,
+    ):
+        return True
+    return False
+
+
 def detect_conflicts(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
     findings: list[dict[str, Any]] = []
-    deadlines: list[tuple[int, str, dict[str, Any]]] = []
+    deadlines: list[tuple[int, str, dict[str, Any], str]] = []
     for segment in segments:
-        for value, unit, _start, _end in _deadline_mentions(segment["text"]):
-            deadlines.append((value, unit, segment))
+        for value, unit, start, end in _deadline_mentions(segment["text"]):
+            deadlines.append((value, unit, segment, segment["text"][start:end].strip()))
         for match in DATE_DEADLINE.finditer(segment["text"]):
-            deadlines.append((-1, match.group(1), segment))
+            deadlines.append((-1, match.group(1), segment, match.group(0).strip()))
 
-    by_unit: dict[str, list[tuple[int, str, dict[str, Any]]]] = {}
-    for value, unit, segment in deadlines:
-        by_unit.setdefault(unit.rstrip("s"), []).append((value, unit, segment))
+    by_unit: dict[str, list[tuple[int, str, dict[str, Any], str]]] = {}
+    for value, unit, segment, quote in deadlines:
+        by_unit.setdefault(unit.rstrip("s"), []).append((value, unit, segment, quote))
 
     for unit, items in by_unit.items():
-        values = {v for v, _, _ in items if v > 0}
+        values = {item[0] for item in items if item[0] > 0}
         if len(values) > 1:
             first_value = items[0][0]
-            first, second = items[0], next(i for i in items if i[0] != first_value)
+            first, second = items[0], next(item for item in items if item[0] != first_value)
             findings.append(
                 _finding(
                     "conflict",
@@ -567,7 +762,10 @@ def detect_conflicts(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
                     "The binding deadline is ambiguous.",
                     f"One team builds to {first[0]} {unit}, another to {second[0]} {unit}.",
                     f"Which {unit} timeline is correct?",
-                    [make_evidence("", first[2], first[2]["text"]), make_evidence("", second[2], second[2]["text"])],
+                    [
+                        make_evidence("", first[2], first[3]),
+                        make_evidence("", second[2], second[3]),
+                    ],
                     "high",
                     f"{first[0]} {unit} / {second[0]} {unit}",
                     "conflicts",
@@ -576,10 +774,60 @@ def detect_conflicts(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 )
             )
 
-    # General capability contradiction: one segment asks for a capability while
+    # Two different absolute calendar deadlines ("live by 10 January 2027 and
+    # also by 20 February 2027") are contradictory. Restrict to "by"/"before"
+    # deadlines without a distinct milestone noun so separate phase dates are
+    # not misclassified as a conflict.
+    _MILESTONE_NOUN = re.compile(
+        r"\b(?:kickoff|kick-off|meeting|review|beta|alpha|phase|milestone|sprint|"
+        r"prototype|handover|launch\s+of\s+phase|delivery\s+of\s+phase)\b",
+        re.I,
+    )
+    _MONTHS = r"(?:January|February|March|April|May|June|July|August|September|October|November|December)"
+    absolute_deadline_re = re.compile(
+        r"\b(?P<prep>by|before)\s+(?P<date>\d{1,2}\s+" + _MONTHS + r"\s+\d{4}"
+        r"|" + _MONTHS + r"\s+\d{1,2},?\s+\d{4}"
+        r"|\d{1,2}[/-]\d{1,2}[/-]\d{2,4})\b"
+    )
+    absolute_dates: list[tuple[str, dict[str, Any], str]] = []
+    for segment in segments:
+        text = segment["text"]
+        for match in absolute_deadline_re.finditer(text):
+            context = text[max(0, match.start() - 40) : match.start()].lower()
+            if _MILESTONE_NOUN.search(context):
+                continue
+            date_value = match.group("date").strip().lower()
+            if not any(existing == date_value for existing, _, _ in absolute_dates):
+                absolute_dates.append((date_value, segment, match.group(0).strip()))
+    if len(absolute_dates) > 1:
+        first, second = absolute_dates[0], absolute_dates[1]
+        findings.append(
+            _finding(
+                "conflict",
+                f"Conflicting absolute deadlines ({first[2]} vs {second[2]})",
+                "Two different calendar deadlines are stated for the same delivery.",
+                "The binding launch date is ambiguous.",
+                f"One team builds to {first[2]}, another to {second[2]}.",
+                "Which absolute deadline is authoritative?",
+                [
+                    make_evidence("", first[1], first[2]),
+                    make_evidence("", second[1], second[2]),
+                ],
+                "high",
+                f"{first[2]} / {second[2]}",
+                "conflicts",
+                0.9,
+                source_kind="client_stated",
+            )
+        )
+
+    # General capability contradiction: one clause asks for a capability while
     # another negates or removes the same capability. Both quotes are preserved.
+    # The positive and negative statements may live in the same source segment
+    # (for example "the first message says ... login, but later ... must not
+    # log in"), so each occurrence is classified independently.
     capabilities = {
-        "login": r"login|sign[- ]?in|authentication",
+        "login": r"login|log[- ]?in|sign[- ]?in|authentication",
         "payment": r"payment|payments",
         "chat": r"chat|messaging",
         "notifications": r"notification|alerts?",
@@ -591,26 +839,22 @@ def detect_conflicts(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
         "reliability": r"reliab\w*",
     }
     for label, pattern in capabilities.items():
-        positive = negative = None
+        positive: tuple[dict[str, Any], str] | None = None
+        negative: tuple[dict[str, Any], str] | None = None
+        capability_re = re.compile(rf"\b(?:{pattern})\b", re.I)
         for segment in segments:
             text = segment["text"]
-            open_decision = is_open_decision(text)
-            negated = None if open_decision else (
-                re.search(
-                    rf"\b(?:no|without|remove[sd]?|removing|disable[sd]?|exclude[sd]?|not|never)\s+(?:\w+\s+){{0,3}}(?:{pattern})\b",
-                    text, re.I,
-                )
-                or re.search(
-                    rf"\b(?:{pattern})\b(?:\s+\w+){{0,2}}\s+(?:removed|disabled|excluded|no longer|not important|not needed|not required)",
-                    text, re.I,
-                )
-                or re.search(rf"\b(?:skip|drop|remove)\s+(?:\w+\s+){{0,2}}(?:{pattern})\b", text, re.I)
-            )
-            requested = re.search(rf"\b(?:{pattern})\b", text, re.I)
-            if negated and negative is None:
-                negative = segment
-            elif requested and positive is None and not negated and not open_decision:
-                positive = segment
+            if is_open_decision(text):
+                continue
+            for match in capability_re.finditer(text):
+                negated = _capability_occurrence_negated(text, match.start(), match.end())
+                _, _, quote = _capability_clause(text, match.start(), match.end())
+                if not quote:
+                    continue
+                if negated and negative is None:
+                    negative = (segment, quote)
+                elif not negated and positive is None:
+                    positive = (segment, quote)
         if positive and negative:
             findings.append(
                 _finding(
@@ -620,7 +864,10 @@ def detect_conflicts(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
                     "Scope cannot be resolved.",
                     f"A {label} capability could be built and then removed.",
                     f"Which {label} statement is authoritative?",
-                    [make_evidence("", positive, positive["text"]), make_evidence("", negative, negative["text"])],
+                    [
+                        make_evidence("", positive[0], positive[1]),
+                        make_evidence("", negative[0], negative[1]),
+                    ],
                     "high",
                     label,
                     "conflicts",
@@ -693,62 +940,15 @@ def detect_acceptance_gaps(segments: list[dict[str, Any]]) -> list[dict[str, Any
 
 
 def detect_dependencies(segments: list[dict[str, Any]], categories: set[str]) -> list[dict[str, Any]]:
-    from app.services.dependencies import DEPENDENCY_MAP
+    """Legacy category-to-dependency findings are retired.
 
-    findings: list[dict[str, Any]] = []
-    all_text = " ".join(s["text"].lower() for s in segments)
-    content_owner_assigned = _content_owner_assigned(all_text)
-    explicit_auth_work = bool(re.search(r"\b(?:sign[- ]?up|signup|register|password|oauth|sso|account)\b", all_text))
-    for category in sorted(categories & {source for source, _, _ in DEPENDENCY_MAP}):
-        if category in {"user_auth", "notifications"}:
-            # Login and notification mechanics are surfaced by the contextual
-            # decision and workflow-dependency rules; avoid duplicate findings.
-            continue
-        if category == "platform" and not re.search(
-            r"\b(?:browser|cross[- ]browser|responsive|desktop and mobile|every device)\b", all_text
-        ):
-            continue
-        if category == "catalog" and not (
-            re.search(r"\b(?:ecommerce|e-commerce)\b", all_text)
-            or re.search(r"\b(?:products?|catalogue|catalog)\b", all_text)
-        ):
-            continue
-        if category == "ecommerce":
-            # Only recommend a page list when the page-list decision is open.
-            if not any(
-                "pages" in spec["question"].lower()
-                for spec in missing_requirement_specs(segments, {"ecommerce"})
-            ):
-                continue
-        for source, decision, explanation in DEPENDENCY_MAP:
-            if source != category:
-                continue
-            if decision.lower() in all_text:
-                continue
-            if content_owner_assigned and re.search(r"content owner|content source|product data owner", decision, re.I):
-                continue
-            if category == "catalog" and content_owner_assigned:
-                continue
-            anchor = next((s for s in segments if category in s["text"].lower()), None)
-            if anchor is None:
-                continue
-            findings.append(
-                _finding(
-                    "dependency",
-                    f"Missing dependency: {decision}",
-                    "A prerequisite decision is not defined.",
-                    explanation,
-                    "Work starts before the prerequisite exists and is reworked.",
-                    f"How should {decision} be handled?",
-                    [make_evidence("", anchor, anchor["text"])],
-                    "medium",
-                    "",
-                    "dependencies",
-                    0.7,
-                    source_kind="suggested",
-                )
-            )
-    return findings
+    The old implementation imported the static project-category map and raised
+    generic "Missing dependency" questions (for example ecommerce -> page
+    list). Dependency edges are now built only between real requirement IDs in
+    ``services.dependencies.build_requirement_dependencies``; generic category
+    noise must not be reintroduced as findings/questions.
+    """
+    return []
 
 
 def run_all_rules(segments: list[dict[str, Any]], categories: set[str]) -> list[dict[str, Any]]:

@@ -1,0 +1,1343 @@
+{
+  "dataset_version": "round3-heldout-v1",
+  "authored": "2026-12-25",
+  "provenance": "Authored by the BriefReady team for Round 3 evaluation. Sentences are not copied from the unit tests. The set is held out from the automated test suite, but it was written and reviewed by the same team, so it is an authored held-out set, not an independently annotated corpus.",
+  "notes": [
+    "Gold requirement records list the confirmed or unclear scope items a reviewer would expect from the text; actor duties are scored separately by the actor-to-action metric.",
+    "Gold exclusions must never appear as positive confirmed scope.",
+    "Missing decisions are the clarifications a reviewer would legitimately expect for the stated scope."
+  ],
+  "brief_cases": [
+    {
+      "id": "ho-en-retail-01",
+      "language": "en",
+      "domain": "ecommerce",
+      "text": "We want an online store for our handmade jewellery business. Shoppers can browse products, add items to the shopping cart and pay online. We do not want guest checkout; customers must create an account before ordering. The payment gateway will be PhonePe. Delivery should be within 12 days. Budget is Rs 80,000. We also need a customer review page.",
+      "gold": {
+        "requirements": [
+          {
+            "id": "r1",
+            "label": "E-commerce website",
+            "match": [
+              "online store",
+              "e-commerce"
+            ],
+            "type": "project_type",
+            "status": "confirmed"
+          },
+          {
+            "id": "r2",
+            "label": "Product browsing",
+            "match": [
+              "product browsing",
+              "browse products"
+            ],
+            "type": "feature",
+            "status": "confirmed"
+          },
+          {
+            "id": "r3",
+            "label": "Shopping cart",
+            "match": [
+              "shopping cart"
+            ],
+            "type": "feature",
+            "status": "confirmed"
+          },
+          {
+            "id": "r4",
+            "label": "Online payments",
+            "match": [
+              "online payments",
+              "pay online"
+            ],
+            "type": "feature",
+            "status": "confirmed"
+          },
+          {
+            "id": "r5",
+            "label": "Customer accounts",
+            "match": [
+              "customer accounts",
+              "customer account",
+              "create an account"
+            ],
+            "type": "feature",
+            "status": "confirmed"
+          },
+          {
+            "id": "r6",
+            "label": "Payment provider: PhonePe",
+            "match": [
+              "phonepe"
+            ],
+            "type": "feature",
+            "status": "confirmed"
+          },
+          {
+            "id": "r7",
+            "label": "Budget Rs 80,000",
+            "match": [
+              "80,000",
+              "80000"
+            ],
+            "type": "constraint",
+            "status": "confirmed"
+          },
+          {
+            "id": "r8",
+            "label": "Delivery within 12 days",
+            "match": [
+              "12 days"
+            ],
+            "type": "date",
+            "status": "confirmed"
+          },
+          {
+            "id": "r9",
+            "label": "Customer reviews",
+            "match": [
+              "customer review"
+            ],
+            "type": "deliverable",
+            "status": "confirmed"
+          }
+        ],
+        "actors": [],
+        "missing": [
+          {
+            "label": "Who provides product content",
+            "match": [
+              "product names",
+              "descriptions",
+              "product content"
+            ]
+          }
+        ],
+        "exclusions": [
+          {
+            "label": "Guest checkout excluded",
+            "match": [
+              "guest checkout"
+            ]
+          }
+        ],
+        "conditions": [],
+        "conflict_expected": false
+      }
+    },
+    {
+      "id": "ho-en-education-02",
+      "language": "en",
+      "domain": "education",
+      "text": "We need a school management system for a CBSE school. Teachers mark attendance every morning and upload exam results. Students view their results online. Admin manages students, teachers and timetables. Parents should receive an SMS alert if a student is absent. The school does not want online fee payment in phase one. Launch within 45 days.",
+      "gold": {
+        "requirements": [
+          {
+            "id": "r1",
+            "label": "School management system",
+            "match": [
+              "school management system"
+            ],
+            "type": "project_type",
+            "status": "confirmed"
+          },
+          {
+            "id": "r2",
+            "label": "Attendance tracking",
+            "match": [
+              "attendance tracking"
+            ],
+            "type": "feature",
+            "status": "confirmed"
+          },
+          {
+            "id": "r3",
+            "label": "Exam results",
+            "match": [
+              "exam results"
+            ],
+            "type": "feature",
+            "status": "confirmed"
+          },
+          {
+            "id": "r4",
+            "label": "SMS notifications",
+            "match": [
+              "sms"
+            ],
+            "type": "feature",
+            "status": "confirmed"
+          },
+          {
+            "id": "r5",
+            "label": "Delivery within 45 days",
+            "match": [
+              "45 days"
+            ],
+            "type": "date",
+            "status": "confirmed"
+          }
+        ],
+        "actors": [
+          {
+            "label": "Teacher marks attendance",
+            "actor": "Teacher",
+            "action": "mark",
+            "object": "attendance",
+            "match": [
+              "attendance"
+            ]
+          },
+          {
+            "label": "Teacher uploads results",
+            "actor": "Teacher",
+            "action": "upload",
+            "object": "results",
+            "match": [
+              "results"
+            ]
+          },
+          {
+            "label": "Student views results",
+            "actor": "Student",
+            "action": "view",
+            "object": "results",
+            "match": [
+              "results"
+            ]
+          },
+          {
+            "label": "Admin manages students",
+            "actor": "Admin",
+            "action": "manage",
+            "object": "students",
+            "match": [
+              "students"
+            ]
+          },
+          {
+            "label": "Admin manages teachers",
+            "actor": "Admin",
+            "action": "manage",
+            "object": "teachers",
+            "match": [
+              "teachers"
+            ]
+          },
+          {
+            "label": "Admin manages timetables",
+            "actor": "Admin",
+            "action": "manage",
+            "object": "timetable",
+            "match": [
+              "timetable"
+            ]
+          }
+        ],
+        "missing": [],
+        "exclusions": [
+          {
+            "label": "Online fee payment excluded",
+            "match": [
+              "online payments",
+              "fee payment"
+            ]
+          }
+        ],
+        "conditions": [
+          {
+            "label": "SMS alert when a student is absent",
+            "match": [
+              "if a student is absent",
+              "student is absent"
+            ]
+          }
+        ],
+        "conflict_expected": false
+      }
+    },
+    {
+      "id": "ho-en-hospitality-03",
+      "language": "en",
+      "domain": "food_delivery",
+      "text": "We need a restaurant website for our family restaurant. Customers can browse the menu and book a table online. Online ordering should be available only if the kitchen is open; otherwise show a message. We have not decided who will write the food descriptions. Launch by 15 March.",
+      "gold": {
+        "requirements": [
+          {
+            "id": "r1",
+            "label": "Restaurant website",
+            "match": [
+              "restaurant website"
+            ],
+            "type": "project_type",
+            "status": "confirmed"
+          },
+          {
+            "id": "r2",
+            "label": "Online menu",
+            "match": [
+              "online menu"
+            ],
+            "type": "deliverable",
+            "status": "confirmed"
+          },
+          {
+            "id": "r3",
+            "label": "Table booking",
+            "match": [
+              "table booking"
+            ],
+            "type": "feature",
+            "status": "confirmed"
+          },
+          {
+            "id": "r4",
+            "label": "Online ordering",
+            "match": [
+              "online ordering"
+            ],
+            "type": "feature",
+            "status": "confirmed"
+          },
+          {
+            "id": "r5",
+            "label": "Launch by 15 March",
+            "match": [
+              "15 march",
+              "march"
+            ],
+            "type": "date",
+            "status": "confirmed"
+          }
+        ],
+        "actors": [
+          {
+            "label": "Customer views menu",
+            "actor": "Customer",
+            "action": "view",
+            "object": "menu",
+            "match": [
+              "menu"
+            ]
+          }
+        ],
+        "missing": [
+          {
+            "label": "Who writes food descriptions",
+            "match": [
+              "food descriptions",
+              "descriptions",
+              "content"
+            ]
+          }
+        ],
+        "exclusions": [],
+        "conditions": [
+          {
+            "label": "Online ordering only when the kitchen is open",
+            "match": [
+              "kitchen is open"
+            ]
+          }
+        ],
+        "conflict_expected": false
+      }
+    },
+    {
+      "id": "ho-en-conflict-04",
+      "language": "en",
+      "domain": "ecommerce",
+      "text": "We need an online store with online payments. Customers should be able to pay online. We do not want online payments. The website should be fast and secure. We have not yet selected the payment provider.",
+      "gold": {
+        "requirements": [
+          {
+            "id": "r1",
+            "label": "E-commerce website",
+            "match": [
+              "online store",
+              "e-commerce"
+            ],
+            "type": "project_type",
+            "status": "unclear"
+          },
+          {
+            "id": "r2",
+            "label": "Online payments (conflicting)",
+            "match": [
+              "online payments"
+            ],
+            "type": "feature",
+            "status": "unclear"
+          },
+          {
+            "id": "r3",
+            "label": "Customer pays online",
+            "match": [
+              "pay online"
+            ],
+            "type": "feature",
+            "status": "confirmed"
+          },
+          {
+            "id": "r4",
+            "label": "Fast loading (vague)",
+            "match": [
+              "fast"
+            ],
+            "type": "acceptance_criterion",
+            "status": "unclear"
+          },
+          {
+            "id": "r5",
+            "label": "Secure application (vague)",
+            "match": [
+              "secure"
+            ],
+            "type": "acceptance_criterion",
+            "status": "unclear"
+          }
+        ],
+        "actors": [],
+        "missing": [
+          {
+            "label": "Payment provider",
+            "match": [
+              "payment provider"
+            ]
+          },
+          {
+            "label": "Pages at launch",
+            "match": [
+              "pages"
+            ]
+          },
+          {
+            "label": "Product content owner",
+            "match": [
+              "product names",
+              "descriptions"
+            ]
+          }
+        ],
+        "exclusions": [],
+        "conditions": [],
+        "conflict_expected": true
+      }
+    },
+    {
+      "id": "ho-hi-retail-05",
+      "language": "hi",
+      "domain": "ecommerce",
+      "text": "हमें एक ऑनलाइन स्टोर बनाना है जिसमें ग्राहक लॉगिन कर सकें और प्रोडक्ट देख सकें। ऑर्डर ट्रैकिंग ज़रूरी है। पेमेंट Razorpay से होगा। होम डिलीवरी 5 दिन में चाहिए। बजट 40,000 रुपये है।",
+      "gold": {
+        "requirements": [
+          {
+            "id": "r1",
+            "label": "E-commerce website",
+            "match": [
+              "online store",
+              "e-commerce",
+              "ऑनलाइन स्टोर"
+            ],
+            "type": "project_type",
+            "status": "confirmed"
+          },
+          {
+            "id": "r2",
+            "label": "Customer login",
+            "match": [
+              "customer login"
+            ],
+            "type": "feature",
+            "status": "confirmed"
+          },
+          {
+            "id": "r3",
+            "label": "Product browsing",
+            "match": [
+              "product browsing",
+              "browse products"
+            ],
+            "type": "feature",
+            "status": "confirmed"
+          },
+          {
+            "id": "r4",
+            "label": "Order tracking",
+            "match": [
+              "order tracking"
+            ],
+            "type": "feature",
+            "status": "confirmed"
+          },
+          {
+            "id": "r5",
+            "label": "Payment provider: Razorpay",
+            "match": [
+              "razorpay"
+            ],
+            "type": "feature",
+            "status": "confirmed"
+          },
+          {
+            "id": "r6",
+            "label": "Delivery within 5 days",
+            "match": [
+              "5 days"
+            ],
+            "type": "date",
+            "status": "confirmed"
+          },
+          {
+            "id": "r7",
+            "label": "Budget 40,000",
+            "match": [
+              "40,000",
+              "40000"
+            ],
+            "type": "constraint",
+            "status": "confirmed"
+          }
+        ],
+        "actors": [],
+        "missing": [
+          {
+            "label": "Pages at launch",
+            "match": [
+              "pages"
+            ]
+          },
+          {
+            "label": "Product content owner",
+            "match": [
+              "product names",
+              "descriptions"
+            ]
+          }
+        ],
+        "exclusions": [],
+        "conditions": [],
+        "conflict_expected": false
+      }
+    },
+    {
+      "id": "ho-hi-education-06",
+      "language": "hi",
+      "domain": "education",
+      "text": "स्कूल के लिए एक मैनेजमेंट सिस्टम चाहिए। शिक्षक उपस्थिति दर्ज करेंगे। विद्यार्थी निकाल देख सकेंगे। एडमिन यूज़र और कोर्स मैनेज करेगा। अभिभावकों को SMS सूचना मिलेगी। फीस ऑनलाइन भुगतान नहीं चाहिए। लॉन्च 30 दिन में करना है।",
+      "gold": {
+        "requirements": [
+          {
+            "id": "r1",
+            "label": "School management system",
+            "match": [
+              "school management"
+            ],
+            "type": "project_type",
+            "status": "confirmed"
+          },
+          {
+            "id": "r2",
+            "label": "Attendance tracking",
+            "match": [
+              "attendance tracking"
+            ],
+            "type": "feature",
+            "status": "confirmed"
+          },
+          {
+            "id": "r3",
+            "label": "Exam results",
+            "match": [
+              "exam results"
+            ],
+            "type": "feature",
+            "status": "confirmed"
+          },
+          {
+            "id": "r4",
+            "label": "SMS notifications",
+            "match": [
+              "sms"
+            ],
+            "type": "feature",
+            "status": "confirmed"
+          },
+          {
+            "id": "r5",
+            "label": "Delivery within 30 days",
+            "match": [
+              "30 days"
+            ],
+            "type": "date",
+            "status": "confirmed"
+          }
+        ],
+        "actors": [
+          {
+            "label": "Teacher marks attendance",
+            "actor": "Teacher",
+            "action": "mark",
+            "object": "attendance",
+            "match": [
+              "attendance"
+            ]
+          },
+          {
+            "label": "Student views results",
+            "actor": "Student",
+            "action": "view",
+            "object": "results",
+            "match": [
+              "results"
+            ]
+          },
+          {
+            "label": "Admin manages users",
+            "actor": "Admin",
+            "action": "manage",
+            "object": "users",
+            "match": [
+              "users"
+            ]
+          },
+          {
+            "label": "Admin manages courses",
+            "actor": "Admin",
+            "action": "manage",
+            "object": "courses",
+            "match": [
+              "courses"
+            ]
+          }
+        ],
+        "missing": [
+          {
+            "label": "Notification channel",
+            "match": [
+              "notification channel"
+            ]
+          }
+        ],
+        "exclusions": [
+          {
+            "label": "Online fee payment excluded",
+            "match": [
+              "online payments",
+              "fee payment"
+            ]
+          }
+        ],
+        "conditions": [],
+        "conflict_expected": false
+      }
+    },
+    {
+      "id": "ho-mr-retail-07",
+      "language": "mr",
+      "domain": "ecommerce",
+      "text": "आम्हाला एक ऑनलाइन स्टोअर हवे आहे. ग्राहक लॉगिन करू शकतात. पेमेंट Razorpay ने होईल. डिलिव्हरी 5 दिवसांत हवी आहे. बजट 30,000 रुपये आहे. ग्राहकांना ऑर्डर ट्रॅकिंग हवी आहे.",
+      "gold": {
+        "requirements": [
+          {
+            "id": "r1",
+            "label": "E-commerce website",
+            "match": [
+              "online store",
+              "e-commerce",
+              "ऑनलाइन स्टोअर"
+            ],
+            "type": "project_type",
+            "status": "confirmed"
+          },
+          {
+            "id": "r2",
+            "label": "Customer login",
+            "match": [
+              "customer login"
+            ],
+            "type": "feature",
+            "status": "confirmed"
+          },
+          {
+            "id": "r3",
+            "label": "Order tracking",
+            "match": [
+              "order tracking"
+            ],
+            "type": "feature",
+            "status": "confirmed"
+          },
+          {
+            "id": "r4",
+            "label": "Payment provider: Razorpay",
+            "match": [
+              "razorpay"
+            ],
+            "type": "feature",
+            "status": "confirmed"
+          },
+          {
+            "id": "r5",
+            "label": "Delivery within 5 days",
+            "match": [
+              "5 days"
+            ],
+            "type": "date",
+            "status": "confirmed"
+          },
+          {
+            "id": "r6",
+            "label": "Budget 30,000",
+            "match": [
+              "30,000",
+              "30000"
+            ],
+            "type": "constraint",
+            "status": "confirmed"
+          }
+        ],
+        "actors": [],
+        "missing": [
+          {
+            "label": "Pages at launch",
+            "match": [
+              "pages"
+            ]
+          },
+          {
+            "label": "Product content owner",
+            "match": [
+              "product names",
+              "descriptions"
+            ]
+          }
+        ],
+        "exclusions": [],
+        "conditions": [],
+        "conflict_expected": false
+      }
+    },
+    {
+      "id": "ho-mr-education-08",
+      "language": "mr",
+      "domain": "education",
+      "text": "आम्हाला शाळेसाठी व्यवस्थापन प्रणाली हवी आहे. शिक्षक हजेरी घेतात. विद्यार्थी निकाल पाहतात. पालकांना सूचना मिळतील. ऑनलाइन फी भरणा नको आहे. प्रकल्प 60 दिवसांत पूर्ण व्हावा.",
+      "gold": {
+        "requirements": [
+          {
+            "id": "r1",
+            "label": "School management system",
+            "match": [
+              "school management"
+            ],
+            "type": "project_type",
+            "status": "confirmed"
+          },
+          {
+            "id": "r2",
+            "label": "Attendance tracking",
+            "match": [
+              "attendance tracking"
+            ],
+            "type": "feature",
+            "status": "confirmed"
+          },
+          {
+            "id": "r3",
+            "label": "Exam results",
+            "match": [
+              "exam results"
+            ],
+            "type": "feature",
+            "status": "confirmed"
+          },
+          {
+            "id": "r4",
+            "label": "Notifications",
+            "match": [
+              "notifications"
+            ],
+            "type": "feature",
+            "status": "confirmed"
+          },
+          {
+            "id": "r5",
+            "label": "Delivery within 60 days",
+            "match": [
+              "60 days"
+            ],
+            "type": "date",
+            "status": "confirmed"
+          }
+        ],
+        "actors": [
+          {
+            "label": "Teacher marks attendance",
+            "actor": "Teacher",
+            "action": "mark",
+            "object": "attendance",
+            "match": [
+              "attendance"
+            ]
+          },
+          {
+            "label": "Student views results",
+            "actor": "Student",
+            "action": "view",
+            "object": "results",
+            "match": [
+              "results"
+            ]
+          }
+        ],
+        "missing": [
+          {
+            "label": "Notification channel",
+            "match": [
+              "notification channel"
+            ]
+          }
+        ],
+        "exclusions": [
+          {
+            "label": "Online fee payment excluded",
+            "match": [
+              "online payments",
+              "fee payment"
+            ]
+          }
+        ],
+        "conditions": [],
+        "conflict_expected": false
+      }
+    },
+    {
+      "id": "ho-mixed-retail-09",
+      "language": "mixed",
+      "domain": "ecommerce",
+      "text": "We need an online store for our kirana shop. Customers login karein aur products browse karein. Admin products manage karega. Payment Razorpay se hoga. Home delivery chahiye within 3 days. Customers ko order tracking chahiye.",
+      "gold": {
+        "requirements": [
+          {
+            "id": "r1",
+            "label": "E-commerce website",
+            "match": [
+              "online store",
+              "e-commerce"
+            ],
+            "type": "project_type",
+            "status": "confirmed"
+          },
+          {
+            "id": "r2",
+            "label": "Customer login",
+            "match": [
+              "customer login"
+            ],
+            "type": "feature",
+            "status": "confirmed"
+          },
+          {
+            "id": "r3",
+            "label": "Product browsing",
+            "match": [
+              "product browsing",
+              "browse products"
+            ],
+            "type": "feature",
+            "status": "confirmed"
+          },
+          {
+            "id": "r4",
+            "label": "Payment provider: Razorpay",
+            "match": [
+              "razorpay"
+            ],
+            "type": "feature",
+            "status": "confirmed"
+          },
+          {
+            "id": "r5",
+            "label": "Delivery within 3 days",
+            "match": [
+              "3 days"
+            ],
+            "type": "date",
+            "status": "confirmed"
+          },
+          {
+            "id": "r6",
+            "label": "Order tracking",
+            "match": [
+              "order tracking"
+            ],
+            "type": "feature",
+            "status": "confirmed"
+          }
+        ],
+        "actors": [
+          {
+            "label": "Admin manages products",
+            "actor": "Admin",
+            "action": "manage",
+            "object": "products",
+            "match": [
+              "products"
+            ]
+          }
+        ],
+        "missing": [
+          {
+            "label": "Pages at launch",
+            "match": [
+              "pages"
+            ]
+          },
+          {
+            "label": "Product content owner",
+            "match": [
+              "product names",
+              "descriptions"
+            ]
+          },
+          {
+            "label": "Delivery and shipping requirements",
+            "match": [
+              "delivery and shipping"
+            ]
+          },
+          {
+            "label": "Refund and failed-payment policy",
+            "match": [
+              "refund"
+            ]
+          }
+        ],
+        "exclusions": [],
+        "conditions": [],
+        "conflict_expected": false
+      }
+    },
+    {
+      "id": "ho-mixed-education-10",
+      "language": "mixed",
+      "domain": "education",
+      "text": "Hamare coaching classes ke liye ek school management system chahiye. Teachers attendance mark karenge aur results upload karenge. Students results dekh sakenge. Admin ko courses aur reports manage karna hai. Parents ko SMS notification milega. Online fee payment nahi chahiye. Course 60 din me launch karna hai.",
+      "gold": {
+        "requirements": [
+          {
+            "id": "r1",
+            "label": "School management system",
+            "match": [
+              "school management"
+            ],
+            "type": "project_type",
+            "status": "confirmed"
+          },
+          {
+            "id": "r2",
+            "label": "Attendance tracking",
+            "match": [
+              "attendance tracking"
+            ],
+            "type": "feature",
+            "status": "confirmed"
+          },
+          {
+            "id": "r3",
+            "label": "Exam results",
+            "match": [
+              "exam results"
+            ],
+            "type": "feature",
+            "status": "confirmed"
+          },
+          {
+            "id": "r4",
+            "label": "SMS notifications",
+            "match": [
+              "sms"
+            ],
+            "type": "feature",
+            "status": "confirmed"
+          },
+          {
+            "id": "r5",
+            "label": "Delivery within 60 days",
+            "match": [
+              "60 days"
+            ],
+            "type": "date",
+            "status": "confirmed"
+          }
+        ],
+        "actors": [
+          {
+            "label": "Teacher marks attendance",
+            "actor": "Teacher",
+            "action": "mark",
+            "object": "attendance",
+            "match": [
+              "attendance"
+            ]
+          },
+          {
+            "label": "Teacher uploads results",
+            "actor": "Teacher",
+            "action": "upload",
+            "object": "results",
+            "match": [
+              "results"
+            ]
+          },
+          {
+            "label": "Student views results",
+            "actor": "Student",
+            "action": "view",
+            "object": "results",
+            "match": [
+              "results"
+            ]
+          },
+          {
+            "label": "Admin manages courses",
+            "actor": "Admin",
+            "action": "manage",
+            "object": "courses",
+            "match": [
+              "courses"
+            ]
+          },
+          {
+            "label": "Admin manages reports",
+            "actor": "Admin",
+            "action": "manage",
+            "object": "reports",
+            "match": [
+              "reports"
+            ]
+          }
+        ],
+        "missing": [
+          {
+            "label": "Notification channel",
+            "match": [
+              "notification channel"
+            ]
+          }
+        ],
+        "exclusions": [
+          {
+            "label": "Online fee payment excluded",
+            "match": [
+              "online payments",
+              "fee payment"
+            ]
+          }
+        ],
+        "conditions": [],
+        "conflict_expected": false
+      }
+    }
+  ],
+  "scope_cases": [
+    {
+      "id": "ho-scope-en-01",
+      "language": "en",
+      "title": "Craft shop portal",
+      "brief": "We need an online store with product listings, shopping cart, online payments and order tracking. Customers can log in and register. Guest checkout is available. Delivery within 20 days. Budget is Rs 50,000.",
+      "reply": "Please add a customer review page and a blog section. Remove order tracking. The payment provider will be Stripe. Delivery should be in 25 days.",
+      "gold_changes": [
+        {
+          "label": "Customer reviews added",
+          "category": "added",
+          "match": [
+            "customer review"
+          ]
+        },
+        {
+          "label": "Blog section added",
+          "category": "added",
+          "match": [
+            "blog"
+          ]
+        },
+        {
+          "label": "Payment provider decision resolved",
+          "category": "resolved",
+          "match": [
+            "stripe"
+          ]
+        },
+        {
+          "label": "Order tracking removed",
+          "category": "removed",
+          "match": [
+            "order tracking"
+          ]
+        },
+        {
+          "label": "Delivery moved to 25 days",
+          "category": "modified",
+          "match": [
+            "25 days"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ho-scope-en-02",
+      "language": "en",
+      "title": "Family restaurant site",
+      "brief": "We need a restaurant website with an online menu and online ordering. Customers should be able to place orders and pay online. We have not yet selected the payment provider. Delivery should be within 10 days.",
+      "reply": "The payment provider will be Razorpay. Also add a contact page. Remove the wishlist.",
+      "gold_changes": [
+        {
+          "label": "Payment provider decision resolved",
+          "category": "resolved",
+          "match": [
+            "payment provider"
+          ]
+        },
+        {
+          "label": "Contact page added",
+          "category": "added",
+          "match": [
+            "contact page"
+          ]
+        },
+        {
+          "label": "Removal of absent wishlist is a conflict",
+          "category": "conflict",
+          "match": [
+            "wishlist"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ho-scope-en-03",
+      "language": "en",
+      "title": "Boutique storefront",
+      "brief": "We need an online store with product listings, shopping cart, online payments, order tracking and guest checkout. Customers can log in and register. Delivery within 20 days. Budget is Rs 50,000.",
+      "reply": "Remove guest checkout and order tracking. Add a customer reviews page and a wishlist. The payment provider will be Razorpay. Delivery should be in 30 days.",
+      "gold_changes": [
+        {
+          "label": "Guest checkout removed",
+          "category": "removed",
+          "match": [
+            "guest checkout"
+          ]
+        },
+        {
+          "label": "Order tracking removed",
+          "category": "removed",
+          "match": [
+            "order tracking"
+          ]
+        },
+        {
+          "label": "Customer reviews added",
+          "category": "added",
+          "match": [
+            "customer review"
+          ]
+        },
+        {
+          "label": "Wishlist added",
+          "category": "added",
+          "match": [
+            "wishlist"
+          ]
+        },
+        {
+          "label": "Payment provider decision resolved",
+          "category": "resolved",
+          "match": [
+            "razorpay"
+          ]
+        },
+        {
+          "label": "Delivery moved to 30 days",
+          "category": "modified",
+          "match": [
+            "30 days"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ho-scope-hi-01",
+      "language": "hi",
+      "title": "Hindi reply on English store baseline",
+      "brief": "We need an online store with product listings, shopping cart, online payments and order tracking. Customers can log in and register. Delivery within 20 days. Budget is Rs 50,000.",
+      "reply": "ऑर्डर ट्रैकिंग हटा दें। कस्टमर रिव्यू पेज जोड़ें। विशलिस्ट जोड़ें। पेमेंट प्रोवाइडर Razorpay होगा। डिलीवरी 30 दिन में होगी।",
+      "gold_changes": [
+        {
+          "label": "Order tracking removed",
+          "category": "removed",
+          "match": [
+            "order tracking"
+          ]
+        },
+        {
+          "label": "Customer reviews added",
+          "category": "added",
+          "match": [
+            "customer review"
+          ]
+        },
+        {
+          "label": "Wishlist added",
+          "category": "added",
+          "match": [
+            "wishlist"
+          ]
+        },
+        {
+          "label": "Payment provider decision resolved",
+          "category": "resolved",
+          "match": [
+            "razorpay"
+          ]
+        },
+        {
+          "label": "Delivery moved to 30 days",
+          "category": "modified",
+          "match": [
+            "30 days"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ho-scope-hi-02",
+      "language": "hi",
+      "title": "Hindi reply resolving an open payment decision",
+      "brief": "We need a restaurant website with an online menu and online ordering. Customers should be able to place orders and pay online. We have not yet selected the payment provider. Delivery should be within 10 days.",
+      "reply": "पेमेंट प्रोवाइडर Razorpay होगा। संपर्क पेज जोड़ें।",
+      "gold_changes": [
+        {
+          "label": "Payment provider decision resolved",
+          "category": "resolved",
+          "match": [
+            "payment provider"
+          ]
+        },
+        {
+          "label": "Contact page added",
+          "category": "added",
+          "match": [
+            "contact page"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ho-scope-mr-01",
+      "language": "mr",
+      "title": "Marathi reply on English store baseline",
+      "brief": "We need an online store with product listings, shopping cart, online payments and order tracking. Customers can log in and register. Delivery within 20 days. Budget is Rs 50,000.",
+      "reply": "ऑर्डर ट्रॅकिंग काढून टाका. ग्राहक रिव्ह्यू पेज जोडा. पेमेंट प्रोवाइडर Razorpay असेल. डिलिव्हरी 10 दिवसांत हवी आहे.",
+      "gold_changes": [
+        {
+          "label": "Order tracking removed",
+          "category": "removed",
+          "match": [
+            "order tracking"
+          ]
+        },
+        {
+          "label": "Customer reviews added",
+          "category": "added",
+          "match": [
+            "customer review"
+          ]
+        },
+        {
+          "label": "Payment provider decision resolved",
+          "category": "resolved",
+          "match": [
+            "razorpay"
+          ]
+        },
+        {
+          "label": "Delivery moved to 10 days",
+          "category": "modified",
+          "match": [
+            "10 days"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ho-scope-mixed-01",
+      "language": "mixed",
+      "title": "Hinglish reply on English store baseline",
+      "brief": "We need an online store with product listings, shopping cart, online payments and order tracking. Customers can log in and register. Delivery within 20 days. Budget is Rs 50,000.",
+      "reply": "Order tracking hata do. Customer review page add karo. Payment provider Razorpay hoga. Delivery 15 din me hogi.",
+      "gold_changes": [
+        {
+          "label": "Order tracking removed",
+          "category": "removed",
+          "match": [
+            "order tracking"
+          ]
+        },
+        {
+          "label": "Customer reviews added",
+          "category": "added",
+          "match": [
+            "customer review"
+          ]
+        },
+        {
+          "label": "Payment provider decision resolved",
+          "category": "resolved",
+          "match": [
+            "razorpay"
+          ]
+        },
+        {
+          "label": "Delivery moved to 15 days",
+          "category": "modified",
+          "match": [
+            "15 days"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ho-scope-mixed-02",
+      "language": "mixed",
+      "title": "Code-switched reply resolving open decision and removing tracking",
+      "brief": "We need an online store with product listings, online payments and order tracking. Customers can log in. We have not yet selected the payment provider. Delivery within 20 days.",
+      "reply": "Payment provider Razorpay hoga. Contact page add karein. Order tracking hata dein.",
+      "gold_changes": [
+        {
+          "label": "Payment provider decision resolved",
+          "category": "resolved",
+          "match": [
+            "payment provider"
+          ]
+        },
+        {
+          "label": "Contact page added",
+          "category": "added",
+          "match": [
+            "contact page"
+          ]
+        },
+        {
+          "label": "Order tracking removed",
+          "category": "removed",
+          "match": [
+            "order tracking"
+          ]
+        }
+      ]
+    }
+  ]
+}

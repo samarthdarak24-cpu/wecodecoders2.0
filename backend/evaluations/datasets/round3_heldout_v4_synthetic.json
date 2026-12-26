@@ -1,0 +1,196 @@
+{
+  "dataset_version": "round3-heldout-v4-synthetic",
+  "role": "heldout",
+  "authored": "2026-12-26",
+  "provenance": "Final untouched synthetic held-out set authored independently after all FGC extraction changes were frozen. Gold labels were written from the text by hand. Not real-world validation.",
+  "rule_tuning_used": false,
+  "synthetic": true,
+  "notes": [
+    "Evaluated exactly once after extraction code freeze; no rule was changed in response to this file.",
+    "Distinct invented domains disjoint from both dev and heldout-v3 scenarios."
+  ],
+  "brief_cases": [
+    {
+      "id": "h4-museum-01",
+      "language": "en",
+      "domain": "cultural",
+      "text": "MuseumPass lets visitors reserve timed entry slots online. Each booking shows the gallery section, date and entry time. Staff scan a QR ticket at the door and mark no-shows. We do not want third-party ticket resellers or online card payments. The site must be ready in 6 weeks; budget Rs 65,000.",
+      "gold": {
+        "requirements": [
+          {"id": "r1", "label": "Museum timed-entry booking site", "match": ["museumpass", "timed entry slots"], "type": "project_type", "status": "confirmed"},
+          {"id": "r2", "label": "Online slot reservation", "match": ["reserve timed entry slots"], "type": "feature", "status": "confirmed"},
+          {"id": "r3", "label": "Booking details display", "match": ["gallery section", "entry time"], "type": "feature", "status": "confirmed"},
+          {"id": "r4", "label": "QR ticket scan at door", "match": ["scan a qr ticket"], "type": "feature", "status": "confirmed"},
+          {"id": "r5", "label": "No-show marking", "match": ["mark no-shows"], "type": "feature", "status": "confirmed"},
+          {"id": "r6", "label": "Ready in 6 weeks", "match": ["6 weeks"], "type": "date", "status": "confirmed"},
+          {"id": "r7", "label": "Budget Rs 65,000", "match": ["65,000", "budget"], "type": "constraint", "status": "confirmed"}
+        ],
+        "actors": [],
+        "missing": [],
+        "exclusions": [
+          {"label": "Ticket resellers excluded", "match": ["ticket resellers"]},
+          {"label": "Online card payments excluded", "match": ["online card payments"]}
+        ],
+        "conditions": [],
+        "conflict_expected": false
+      }
+    },
+    {
+      "id": "h4-repair-02",
+      "language": "en",
+      "domain": "field_service",
+      "text": "FixDesk tracks appliance repair jobs. Customers raise a job with the appliance model and a fault description. Technicians are assigned by area and record parts used plus labour hours. A PDF service invoice is generated when the job is closed. Do not expose technician home addresses. Launch in 8 weeks.",
+      "gold": {
+        "requirements": [
+          {"id": "r1", "label": "Appliance repair job tracker", "match": ["fixdesk", "repair jobs"], "type": "project_type", "status": "confirmed"},
+          {"id": "r2", "label": "Customer job creation", "match": ["raise a job", "fault description"], "type": "feature", "status": "confirmed"},
+          {"id": "r3", "label": "Appliance model capture", "match": ["appliance model"], "type": "feature", "status": "confirmed"},
+          {"id": "r4", "label": "Technician assignment by area", "match": ["assigned by area"], "type": "feature", "status": "confirmed"},
+          {"id": "r5", "label": "Parts and labour recording", "match": ["parts used", "labour hours"], "type": "feature", "status": "confirmed"},
+          {"id": "r6", "label": "PDF service invoice", "match": ["pdf service invoice"], "type": "deliverable", "status": "confirmed"},
+          {"id": "r7", "label": "Launch in 8 weeks", "match": ["8 weeks"], "type": "date", "status": "confirmed"}
+        ],
+        "actors": [],
+        "missing": [],
+        "exclusions": [
+          {"label": "Technician home addresses hidden", "match": ["technician home addresses"]}
+        ],
+        "conditions": [],
+        "conflict_expected": false
+      }
+    },
+    {
+      "id": "h4-volunteer-03",
+      "language": "en",
+      "domain": "ngo",
+      "text": "We need a volunteer shift planner for a food bank. Coordinators post shifts with a location and required headcount. Volunteers sign up for a shift and receive a reminder email two days before. Coordinators can export the roster as CSV. No background checks or payments. Delivery within 5 weeks.",
+      "gold": {
+        "requirements": [
+          {"id": "r1", "label": "Volunteer shift planner", "match": ["volunteer shift planner"], "type": "project_type", "status": "confirmed"},
+          {"id": "r2", "label": "Coordinator posts shifts", "match": ["post shifts"], "type": "feature", "status": "confirmed"},
+          {"id": "r3", "label": "Location and headcount", "match": ["location and required headcount"], "type": "feature", "status": "confirmed"},
+          {"id": "r4", "label": "Volunteer shift signup", "match": ["sign up for a shift"], "type": "feature", "status": "confirmed"},
+          {"id": "r5", "label": "Reminder email two days before", "match": ["two days before"], "type": "feature", "status": "confirmed"},
+          {"id": "r6", "label": "CSV roster export", "match": ["roster as csv", "csv"], "type": "deliverable", "status": "confirmed"},
+          {"id": "r7", "label": "Delivery within 5 weeks", "match": ["5 weeks"], "type": "date", "status": "confirmed"}
+        ],
+        "actors": [],
+        "missing": [],
+        "exclusions": [
+          {"label": "Background checks excluded", "match": ["background checks"]},
+          {"label": "Payments excluded", "match": ["no background checks or payments"]}
+        ],
+        "conditions": [],
+        "conflict_expected": false
+      }
+    },
+    {
+      "id": "h4-vague-04",
+      "language": "en",
+      "domain": "generic_vague",
+      "text": "Build something sleek and user-friendly for our neighbourhood pharmacy so customers can interact with us online. It should be fast and modern. We haven't decided what features are needed yet.",
+      "gold": {
+        "requirements": [
+          {"id": "r1", "label": "Pharmacy online presence", "match": ["pharmacy"], "type": "project_type", "status": "confirmed"}
+        ],
+        "actors": [],
+        "missing": [],
+        "exclusions": [],
+        "conditions": [],
+        "conflict_expected": false
+      }
+    },
+    {
+      "id": "h4-contradiction-05",
+      "language": "en",
+      "domain": "access",
+      "text": "A mentoring portal for alumni and students. Mentors must verify their email before messaging students. Email verification is unnecessary for mentors. Students browse mentor profiles and request a session. All sessions are online. We do not want any online sessions; meetings are in person only.",
+      "gold": {
+        "requirements": [
+          {"id": "r1", "label": "Mentoring portal", "match": ["mentoring portal"], "type": "project_type", "status": "confirmed"},
+          {"id": "r2", "label": "Email verification (conflicting)", "match": ["verify their email", "email verification"], "type": "feature", "status": "unclear"},
+          {"id": "r3", "label": "Student mentor profile browsing", "match": ["browse mentor profiles"], "type": "feature", "status": "confirmed"},
+          {"id": "r4", "label": "Session requests", "match": ["request a session"], "type": "feature", "status": "confirmed"},
+          {"id": "r5", "label": "Online sessions (conflicting)", "match": ["sessions are online", "online sessions"], "type": "feature", "status": "unclear"}
+        ],
+        "actors": [],
+        "missing": [],
+        "exclusions": [],
+        "conditions": [],
+        "conflict_expected": true
+      }
+    },
+    {
+      "id": "h4-hi-repair-06",
+      "language": "hi",
+      "domain": "field_service",
+      "text": "एक मरम्मत सेवा वेबसाइट चाहिए जहाँ ग्राहक खराबी का विवरण दर्ज करें। तकनीशियन कार्य आवंटित देखेंगे और इस्तेमाल किए गए पुर्जे दर्ज करेंगे। सेवा समाप्त होने पर PDF बिल बनता है। ऑनलाइन भुगतान नहीं चाहिए। 8 सप्ताह में डिलीवरी चाहिए।",
+      "gold": {
+        "requirements": [
+          {"id": "r1", "label": "मरम्मत सेवा वेबसाइट", "match": ["मरम्मत सेवा वेबसाइट"], "type": "project_type", "status": "confirmed"},
+          {"id": "r2", "label": "खराबी विवरण दर्ज", "match": ["खराबी का विवरण दर्ज"], "type": "feature", "status": "confirmed"},
+          {"id": "r3", "label": "तकनीशियन कार्य आवंटन", "match": ["कार्य आवंटित देखेंगे"], "type": "feature", "status": "confirmed"},
+          {"id": "r4", "label": "पुर्जे दर्ज करना", "match": ["पुर्जे दर्ज"], "type": "feature", "status": "confirmed"},
+          {"id": "r5", "label": "PDF सेवा बिल", "match": ["pdf बिल"], "type": "deliverable", "status": "confirmed"},
+          {"id": "r6", "label": "8 सप्ताह में डिलीवरी", "match": ["8 सप्ताह"], "type": "date", "status": "confirmed"}
+        ],
+        "actors": [],
+        "missing": [],
+        "exclusions": [
+          {"label": "ऑनलाइन भुगतान बाहर", "match": ["ऑनलाइन भुगतान नहीं"]}
+        ],
+        "conditions": [],
+        "conflict_expected": false
+      }
+    },
+    {
+      "id": "h4-mixed-museum-07",
+      "language": "mixed",
+      "domain": "cultural",
+      "text": "MuseumPass ek ticket booking site hai. Visitors online time slot reserve karenge aur entry time dekhenge. Staff QR code scan karega aur no-show mark karega. Online card payment nahi chahiye. 6 weeks mein launch karna hai, budget 65,000 rupees.",
+      "gold": {
+        "requirements": [
+          {"id": "r1", "label": "Ticket booking site", "match": ["museumpass", "ticket booking site"], "type": "project_type", "status": "confirmed"},
+          {"id": "r2", "label": "Time slot reservation", "match": ["time slot reserve"], "type": "feature", "status": "confirmed"},
+          {"id": "r3", "label": "Entry time display", "match": ["entry time dekhenge"], "type": "feature", "status": "confirmed"},
+          {"id": "r4", "label": "QR code scan", "match": ["qr code scan"], "type": "feature", "status": "confirmed"},
+          {"id": "r5", "label": "No-show marking", "match": ["no-show mark"], "type": "feature", "status": "confirmed"},
+          {"id": "r6", "label": "Launch in 6 weeks", "match": ["6 weeks"], "type": "date", "status": "confirmed"},
+          {"id": "r7", "label": "Budget 65,000 rupees", "match": ["65,000", "budget"], "type": "constraint", "status": "confirmed"}
+        ],
+        "actors": [],
+        "missing": [],
+        "exclusions": [
+          {"label": "Online card payment excluded", "match": ["online card payment nahi"]}
+        ],
+        "conditions": [],
+        "conflict_expected": false
+      }
+    },
+    {
+      "id": "h4-suppression-08",
+      "language": "en",
+      "domain": "internal_workflow",
+      "text": "An internal room-booking board for our two offices. Staff pick a date and time slot and see who booked it. Reception can cancel a booking with a note. We do not need user accounts, email notifications, or a public API. Ready by 30 September.",
+      "gold": {
+        "requirements": [
+          {"id": "r1", "label": "Room-booking board", "match": ["room-booking board"], "type": "project_type", "status": "confirmed"},
+          {"id": "r2", "label": "Date and slot selection", "match": ["pick a date and time slot"], "type": "feature", "status": "confirmed"},
+          {"id": "r3", "label": "Booking visibility", "match": ["see who booked it"], "type": "feature", "status": "confirmed"},
+          {"id": "r4", "label": "Reception cancellation with note", "match": ["cancel a booking with a note"], "type": "feature", "status": "confirmed"},
+          {"id": "r5", "label": "Ready by 30 September", "match": ["30 september"], "type": "date", "status": "confirmed"}
+        ],
+        "actors": [],
+        "missing": [],
+        "exclusions": [
+          {"label": "User accounts excluded", "match": ["user accounts"]},
+          {"label": "Email notifications excluded", "match": ["email notifications"]},
+          {"label": "Public API excluded", "match": ["public api"]}
+        ],
+        "conditions": [],
+        "conflict_expected": false
+      }
+    }
+  ],
+  "scope_cases": []
+}

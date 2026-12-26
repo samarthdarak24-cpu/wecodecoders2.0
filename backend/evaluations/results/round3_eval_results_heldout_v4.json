@@ -1,0 +1,1211 @@
+{
+  "generated_at": "2026-12-26T04:39:36.593247+00:00",
+  "dataset_version": "round3-heldout-v4-synthetic",
+  "dataset_file": "evaluations\\datasets\\round3_heldout_v4_synthetic.json",
+  "dataset_sha256": "ab4a7ce85e5c680b7ba0193722a55b4757165196768a8a32aebdf105c38dfe50",
+  "mode": "deterministic (LLM_PROVIDER=none, NLI_ENABLED=false)",
+  "environment": {
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26300-SP0"
+  },
+  "counts": {
+    "brief_cases": 8,
+    "scope_cases": 0,
+    "gold_requirements": 45,
+    "gold_actor_pairs": 0,
+    "gold_missing_decisions": 0,
+    "gold_exclusions": 10,
+    "gold_conditions": 0,
+    "gold_scope_changes": 0
+  },
+  "pipeline": {
+    "language_detection": {
+      "cases": 8,
+      "accuracy": 1.0,
+      "confusion_matrix": {
+        "en": {
+          "en": 6
+        },
+        "hi": {
+          "hi": 1
+        },
+        "mixed": {
+          "mixed": 1
+        }
+      }
+    },
+    "briefs": {
+      "cases": 8,
+      "extraction": {
+        "semantics": "Strict extraction: a topic-matched gold/prediction pair is a true positive only when BOTH requirement type and status equal the gold labels. A mismatched pair counts once as a false positive and once as a false negative (in addition to unmatched predictions and unmatched gold items). Precision, recall and F1 are computed only from these counts; a zero denominator yields 0.0.",
+        "tp": 21,
+        "fp": 13,
+        "fn": 24,
+        "precision": 0.6176,
+        "recall": 0.4667,
+        "f1": 0.5316,
+        "false_positives": 13,
+        "false_negatives": 24,
+        "by_language": {
+          "en": {
+            "cases": 6,
+            "tp": 14,
+            "fp": 12,
+            "fn": 18,
+            "precision": 0.5385,
+            "recall": 0.4375,
+            "f1": 0.4828
+          },
+          "hi": {
+            "cases": 1,
+            "tp": 3,
+            "fp": 1,
+            "fn": 3,
+            "precision": 0.75,
+            "recall": 0.5,
+            "f1": 0.6
+          },
+          "mixed": {
+            "cases": 1,
+            "tp": 4,
+            "fp": 0,
+            "fn": 3,
+            "precision": 1.0,
+            "recall": 0.5714,
+            "f1": 0.7273
+          }
+        },
+        "alignment": {
+          "aligned_pairs": 23,
+          "exact_matches": 21,
+          "mismatched_pairs": 2,
+          "type_matches": 22,
+          "type_mismatches": 1,
+          "status_matches": 22,
+          "status_mismatches": 1,
+          "unmatched_predictions": 11,
+          "unmatched_gold": 22,
+          "gold_total": 45,
+          "predicted_total": 34
+        },
+        "mismatched_pairs": [
+          {
+            "case": "h4-volunteer-03",
+            "gold_id": "r6",
+            "gold_label": "CSV roster export",
+            "gold_type": "deliverable",
+            "gold_status": "confirmed",
+            "predicted_type": "feature",
+            "predicted_status": "confirmed",
+            "predicted_statement": "Coordinators can export the roster as CSV",
+            "type_match": false,
+            "status_match": true
+          },
+          {
+            "case": "h4-vague-04",
+            "gold_id": "r1",
+            "gold_label": "Pharmacy online presence",
+            "gold_type": "project_type",
+            "gold_status": "confirmed",
+            "predicted_type": "project_type",
+            "predicted_status": "unclear",
+            "predicted_statement": "Build something sleek and user-friendly for our neighbourhood pharmacy so customers can interact with us online.",
+            "type_match": true,
+            "status_match": false
+          }
+        ],
+        "classification_diagnostics": {
+          "semantics": "Diagnostics only, not the headline metric. Computed on the same topic-aligned pairs: a class gets a true positive when the gold label equals the predicted label, a false positive when a different gold label was predicted as this class (or the prediction was unmatched), and a false negative when a gold item of this class was predicted as another class (or missed). Sums therefore reconcile with the alignment totals, not with the strict headline TP/FP/FN.",
+          "by_type": {
+            "acceptance_criterion": {
+              "tp": 0,
+              "fp": 3,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "constraint": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "date": {
+              "tp": 6,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "deliverable": {
+              "tp": 0,
+              "fp": 2,
+              "fn": 3,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "feature": {
+              "tp": 7,
+              "fp": 6,
+              "fn": 19,
+              "precision": 0.5385,
+              "recall": 0.2692,
+              "f1": 0.359
+            },
+            "project_type": {
+              "tp": 7,
+              "fp": 1,
+              "fn": 1,
+              "precision": 0.875,
+              "recall": 0.875,
+              "f1": 0.875
+            }
+          },
+          "by_status": {
+            "confirmed": {
+              "tp": 22,
+              "fp": 7,
+              "fn": 21,
+              "precision": 0.7586,
+              "recall": 0.5116,
+              "f1": 0.6111
+            },
+            "unclear": {
+              "tp": 0,
+              "fp": 5,
+              "fn": 2,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          },
+          "by_type_totals": {
+            "tp": 22,
+            "fp": 12,
+            "fn": 23
+          },
+          "by_status_totals": {
+            "tp": 22,
+            "fp": 12,
+            "fn": 23
+          },
+          "type_confusion_matrix": {
+            "constraint": {
+              "constraint": 2
+            },
+            "date": {
+              "date": 6
+            },
+            "deliverable": {
+              "feature": 1,
+              "missed": 2
+            },
+            "false_positive": {
+              "acceptance_criterion": 3,
+              "deliverable": 2,
+              "feature": 5,
+              "project_type": 1
+            },
+            "feature": {
+              "feature": 7,
+              "missed": 19
+            },
+            "project_type": {
+              "missed": 1,
+              "project_type": 7
+            }
+          },
+          "status_confusion_matrix": {
+            "confirmed": {
+              "confirmed": 22,
+              "missed": 20,
+              "unclear": 1
+            },
+            "false_positive": {
+              "confirmed": 7,
+              "unclear": 4
+            },
+            "unclear": {
+              "missed": 2
+            }
+          }
+        },
+        "invariants": {
+          "checks": {
+            "headline_prf_match_counts": true,
+            "headline_tp_plus_fn_equals_gold_total": true,
+            "headline_tp_plus_fp_equals_predicted_total": true,
+            "headline_tp_equals_aligned_exact_matches": true,
+            "headline_fp_equals_unmatched_plus_mismatched": true,
+            "headline_fn_equals_unmatched_plus_mismatched": true,
+            "aligned_pairs_equals_exact_plus_mismatched": true,
+            "aligned_pairs_equals_unmatched_predicted_diff": true,
+            "aligned_pairs_equals_unmatched_gold_diff": true,
+            "mismatch_partition_type_status": true,
+            "type_alignment_partition": true,
+            "status_alignment_partition": true,
+            "by_language_sums_match_headline": true,
+            "by_type_diagnostics_sum_to_alignment": true,
+            "by_status_diagnostics_sum_to_alignment": true,
+            "confusion_matrix_totals_reconcile": true
+          },
+          "all_passed": true
+        }
+      },
+      "actor_to_action": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "accuracy_recall": 0.0
+      },
+      "missing_decisions": {
+        "tp": 0,
+        "fp": 3,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarms": 3,
+        "missed": 0
+      },
+      "exclusions": {
+        "gold_total": 10,
+        "kept_out_of_confirmed_scope": 10,
+        "explicit_exclusion_record": 0,
+        "negated_as_confirmed_errors": 0,
+        "digits": [
+          {
+            "label": "Ticket resellers excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Online card payments excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Technician home addresses hidden",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Background checks excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Payments excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "ऑनलाइन भुगतान बाहर",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Online card payment excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "User accounts excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Email notifications excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Public API excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          }
+        ],
+        "details": [
+          {
+            "label": "Ticket resellers excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Online card payments excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Technician home addresses hidden",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Background checks excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Payments excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "ऑनलाइन भुगतान बाहर",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Online card payment excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "User accounts excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Email notifications excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Public API excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          }
+        ]
+      },
+      "conditions": {
+        "gold_total": 0,
+        "captured": 0,
+        "recall": 0.0,
+        "details": []
+      },
+      "evidence_integrity": {
+        "quoted_requirements": 44,
+        "exact_quote_and_offset_matches": 44,
+        "match_rate": 1.0
+      },
+      "language_detection": {
+        "accuracy": 1.0,
+        "confusion_matrix": {
+          "en": {
+            "en": 6
+          },
+          "hi": {
+            "hi": 1
+          },
+          "mixed": {
+            "mixed": 1
+          }
+        }
+      },
+      "conflicts": {
+        "cases": 8,
+        "correct": 7,
+        "accuracy": 0.875
+      },
+      "per_case": [
+        {
+          "id": "h4-museum-01",
+          "language": "en",
+          "predicted_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 3,
+            "exact_matches": 3,
+            "mismatched_pairs": 0,
+            "type_matches": 3,
+            "type_mismatches": 0,
+            "status_matches": 3,
+            "status_mismatches": 0,
+            "unmatched_predictions": 1,
+            "unmatched_gold": 4,
+            "gold_total": 7,
+            "predicted_total": 4
+          },
+          "mismatched_pairs": [],
+          "tp": 3,
+          "fp": 1,
+          "fn": 4,
+          "extra_predicted": [
+            {
+              "statement": "Project gallery",
+              "type": "deliverable",
+              "status": "confirmed"
+            }
+          ],
+          "missed_gold": [
+            {
+              "id": "r2",
+              "label": "Online slot reservation",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r3",
+              "label": "Booking details display",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r4",
+              "label": "QR ticket scan at door",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r5",
+              "label": "No-show marking",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 0,
+          "missing_fn": 0,
+          "missing_false_alarms": [],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "Ticket resellers excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            },
+            {
+              "label": "Online card payments excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 7,
+          "quotes_valid": 7,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": []
+        },
+        {
+          "id": "h4-repair-02",
+          "language": "en",
+          "predicted_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 3,
+            "exact_matches": 3,
+            "mismatched_pairs": 0,
+            "type_matches": 3,
+            "type_mismatches": 0,
+            "status_matches": 3,
+            "status_mismatches": 0,
+            "unmatched_predictions": 1,
+            "unmatched_gold": 4,
+            "gold_total": 7,
+            "predicted_total": 4
+          },
+          "mismatched_pairs": [],
+          "tp": 3,
+          "fp": 1,
+          "fn": 4,
+          "extra_predicted": [
+            {
+              "statement": "Order management (invoice)",
+              "type": "deliverable",
+              "status": "confirmed"
+            }
+          ],
+          "missed_gold": [
+            {
+              "id": "r2",
+              "label": "Customer job creation",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r3",
+              "label": "Appliance model capture",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r5",
+              "label": "Parts and labour recording",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r6",
+              "label": "PDF service invoice",
+              "expected_type": "deliverable",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 0,
+          "missing_fn": 0,
+          "missing_false_alarms": [],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "Technician home addresses hidden",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 4,
+          "quotes_valid": 4,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": []
+        },
+        {
+          "id": "h4-volunteer-03",
+          "language": "en",
+          "predicted_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 4,
+            "exact_matches": 3,
+            "mismatched_pairs": 1,
+            "type_matches": 3,
+            "type_mismatches": 1,
+            "status_matches": 4,
+            "status_mismatches": 0,
+            "unmatched_predictions": 2,
+            "unmatched_gold": 3,
+            "gold_total": 7,
+            "predicted_total": 6
+          },
+          "mismatched_pairs": [
+            {
+              "gold_id": "r6",
+              "gold_label": "CSV roster export",
+              "gold_type": "deliverable",
+              "gold_status": "confirmed",
+              "predicted_type": "feature",
+              "predicted_status": "confirmed",
+              "predicted_statement": "Coordinators can export the roster as CSV",
+              "type_match": false,
+              "status_match": true
+            }
+          ],
+          "tp": 3,
+          "fp": 3,
+          "fn": 4,
+          "extra_predicted": [
+            {
+              "statement": "User registration (sign up)",
+              "type": "feature",
+              "status": "confirmed"
+            },
+            {
+              "statement": "Notifications (email)",
+              "type": "feature",
+              "status": "confirmed"
+            }
+          ],
+          "missed_gold": [
+            {
+              "id": "r3",
+              "label": "Location and headcount",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r4",
+              "label": "Volunteer shift signup",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r5",
+              "label": "Reminder email two days before",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 1,
+          "missing_fn": 0,
+          "missing_false_alarms": [
+            {
+              "statement": "Which notification channel(s) should be used (in-app, email, SMS, push)"
+            }
+          ],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "Background checks excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            },
+            {
+              "label": "Payments excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 7,
+          "quotes_valid": 7,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "Which notification channel(s) should be used (in-app, email, SMS, push)?",
+              "language": null,
+              "translated": null
+            }
+          ]
+        },
+        {
+          "id": "h4-vague-04",
+          "language": "en",
+          "predicted_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 1,
+            "exact_matches": 0,
+            "mismatched_pairs": 1,
+            "type_matches": 1,
+            "type_mismatches": 0,
+            "status_matches": 0,
+            "status_mismatches": 1,
+            "unmatched_predictions": 4,
+            "unmatched_gold": 0,
+            "gold_total": 1,
+            "predicted_total": 5
+          },
+          "mismatched_pairs": [
+            {
+              "gold_id": "r1",
+              "gold_label": "Pharmacy online presence",
+              "gold_type": "project_type",
+              "gold_status": "confirmed",
+              "predicted_type": "project_type",
+              "predicted_status": "unclear",
+              "predicted_statement": "Build something sleek and user-friendly for our neighbourhood pharmacy so customers can interact with us online.",
+              "type_match": true,
+              "status_match": false
+            }
+          ],
+          "tp": 0,
+          "fp": 5,
+          "fn": 1,
+          "extra_predicted": [
+            {
+              "statement": "user-friendly is subjective",
+              "type": "acceptance_criterion",
+              "status": "unclear"
+            },
+            {
+              "statement": "Fast loading (fast is subjective)",
+              "type": "acceptance_criterion",
+              "status": "unclear"
+            },
+            {
+              "statement": "Modern design (modern is subjective)",
+              "type": "acceptance_criterion",
+              "status": "unclear"
+            },
+            {
+              "statement": "We haven't decided what features are needed yet",
+              "type": "feature",
+              "status": "confirmed"
+            }
+          ],
+          "missed_gold": [],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 0,
+          "missing_fn": 0,
+          "missing_false_alarms": [],
+          "missing_missed": [],
+          "exclusions": [],
+          "conditions": [],
+          "quotes_total": 5,
+          "quotes_valid": 5,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "What specific meaning should “It” have?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "What usability criteria should be met?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "What does modern mean? Any reference sites or brand guidelines?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "What load time is acceptable?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "What measurable acceptance criterion should replace this statement?",
+              "language": null,
+              "translated": null
+            }
+          ]
+        },
+        {
+          "id": "h4-contradiction-05",
+          "language": "en",
+          "predicted_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 1,
+            "exact_matches": 1,
+            "mismatched_pairs": 0,
+            "type_matches": 1,
+            "type_mismatches": 0,
+            "status_matches": 1,
+            "status_mismatches": 0,
+            "unmatched_predictions": 2,
+            "unmatched_gold": 4,
+            "gold_total": 5,
+            "predicted_total": 3
+          },
+          "mismatched_pairs": [],
+          "tp": 1,
+          "fp": 2,
+          "fn": 4,
+          "extra_predicted": [
+            {
+              "statement": "Notifications (email)",
+              "type": "feature",
+              "status": "confirmed"
+            },
+            {
+              "statement": "Chat and messaging",
+              "type": "feature",
+              "status": "confirmed"
+            }
+          ],
+          "missed_gold": [
+            {
+              "id": "r2",
+              "label": "Email verification (conflicting)",
+              "expected_type": "feature",
+              "expected_status": "unclear"
+            },
+            {
+              "id": "r3",
+              "label": "Student mentor profile browsing",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r4",
+              "label": "Session requests",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r5",
+              "label": "Online sessions (conflicting)",
+              "expected_type": "feature",
+              "expected_status": "unclear"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 1,
+          "actor_fn": 0,
+          "actor_extra": [
+            {
+              "actor": "Student",
+              "action": "view",
+              "object": "mentor profile",
+              "statement": "Students browse mentor profiles and request a session"
+            }
+          ],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 1,
+          "missing_fn": 0,
+          "missing_false_alarms": [
+            {
+              "statement": "Which notification channel(s) should be used (in-app, email, SMS, push)"
+            }
+          ],
+          "missing_missed": [],
+          "exclusions": [],
+          "conditions": [],
+          "quotes_total": 4,
+          "quotes_valid": 4,
+          "quote_failures": [],
+          "conflict_expected": true,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "Which notification channel(s) should be used (in-app, email, SMS, push)?",
+              "language": null,
+              "translated": null
+            }
+          ]
+        },
+        {
+          "id": "h4-hi-repair-06",
+          "language": "hi",
+          "predicted_language": {
+            "code": "hi",
+            "primary": "hi",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 3,
+            "exact_matches": 3,
+            "mismatched_pairs": 0,
+            "type_matches": 3,
+            "type_mismatches": 0,
+            "status_matches": 3,
+            "status_mismatches": 0,
+            "unmatched_predictions": 1,
+            "unmatched_gold": 3,
+            "gold_total": 6,
+            "predicted_total": 4
+          },
+          "mismatched_pairs": [],
+          "tp": 3,
+          "fp": 1,
+          "fn": 3,
+          "extra_predicted": [
+            {
+              "statement": "Website",
+              "type": "project_type",
+              "status": "unclear"
+            }
+          ],
+          "missed_gold": [
+            {
+              "id": "r1",
+              "label": "मरम्मत सेवा वेबसाइट",
+              "expected_type": "project_type",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r2",
+              "label": "खराबी विवरण दर्ज",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r5",
+              "label": "PDF सेवा बिल",
+              "expected_type": "deliverable",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 1,
+          "missing_fn": 0,
+          "missing_false_alarms": [
+            {
+              "statement": "Page and screen inventory (page count and content)"
+            }
+          ],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "ऑनलाइन भुगतान बाहर",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 6,
+          "quotes_valid": 6,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "लॉन्च के समय वेबसाइट में कौन-से पेज होने चाहिए?",
+              "language": "hi",
+              "translated": true
+            }
+          ]
+        },
+        {
+          "id": "h4-mixed-museum-07",
+          "language": "mixed",
+          "predicted_language": {
+            "code": "mixed",
+            "primary": "hi",
+            "mixed_language": true,
+            "romanized": true
+          },
+          "alignment": {
+            "aligned_pairs": 4,
+            "exact_matches": 4,
+            "mismatched_pairs": 0,
+            "type_matches": 4,
+            "type_mismatches": 0,
+            "status_matches": 4,
+            "status_mismatches": 0,
+            "unmatched_predictions": 0,
+            "unmatched_gold": 3,
+            "gold_total": 7,
+            "predicted_total": 4
+          },
+          "mismatched_pairs": [],
+          "tp": 4,
+          "fp": 0,
+          "fn": 3,
+          "extra_predicted": [],
+          "missed_gold": [
+            {
+              "id": "r3",
+              "label": "Entry time display",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r4",
+              "label": "QR code scan",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r5",
+              "label": "No-show marking",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 0,
+          "missing_fn": 0,
+          "missing_false_alarms": [],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "Online card payment excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 6,
+          "quotes_valid": 6,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": []
+        },
+        {
+          "id": "h4-suppression-08",
+          "language": "en",
+          "predicted_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 4,
+            "exact_matches": 4,
+            "mismatched_pairs": 0,
+            "type_matches": 4,
+            "type_mismatches": 0,
+            "status_matches": 4,
+            "status_mismatches": 0,
+            "unmatched_predictions": 0,
+            "unmatched_gold": 1,
+            "gold_total": 5,
+            "predicted_total": 4
+          },
+          "mismatched_pairs": [],
+          "tp": 4,
+          "fp": 0,
+          "fn": 1,
+          "extra_predicted": [],
+          "missed_gold": [
+            {
+              "id": "r3",
+              "label": "Booking visibility",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 0,
+          "missing_fn": 0,
+          "missing_false_alarms": [],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "User accounts excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            },
+            {
+              "label": "Email notifications excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            },
+            {
+              "label": "Public API excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 5,
+          "quotes_valid": 5,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "What specific meaning should “it” have?",
+              "language": null,
+              "translated": null
+            }
+          ]
+        }
+      ]
+    },
+    "scope_changes": {
+      "cases": 0,
+      "classification": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "by_category": {},
+        "confusion_matrix": {}
+      },
+      "evidence_integrity": {
+        "quotes_checked": 0,
+        "exact_quote_and_offset_matches": 0,
+        "match_rate": 0.0,
+        "failures": []
+      },
+      "reply_language_detection": {
+        "accuracy": 0.0,
+        "confusion_matrix": {}
+      },
+      "per_case": []
+    }
+  },
+  "comparison": {
+    "baseline_available": false
+  },
+  "evaluation_design": {
+    "extraction_pool": "Non-missing, non-exclusion, non-responsibility requirements (project types, features, deliverables, dates, constraints, acceptance criteria). Responsibilities and actor duties are scored separately by the actor-to-action metric.",
+    "matching": "Greedy one-to-one topic match: a gold item matches the first unused predicted item whose statement or quote contains any gold match key. Strict extraction then requires predicted type AND status to equal the gold labels; a mismatched pair is one FP and one FN. Type/status classification tables are diagnostics on aligned pairs with their own invariants.",
+    "scope_matching": "A gold scope change matches a predicted change item when any key appears in baseline/proposed statement or quote; the item with the expected category is preferred.",
+    "baseline": "Round 2 code exported from git HEAD and run on the same brief and reply inputs. Round 2 had no automatic reply/scope classifier, so scope classification has no baseline column."
+  }
+}

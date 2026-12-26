@@ -7,7 +7,8 @@ regex segmenter is the fallback. Offsets are always computed on the original tex
 import re
 from typing import Any
 
-_SENTENCE = re.compile(r"[^.!?]+(?:[.!?]+|$)")
+_SENTENCE = re.compile(r"[^.!?।]+(?:[.!?।]+|$)")
+_DEVANAGARI = re.compile(r"[\u0900-\u097F]")
 _ABBREV = {"e.g", "i.e", "mr", "mrs", "dr", "vs", "etc", "st", "inc"}
 
 _nlp = None
@@ -37,7 +38,7 @@ def _regex_segments(text: str) -> list[dict[str, Any]]:
                 chunks.append((m.start(), m.end(), m.group(0)))
             merged: list[tuple[int, int, str]] = []
             for start, end, chunk in chunks:
-                stripped = chunk.strip().rstrip(".!?").lower()
+                stripped = chunk.strip().rstrip(".!?।").lower()
                 if merged and stripped in _ABBREV:
                     ps, _, pt = merged[-1]
                     merged[-1] = (ps, end, pt + chunk)
@@ -63,7 +64,12 @@ def _regex_segments(text: str) -> list[dict[str, Any]]:
 
 def segment(text: str) -> list[dict[str, Any]]:
     """Return segments with {id, text, start, end} using offsets into *text*."""
-    if _nlp is not None:
+    # The spaCy model is an English model: on Devanagari text its parser splits
+    # sentences at arbitrary word boundaries. Use the deterministic regex
+    # segmenter (which understands the danda "।") for Devanagari text so a
+    # sentence is never cut through the middle of a multi-word requirement
+    # ("संपर्क पेज").
+    if _nlp is not None and not _DEVANAGARI.search(text):
         try:
             doc = _nlp(text)
             segments = []

@@ -35,7 +35,7 @@ The product never fills a gap with an invented fact. Missing information becomes
 |---|---|
 | Frontend | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS 3, Tiptap editor, Monaco editor, lucide-react |
 | Backend | Python 3.12, FastAPI, SQLAlchemy 2, Pydantic v2, httpx, ReportLab (PDF), cryptography/Fernet, psutil |
-| Database | PostgreSQL (Supabase) in deployment; SQLite is the zero-setup default; Alembic migrations |
+| Database | SQLite is the zero-setup default and verified runtime; PostgreSQL (Supabase) is the intended Render deployment database (Round 2 initial migration verified locally; Round 3 migrations and hosted PostgreSQL not yet verified); Alembic migrations |
 | AI | Provider-neutral adapters for **Ollama**, **OpenAI**, **xAI/Grok** and **Google Gemini**, with task routing and a labelled deterministic fallback |
 | NLP | Rule engine + spaCy segmentation (optional) + optional NLI cross-encoder |
 | Deployment | Render blueprint (`render.yaml`) for backend + frontend; Docker/Compose for the PostgreSQL path |
@@ -384,7 +384,7 @@ Environment variable **names** (values are never committed): `DATABASE_URL`, `LL
 `BRIEFREADY_SECRET_KEY`, `CORS_ORIGINS`, `MAX_INPUT_CHARS`, `GENERATED_PROJECTS_DIR`,
 `EXPORTS_DIR`, `PREVIEW_TIMEOUT_SECONDS`, `BUILD_TIMEOUT_SECONDS`, `AUTO_FIX_MAX_CYCLES`,
 `NEXT_PUBLIC_API_URL`.
-Deployment: `render.yaml` (two free web services) and `docs/DEPLOY_RENDER.md`.
+Deployment: `render.yaml` (two free web services, prepared but **not executed / BLOCKED** pending Render + PostgreSQL credentials) and `docs/DEPLOY_RENDER.md`.
 
 ---
 
@@ -392,11 +392,11 @@ Deployment: `render.yaml` (two free web services) and `docs/DEPLOY_RENDER.md`.
 
 1. Living Scope Ledger: timeline and brief version comparison exist; no unified line-level diff of two full brief texts.
 2. Semantic support uses deterministic overlap unless the optional NLI model is installed.
-3. No authentication / multi-user isolation - single-user MVP.
+3. Round 3 adds authentication, server sessions, workspaces, roles and invitations (single-user MVP limitation no longer applies locally), but the cookie/CSRF flow has not been verified in a public HTTPS deployment and demo accounts must be disabled in hosted environments.
 4. Preview is a contained host subprocess, not a hardened sandbox.
 5. Generated applications use one verified zero-dependency Node template; LLM generation targets the same runtime.
 6. Deployment of generated apps is blocked without a provider.
-7. Alembic covers only the core tables.
+7. Alembic head is `f4b2a9c7d1e3` (initial + two Round 3 migrations, 41 tables); the Round 3 migrations have been upgraded on SQLite only, with PostgreSQL re-verification pending.
 8. Coordinated-object extraction can drop part of a sentence ("attendance and results").
 9. Voice input uses the Web Speech API and was not verified with a physical microphone.
 10. OpenAI account is rate-limited (429); Gemini is the working cloud provider.

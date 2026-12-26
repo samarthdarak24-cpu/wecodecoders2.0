@@ -35,7 +35,13 @@ def _stem(word: str) -> str:
 
 
 def _words(text: str) -> set[str]:
-    return {_stem(w) for w in re.findall(r"[a-z]{3,}", text.lower()) if w not in STOPWORDS}
+    from app.services import lexicon
+
+    words = {_stem(w) for w in re.findall(r"[a-z]{3,}", text.lower()) if w not in STOPWORDS}
+    # Canonical tokens also cover Devanagari / romanised terms for deterministic
+    # overlap without sending non-English text to the English NLI model.
+    words |= {token for token in lexicon.tokens(text) if len(token) > 1}
+    return words
 
 
 def _overlap(statement: str, quote: str) -> str:

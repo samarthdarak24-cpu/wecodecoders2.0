@@ -8,3 +8,10 @@ alembic_tmp.db
 .pgdata_verify/
 tests/
 evaluations/results/*.log
+# Never bake local secrets, caches or user-generated data into the image.
+.briefready_secret_key
+.venv/
+.generated_projects/
+.exports/
+.preview_logs/
+*.log

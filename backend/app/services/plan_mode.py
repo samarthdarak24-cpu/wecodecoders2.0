@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from fastapi import HTTPException
@@ -23,7 +24,7 @@ def _messages(db: Session, session_id: str) -> list[dict[str, Any]]:
     rows = (
         db.query(models.PlanMessage)
         .filter(models.PlanMessage.session_id == session_id)
-        .order_by(models.PlanMessage.created_at.asc())
+        .order_by(models.PlanMessage.created_at.asc(), models.PlanMessage.id.asc())
         .all()
     )
     return [
@@ -37,7 +38,7 @@ def _answers(db: Session, session_id: str) -> list[dict[str, Any]]:
     rows = (
         db.query(models.PlanAnswer)
         .filter(models.PlanAnswer.session_id == session_id)
-        .order_by(models.PlanAnswer.created_at.asc())
+        .order_by(models.PlanAnswer.created_at.asc(), models.PlanAnswer.id.asc())
         .all()
     )
     return [
@@ -45,6 +46,34 @@ def _answers(db: Session, session_id: str) -> list[dict[str, Any]]:
          "source": a.source, "created_at": a.created_at}
         for a in rows
     ]
+
+
+_DEFERRED_ANSWERS = {
+    "decide later", "decide this later", "tbd", "tbc", "to be decided", "to be confirmed",
+    "not decided", "not yet decided", "undecided", "pending", "pending decision",
+    "needs decision", "open", "later", "not sure", "unknown",
+}
+
+
+def _is_deferred_answer(answer: str) -> bool:
+    """True when an answer explicitly defers a decision instead of making one."""
+    normalized = re.sub(r"[^a-z0-9 ]+", " ", (answer or "").lower())
+    normalized = re.sub(r"\s+", " ", normalized).strip()
+    if not normalized:
+        return True
+    if normalized in _DEFERRED_ANSWERS:
+        return True
+    return bool(re.match(r"^(?:decide(?:d)?|confirm(?:ed)?|answer)\s+(?:it\s+)?later\b", normalized))
+
+
+def _is_exclusion(req: dict[str, Any]) -> bool:
+    """Detect an explicitly excluded requirement even if the snapshot dropped its flag."""
+    if req.get("exclusion"):
+        return True
+    if str(req.get("type") or "").strip().lower() == "exclusion":
+        return True
+    statement = str(req.get("statement") or req.get("text") or "").strip()
+    return statement.lower().startswith("excluded:")
 
 
 def _plan(db: Session, session: models.PlanningSession) -> dict[str, Any]:
@@ -56,13 +85,16 @@ def _plan(db: Session, session: models.PlanningSession) -> dict[str, Any]:
 
 
 def _open_questions(db: Session, session: models.PlanningSession) -> list[dict[str, Any]]:
-    answers = _answers(db, session.id)
+    answers = [
+        a for a in _answers(db, session.id)
+        if not _is_deferred_answer(str(a.get("answer") or ""))
+    ]
     answered_ids = {str(a.get("question_id")) for a in answers if a.get("question_id")}
     answered_texts = {str(a.get("question") or "").strip().lower() for a in answers if a.get("question")}
     rows = (
         db.query(models.PlanMessage)
         .filter(models.PlanMessage.session_id == session.id, models.PlanMessage.kind == "question")
-        .order_by(models.PlanMessage.created_at.asc())
+        .order_by(models.PlanMessage.created_at.asc(), models.PlanMessage.id.asc())
         .all()
     )
     result: list[dict[str, Any]] = []
@@ -201,6 +233,7 @@ _FOLLOW_UP_RULES: list[dict[str, tuple[str, ...] | str]] = [
 
 def _apply_follow_ups(
     db: Session, session: models.PlanningSession, answer_text: str, answered_id: str | None,
+    answer_id: str | None = None,
 ) -> list[str]:
     """Conditional follow-ups: open the next question for a topic, or retire it.
 
@@ -210,10 +243,16 @@ def _apply_follow_ups(
     client already declined. Retired questions are recorded as answers with
     source ``follow_up_rule`` so nothing is silently dropped.
     """
+    if _is_deferred_answer(answer_text):
+        return []
     lower = answer_text.lower()
     open_questions = _open_questions(db, session)
     known_texts = [str(item.get("text") or "").lower() for item in open_questions]
-    known_texts += [str(row.get("question") or "").lower() for row in _answers(db, session.id)]
+    known_texts += [
+        str(row.get("question") or "").lower()
+        for row in _answers(db, session.id)
+        if str(row.get("id") or "") != str(answer_id or "")
+    ]
     added: list[str] = []
     for rule in _FOLLOW_UP_RULES:
         topic = rule["topic"]
@@ -321,6 +360,7 @@ def add_answer(
             .first()
         )
         question = message.content if message else ""
+    deferred = _is_deferred_answer(answer)
     row = models.PlanAnswer(
         id=ps.uid(), session_id=session.id, question_id=question_id or None,
         question=question, answer=answer, source=source or "user", created_at=ps.now(),
@@ -331,13 +371,13 @@ def add_answer(
         content=answer, question_id=question_id or None, created_at=ps.now(),
     ))
     # Keep the requirement-analysis Question row in sync when it exists.
-    if question_id:
+    if question_id and not deferred:
         db_question = db.query(models.Question).filter(models.Question.id == question_id).first()
         if db_question is not None:
             db_question.answer = answer
             db_question.resolved = True
     session.updated_at = ps.now()
-    _apply_follow_ups(db, session, answer, question_id)
+    _apply_follow_ups(db, session, answer, question_id, answer_id=row.id)
     db.commit()
     db.refresh(row)
     return {"id": row.id, "question_id": row.question_id, "question": row.question, "answer": row.answer, "source": row.source, "created_at": row.created_at}
@@ -396,9 +436,23 @@ def build_plan(db: Session, project: models.Project) -> dict[str, Any]:
         rid = str(req.get("id") or f"REQ-{idx}")
         rtype = str(req.get("type") or "feature")
         status = _status_for(req)
+        if _is_exclusion(req):
+            # Exclusions are explicit client decisions, not features to build.
+            excluded = re.sub(r"^excluded:\s*", "", statement, flags=re.I).strip() or statement
+            items["exclusions"].append(
+                _item(f"EXC-{idx:03d}", excluded, "CLIENT_CONFIRMED", [rid])
+            )
+            continue
         entry = _item(f"PLAN-REQ-{idx:03d}", statement, status, [rid])
+        if re.search(r"\btarget\s+(?:audience|users?|customers?)\b|\bpersonas?\b", statement, re.I):
+            items["target_users"].append(entry)
         if rtype == "project_type":
             items["problem_objective"].append(entry)
+        elif rtype == "decision":
+            # Unanswered/missing decisions stay open TBDs (listed below);
+            # they are never assumed as confirmed plan scope.
+            if status != "TBD":
+                items["assumptions_dependencies"].append(entry)
         elif rtype == "feature":
             items["features"].append(entry)
             items["functional_requirements"].append(entry)
@@ -412,17 +466,16 @@ def build_plan(db: Session, project: models.Project) -> dict[str, Any]:
             items["assumptions_dependencies"].append(entry)
         elif rtype == "acceptance_criterion":
             items["acceptance_criteria"].append(entry)
-        elif rtype == "decision":
-            items["assumptions_dependencies"].append(entry)
         else:
             items["features"].append(entry)
         if status == "TBD":
             items["unresolved_tbd"].append(_item(f"TBD-{idx:03d}", f"Confirm: {statement}", "TBD", [rid]))
-    # Answered questions become confirmed decisions.
+    # Answered questions become confirmed decisions; deferred answers
+    # ("Decide later", "TBD") do not resolve anything.
     for idx, answer in enumerate(answers, 1):
         q = str(answer.get("question") or "Open question").strip()
         a = str(answer.get("answer") or "").strip()
-        if a:
+        if a and not _is_deferred_answer(a):
             items["assumptions_dependencies"].append(
                 _item(f"DEC-{idx:03d}", f"{q} -> {a}", "CLIENT_CONFIRMED")
             )

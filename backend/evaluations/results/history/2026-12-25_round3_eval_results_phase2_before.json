@@ -1,0 +1,2123 @@
+{
+  "generated_at": "2026-12-25T13:03:23.243727+00:00",
+  "dataset_version": "round3-heldout-v1",
+  "dataset_file": "C:\\Users\\darak\\Downloads\\3rdhackthon project\\briefready\\backend\\evaluations\\datasets\\multilingual_scope_eval.json",
+  "dataset_sha256": "a05b18a5553bd6d839603a97f875b29304bf0c9812e6b0bcb172652b12bac05b",
+  "mode": "deterministic (LLM_PROVIDER=none, NLI_ENABLED=false)",
+  "environment": {
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26300-SP0"
+  },
+  "counts": {
+    "brief_cases": 10,
+    "scope_cases": 8,
+    "gold_requirements": 58,
+    "gold_actor_pairs": 19,
+    "gold_missing_decisions": 16,
+    "gold_exclusions": 5,
+    "gold_conditions": 2,
+    "gold_scope_changes": 32
+  },
+  "pipeline": {
+    "language_detection": {
+      "cases": 18,
+      "accuracy": 1.0,
+      "confusion_matrix": {
+        "en": {
+          "en": 7
+        },
+        "hi": {
+          "hi": 4
+        },
+        "mixed": {
+          "mixed": 4
+        },
+        "mr": {
+          "mr": 3
+        }
+      }
+    },
+    "briefs": {
+      "cases": 10,
+      "extraction": {
+        "tp": 54,
+        "fp": 7,
+        "fn": 4,
+        "precision": 0.8852,
+        "recall": 0.931,
+        "f1": 0.9076,
+        "by_type": {
+          "acceptance_criterion": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "constraint": {
+            "tp": 3,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.75,
+            "recall": 1.0,
+            "f1": 0.8571
+          },
+          "date": {
+            "tp": 9,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "deliverable": {
+            "tp": 2,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.6667,
+            "recall": 1.0,
+            "f1": 0.8
+          },
+          "feature": {
+            "tp": 27,
+            "fp": 7,
+            "fn": 5,
+            "precision": 0.7941,
+            "recall": 0.8438,
+            "f1": 0.8182
+          },
+          "project_type": {
+            "tp": 9,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.9,
+            "f1": 0.9474
+          }
+        },
+        "by_status": {
+          "confirmed": {
+            "tp": 50,
+            "fp": 7,
+            "fn": 4,
+            "precision": 0.8772,
+            "recall": 0.9259,
+            "f1": 0.9009
+          },
+          "unclear": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          }
+        },
+        "by_language": {
+          "en": {
+            "cases": 4,
+            "tp": 23,
+            "fp": 2,
+            "fn": 1,
+            "precision": 0.92,
+            "recall": 0.9583,
+            "f1": 0.9388
+          },
+          "hi": {
+            "cases": 2,
+            "tp": 12,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.9231,
+            "recall": 1.0,
+            "f1": 0.96
+          },
+          "mixed": {
+            "cases": 2,
+            "tp": 9,
+            "fp": 4,
+            "fn": 2,
+            "precision": 0.6923,
+            "recall": 0.8182,
+            "f1": 0.75
+          },
+          "mr": {
+            "cases": 2,
+            "tp": 10,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.9091,
+            "f1": 0.9524
+          }
+        },
+        "type_confusion_matrix": {
+          "acceptance_criterion": {
+            "acceptance_criterion": 2
+          },
+          "constraint": {
+            "constraint": 3
+          },
+          "date": {
+            "date": 9
+          },
+          "deliverable": {
+            "deliverable": 2
+          },
+          "false_positive": {
+            "constraint": 1,
+            "feature": 6
+          },
+          "feature": {
+            "deliverable": 1,
+            "feature": 27,
+            "missed": 4
+          },
+          "project_type": {
+            "feature": 1,
+            "project_type": 9
+          }
+        },
+        "status_confusion_matrix": {
+          "confirmed": {
+            "confirmed": 50,
+            "missed": 4
+          },
+          "false_positive": {
+            "confirmed": 7
+          },
+          "unclear": {
+            "unclear": 4
+          }
+        },
+        "false_positives": 7,
+        "false_negatives": 4
+      },
+      "actor_to_action": {
+        "tp": 19,
+        "fp": 8,
+        "fn": 0,
+        "precision": 0.7037,
+        "recall": 1.0,
+        "f1": 0.8261,
+        "accuracy_recall": 1.0
+      },
+      "missing_decisions": {
+        "tp": 15,
+        "fp": 25,
+        "fn": 1,
+        "precision": 0.375,
+        "recall": 0.9375,
+        "f1": 0.5357,
+        "false_alarms": 25,
+        "missed": 1
+      },
+      "exclusions": {
+        "gold_total": 5,
+        "kept_out_of_confirmed_scope": 5,
+        "explicit_exclusion_record": 5,
+        "negated_as_confirmed_errors": 0,
+        "digits": [
+          {
+            "label": "Guest checkout excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": true,
+            "positive_leaks": []
+          },
+          {
+            "label": "Online fee payment excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": true,
+            "positive_leaks": []
+          },
+          {
+            "label": "Online fee payment excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": true,
+            "positive_leaks": []
+          },
+          {
+            "label": "Online fee payment excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": true,
+            "positive_leaks": []
+          },
+          {
+            "label": "Online fee payment excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": true,
+            "positive_leaks": []
+          }
+        ],
+        "details": [
+          {
+            "label": "Guest checkout excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": true,
+            "positive_leaks": []
+          },
+          {
+            "label": "Online fee payment excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": true,
+            "positive_leaks": []
+          },
+          {
+            "label": "Online fee payment excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": true,
+            "positive_leaks": []
+          },
+          {
+            "label": "Online fee payment excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": true,
+            "positive_leaks": []
+          },
+          {
+            "label": "Online fee payment excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": true,
+            "positive_leaks": []
+          }
+        ]
+      },
+      "conditions": {
+        "gold_total": 2,
+        "captured": 2,
+        "recall": 1.0,
+        "details": [
+          {
+            "label": "SMS alert when a student is absent",
+            "captured": true
+          },
+          {
+            "label": "Online ordering only when the kitchen is open",
+            "captured": true
+          }
+        ]
+      },
+      "evidence_integrity": {
+        "quoted_requirements": 113,
+        "exact_quote_and_offset_matches": 113,
+        "match_rate": 1.0
+      },
+      "language_detection": {
+        "accuracy": 1.0,
+        "confusion_matrix": {
+          "en": {
+            "en": 4
+          },
+          "hi": {
+            "hi": 2
+          },
+          "mixed": {
+            "mixed": 2
+          },
+          "mr": {
+            "mr": 2
+          }
+        }
+      },
+      "conflicts": {
+        "cases": 10,
+        "correct": 10,
+        "accuracy": 1.0
+      },
+      "per_case": [
+        {
+          "id": "ho-en-retail-01",
+          "language": "en",
+          "predicted_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "tp": 9,
+          "fp": 0,
+          "fn": 0,
+          "extra_predicted": [],
+          "missed_gold": [],
+          "actor_tp": 0,
+          "actor_fp": 4,
+          "actor_fn": 0,
+          "actor_extra": [
+            {
+              "actor": "Customer",
+              "action": "view",
+              "object": "products",
+              "statement": "Customer views products (Shoppers can browse products)"
+            },
+            {
+              "actor": "Customer",
+              "action": "create",
+              "object": "item",
+              "statement": "Customer creates item (add items to the shopping cart)"
+            },
+            {
+              "actor": "Customer",
+              "action": "pay",
+              "object": "online",
+              "statement": "Customer pays online"
+            },
+            {
+              "actor": "Customer",
+              "action": "create",
+              "object": "users",
+              "statement": "Customer creates users (customers must create an account before ordering)"
+            }
+          ],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 4,
+          "missing_fn": 1,
+          "missing_false_alarms": [
+            {
+              "statement": "Order cancellation, return and refund rules"
+            },
+            {
+              "statement": "Product image and listing rules"
+            },
+            {
+              "statement": "What are the delivery and shipping requirements"
+            },
+            {
+              "statement": "Which payment provider or methods should be supported"
+            }
+          ],
+          "missing_missed": [
+            "Who provides product content"
+          ],
+          "exclusions": [
+            {
+              "label": "Guest checkout excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": true,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 14,
+          "quotes_valid": 14,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "What are the cancellation, return and refund rules?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "What are the product image and listing rules for sellers?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "What are the delivery and shipping requirements?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Which payment provider or methods should be supported?",
+              "language": null,
+              "translated": null
+            }
+          ]
+        },
+        {
+          "id": "ho-en-education-02",
+          "language": "en",
+          "predicted_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "tp": 4,
+          "fp": 1,
+          "fn": 1,
+          "extra_predicted": [
+            {
+              "statement": "Should receive an SMS alert if a student is absent",
+              "type": "feature",
+              "status": "confirmed"
+            }
+          ],
+          "missed_gold": [
+            {
+              "id": "r2",
+              "label": "Attendance tracking",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 6,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 4,
+          "missing_fn": 0,
+          "missing_false_alarms": [
+            {
+              "statement": "Which notification channel(s) should be used (in-app, email, SMS, push)"
+            },
+            {
+              "statement": "Which payment provider or methods should be supported"
+            },
+            {
+              "statement": "Which currencies and payment methods must be supported"
+            },
+            {
+              "statement": "What is the refund and failed-payment handling policy"
+            }
+          ],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "Online fee payment excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": true,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [
+            {
+              "label": "SMS alert when a student is absent",
+              "captured": true
+            }
+          ],
+          "quotes_total": 16,
+          "quotes_valid": 16,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "Which notification channel(s) should be used (in-app, email, SMS, push)?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Which payment provider or methods should be supported?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Which currencies and payment methods must be supported?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "What is the refund and failed-payment handling policy?",
+              "language": null,
+              "translated": null
+            }
+          ]
+        },
+        {
+          "id": "ho-en-hospitality-03",
+          "language": "en",
+          "predicted_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "tp": 5,
+          "fp": 1,
+          "fn": 0,
+          "extra_predicted": [
+            {
+              "statement": "Condition: Available only if the kitchen is open",
+              "type": "constraint",
+              "status": "confirmed"
+            }
+          ],
+          "missed_gold": [],
+          "actor_tp": 1,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 1,
+          "missing_fp": 1,
+          "missing_fn": 0,
+          "missing_false_alarms": [
+            {
+              "statement": "Target launch deadline"
+            }
+          ],
+          "missing_missed": [],
+          "exclusions": [],
+          "conditions": [
+            {
+              "label": "Online ordering only when the kitchen is open",
+              "captured": true
+            }
+          ],
+          "quotes_total": 7,
+          "quotes_valid": 7,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "How many pages or screens are required, and what should each page contain?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "What is the target launch deadline for the first release?",
+              "language": null,
+              "translated": null
+            }
+          ]
+        },
+        {
+          "id": "ho-en-conflict-04",
+          "language": "en",
+          "predicted_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "tp": 5,
+          "fp": 0,
+          "fn": 0,
+          "extra_predicted": [],
+          "missed_gold": [],
+          "actor_tp": 0,
+          "actor_fp": 1,
+          "actor_fn": 0,
+          "actor_extra": [
+            {
+              "actor": "Customer",
+              "action": "pay",
+              "object": "online",
+              "statement": "Customer pays online (Customers should be able to pay online)"
+            }
+          ],
+          "actor_missed": [],
+          "missing_tp": 3,
+          "missing_fp": 0,
+          "missing_fn": 0,
+          "missing_false_alarms": [],
+          "missing_missed": [],
+          "exclusions": [],
+          "conditions": [],
+          "quotes_total": 6,
+          "quotes_valid": 6,
+          "quote_failures": [],
+          "conflict_expected": true,
+          "conflict_predicted": true,
+          "questions": [
+            {
+              "text": "Which payment statement is authoritative?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Which pages should the website include at launch?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Who provides product names, descriptions, images and content?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Which payment provider or methods should be supported?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Which security standards and threats must be addressed?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "What load time is acceptable?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "What measurable acceptance criterion should replace this statement?",
+              "language": null,
+              "translated": null
+            }
+          ]
+        },
+        {
+          "id": "ho-hi-retail-05",
+          "language": "hi",
+          "predicted_language": {
+            "code": "hi",
+            "primary": "hi",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "tp": 7,
+          "fp": 0,
+          "fn": 0,
+          "extra_predicted": [],
+          "missed_gold": [],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 2,
+          "missing_fp": 2,
+          "missing_fn": 0,
+          "missing_false_alarms": [
+            {
+              "statement": "Which currencies and payment methods must be supported"
+            },
+            {
+              "statement": "What is the refund and failed-payment handling policy"
+            }
+          ],
+          "missing_missed": [],
+          "exclusions": [],
+          "conditions": [],
+          "quotes_total": 7,
+          "quotes_valid": 7,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "लॉन्च के समय वेबसाइट में कौन-से पेज होने चाहिए?",
+              "language": "hi",
+              "translated": true
+            },
+            {
+              "text": "उत्पाद के नाम, विवरण, तस्वीरें और सामग्री कौन देगा?",
+              "language": "hi",
+              "translated": true
+            },
+            {
+              "text": "कौन-सी मुद्राएँ और भुगतान विधियाँ समर्थित होनी चाहिए?",
+              "language": "hi",
+              "translated": true
+            },
+            {
+              "text": "रिफंड और असफल भुगतान की नीति क्या होगी?",
+              "language": "hi",
+              "translated": true
+            }
+          ]
+        },
+        {
+          "id": "ho-hi-education-06",
+          "language": "hi",
+          "predicted_language": {
+            "code": "hi",
+            "primary": "hi",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "tp": 5,
+          "fp": 1,
+          "fn": 0,
+          "extra_predicted": [
+            {
+              "statement": "Notifications",
+              "type": "feature",
+              "status": "confirmed"
+            }
+          ],
+          "missed_gold": [],
+          "actor_tp": 4,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 1,
+          "missing_fp": 3,
+          "missing_fn": 0,
+          "missing_false_alarms": [
+            {
+              "statement": "Which payment provider or methods should be supported"
+            },
+            {
+              "statement": "Which currencies and payment methods must be supported"
+            },
+            {
+              "statement": "What is the refund and failed-payment handling policy"
+            }
+          ],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "Online fee payment excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": true,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 17,
+          "quotes_valid": 17,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "सूचनाएँ किस चैनल से और कब भेजी जानी चाहिए?",
+              "language": "hi",
+              "translated": true
+            },
+            {
+              "text": "कौन-सा भुगतान प्रदाता (पेमेंट गेटवे) इस्तेमाल होगा?",
+              "language": "hi",
+              "translated": true
+            },
+            {
+              "text": "कौन-सी मुद्राएँ और भुगतान विधियाँ समर्थित होनी चाहिए?",
+              "language": "hi",
+              "translated": true
+            },
+            {
+              "text": "रिफंड और असफल भुगतान की नीति क्या होगी?",
+              "language": "hi",
+              "translated": true
+            }
+          ]
+        },
+        {
+          "id": "ho-mr-retail-07",
+          "language": "mr",
+          "predicted_language": {
+            "code": "mr",
+            "primary": "mr",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "tp": 5,
+          "fp": 0,
+          "fn": 1,
+          "extra_predicted": [],
+          "missed_gold": [
+            {
+              "id": "r2",
+              "label": "Customer login",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 1,
+          "actor_fn": 0,
+          "actor_extra": [
+            {
+              "actor": "Customer",
+              "action": "login",
+              "object": null,
+              "statement": "Customer login"
+            }
+          ],
+          "actor_missed": [],
+          "missing_tp": 2,
+          "missing_fp": 2,
+          "missing_fn": 0,
+          "missing_false_alarms": [
+            {
+              "statement": "Which currencies and payment methods must be supported"
+            },
+            {
+              "statement": "What is the refund and failed-payment handling policy"
+            }
+          ],
+          "missing_missed": [],
+          "exclusions": [],
+          "conditions": [],
+          "quotes_total": 6,
+          "quotes_valid": 6,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "लॉन्चच्या वेळी वेबसाइटवर कोणती पाने असावीत?",
+              "language": "mr",
+              "translated": true
+            },
+            {
+              "text": "उत्पादनांची नावे, वर्णन, प्रतिमा आणि मजकूर कोण देणार?",
+              "language": "mr",
+              "translated": true
+            },
+            {
+              "text": "कोणत्या चलने आणि पेमेंट पद्धती समर्थित असाव्यात?",
+              "language": "mr",
+              "translated": true
+            },
+            {
+              "text": "रिफंड आणि अयशस्वी पेमेंटचे धोरण काय असेल?",
+              "language": "mr",
+              "translated": true
+            }
+          ]
+        },
+        {
+          "id": "ho-mr-education-08",
+          "language": "mr",
+          "predicted_language": {
+            "code": "mr",
+            "primary": "mr",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "tp": 5,
+          "fp": 0,
+          "fn": 0,
+          "extra_predicted": [],
+          "missed_gold": [],
+          "actor_tp": 2,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 1,
+          "missing_fp": 3,
+          "missing_fn": 0,
+          "missing_false_alarms": [
+            {
+              "statement": "Which payment provider or methods should be supported"
+            },
+            {
+              "statement": "Which currencies and payment methods must be supported"
+            },
+            {
+              "statement": "What is the refund and failed-payment handling policy"
+            }
+          ],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "Online fee payment excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": true,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 11,
+          "quotes_valid": 11,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "सूचना कोणत्या माध्यमातून आणि कधी पाठवल्या पाहिजेत?",
+              "language": "mr",
+              "translated": true
+            },
+            {
+              "text": "कोणता पेमेंट प्रदाता (पेमेंट गेटवे) वापरला जाईल?",
+              "language": "mr",
+              "translated": true
+            },
+            {
+              "text": "कोणत्या चलने आणि पेमेंट पद्धती समर्थित असाव्यात?",
+              "language": "mr",
+              "translated": true
+            },
+            {
+              "text": "रिफंड आणि अयशस्वी पेमेंटचे धोरण काय असेल?",
+              "language": "mr",
+              "translated": true
+            }
+          ]
+        },
+        {
+          "id": "ho-mixed-retail-09",
+          "language": "mixed",
+          "predicted_language": {
+            "code": "mixed",
+            "primary": "hi",
+            "mixed_language": true,
+            "romanized": true
+          },
+          "tp": 4,
+          "fp": 1,
+          "fn": 2,
+          "extra_predicted": [
+            {
+              "statement": "Online payments",
+              "type": "feature",
+              "status": "confirmed"
+            }
+          ],
+          "missed_gold": [
+            {
+              "id": "r2",
+              "label": "Customer login",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r4",
+              "label": "Payment provider: Razorpay",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 1,
+          "actor_fp": 2,
+          "actor_fn": 0,
+          "actor_extra": [
+            {
+              "actor": "Customer",
+              "action": "login",
+              "object": null,
+              "statement": "Customer login"
+            },
+            {
+              "actor": "Customer",
+              "action": "view",
+              "object": "products",
+              "statement": "Customer views products (products browse karein)"
+            }
+          ],
+          "actor_missed": [],
+          "missing_tp": 4,
+          "missing_fp": 3,
+          "missing_fn": 0,
+          "missing_false_alarms": [
+            {
+              "statement": "Guest checkout versus customer account"
+            },
+            {
+              "statement": "Which currencies and payment methods must be supported"
+            },
+            {
+              "statement": "What is the refund and failed-payment handling policy"
+            }
+          ],
+          "missing_missed": [],
+          "exclusions": [],
+          "conditions": [],
+          "quotes_total": 10,
+          "quotes_valid": 10,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "Refund aur failed payment ki policy kya hogi?",
+              "language": "hi_roman",
+              "translated": true
+            },
+            {
+              "text": "Should customers be allowed to place orders without creating an account (guest checkout)?",
+              "language": "en",
+              "translated": false
+            },
+            {
+              "text": "Launch ke time website mein kaunse pages hone chahiye?",
+              "language": "hi_roman",
+              "translated": true
+            },
+            {
+              "text": "Product names, descriptions, images aur content kaun dega?",
+              "language": "hi_roman",
+              "translated": true
+            },
+            {
+              "text": "Delivery aur shipping ki kya requirements hain?",
+              "language": "hi_roman",
+              "translated": true
+            },
+            {
+              "text": "Kaunsi currencies aur payment methods support karni hain?",
+              "language": "hi_roman",
+              "translated": true
+            },
+            {
+              "text": "What is the refund and failed-payment handling policy?",
+              "language": "en",
+              "translated": false
+            },
+            {
+              "text": "What specific meaning should “manage” have?",
+              "language": "en",
+              "translated": false
+            }
+          ]
+        },
+        {
+          "id": "ho-mixed-education-10",
+          "language": "mixed",
+          "predicted_language": {
+            "code": "mixed",
+            "primary": "hi",
+            "mixed_language": true,
+            "romanized": true
+          },
+          "tp": 5,
+          "fp": 3,
+          "fn": 0,
+          "extra_predicted": [
+            {
+              "statement": "Reporting and analytics (reports)",
+              "type": "feature",
+              "status": "confirmed"
+            },
+            {
+              "statement": "Notifications",
+              "type": "feature",
+              "status": "confirmed"
+            },
+            {
+              "statement": "Course management",
+              "type": "feature",
+              "status": "confirmed"
+            }
+          ],
+          "missed_gold": [],
+          "actor_tp": 5,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 1,
+          "missing_fp": 3,
+          "missing_fn": 0,
+          "missing_false_alarms": [
+            {
+              "statement": "Which payment provider or methods should be supported"
+            },
+            {
+              "statement": "Which currencies and payment methods must be supported"
+            },
+            {
+              "statement": "What is the refund and failed-payment handling policy"
+            }
+          ],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "Online fee payment excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": true,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 19,
+          "quotes_valid": 19,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "Notifications kis channel se aur kab bheji jani chahiye?",
+              "language": "hi_roman",
+              "translated": true
+            },
+            {
+              "text": "Payment provider (gateway) kaunsa use hoga?",
+              "language": "hi_roman",
+              "translated": true
+            },
+            {
+              "text": "Kaunsi currencies aur payment methods support karni hain?",
+              "language": "hi_roman",
+              "translated": true
+            },
+            {
+              "text": "Refund aur failed payment ki policy kya hogi?",
+              "language": "hi_roman",
+              "translated": true
+            },
+            {
+              "text": "What specific meaning should “manage” have?",
+              "language": "en",
+              "translated": false
+            }
+          ]
+        }
+      ]
+    },
+    "scope_changes": {
+      "cases": 8,
+      "classification": {
+        "tp": 32,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "by_category": {
+          "added": {
+            "tp": 11,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "conflict": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "modified": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "removed": {
+            "tp": 7,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "resolved": {
+            "tp": 8,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          }
+        },
+        "confusion_matrix": {
+          "added": {
+            "added": 11
+          },
+          "conflict": {
+            "conflict": 1
+          },
+          "modified": {
+            "modified": 5
+          },
+          "removed": {
+            "removed": 7
+          },
+          "resolved": {
+            "resolved": 8
+          }
+        }
+      },
+      "evidence_integrity": {
+        "quotes_checked": 190,
+        "exact_quote_and_offset_matches": 190,
+        "match_rate": 1.0,
+        "failures": []
+      },
+      "reply_language_detection": {
+        "accuracy": 1.0,
+        "confusion_matrix": {
+          "en": {
+            "en": 3
+          },
+          "hi": {
+            "hi": 2
+          },
+          "mixed": {
+            "mixed": 2
+          },
+          "mr": {
+            "mr": 1
+          }
+        }
+      },
+      "per_case": [
+        {
+          "id": "ho-scope-en-01",
+          "language": "en",
+          "reply_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "gold": [
+            {
+              "label": "Customer reviews added",
+              "expected": "added",
+              "predicted": "added",
+              "needle": [
+                "customer review"
+              ]
+            },
+            {
+              "label": "Blog section added",
+              "expected": "added",
+              "predicted": "added",
+              "needle": [
+                "blog"
+              ]
+            },
+            {
+              "label": "Payment provider decision resolved",
+              "expected": "resolved",
+              "predicted": "resolved",
+              "needle": [
+                "stripe"
+              ]
+            },
+            {
+              "label": "Order tracking removed",
+              "expected": "removed",
+              "predicted": "removed",
+              "needle": [
+                "order tracking"
+              ]
+            },
+            {
+              "label": "Delivery moved to 25 days",
+              "expected": "modified",
+              "predicted": "modified",
+              "needle": [
+                "25 days"
+              ]
+            }
+          ],
+          "extra_predicted": [],
+          "all_items": [
+            {
+              "category": "removed",
+              "baseline": "Order management (order tracking)",
+              "proposed": "Removed from scope: Order management (order tracking)"
+            },
+            {
+              "category": "modified",
+              "baseline": "Delivery within 20 days",
+              "proposed": "Delivery within 25 days (Delivery should be in 25 days)"
+            },
+            {
+              "category": "added",
+              "baseline": "",
+              "proposed": "Customer reviews"
+            },
+            {
+              "category": "added",
+              "baseline": "",
+              "proposed": "Blog section"
+            },
+            {
+              "category": "resolved",
+              "baseline": "Which payment provider or methods should be supported",
+              "proposed": "Payment provider: Stripe"
+            },
+            {
+              "category": "still_unresolved",
+              "baseline": "Which currencies and payment methods must be supported",
+              "proposed": "Which currencies and payment methods must be supported"
+            },
+            {
+              "category": "still_unresolved",
+              "baseline": "What is the refund and failed-payment handling policy",
+              "proposed": "What is the refund and failed-payment handling policy"
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Product catalogue (product listings)",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Shopping cart",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Online payments",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Customer registration (User registration; register)",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Customer login (Customers can log in)",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Guest checkout",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Budget constraint (Budget is Rs 50,000)",
+              "proposed": ""
+            }
+          ],
+          "evidence_quotes_total": 28,
+          "evidence_quotes_valid": 28
+        },
+        {
+          "id": "ho-scope-en-02",
+          "language": "en",
+          "reply_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "gold": [
+            {
+              "label": "Payment provider decision resolved",
+              "expected": "resolved",
+              "predicted": "resolved",
+              "needle": [
+                "payment provider"
+              ]
+            },
+            {
+              "label": "Contact page added",
+              "expected": "added",
+              "predicted": "added",
+              "needle": [
+                "contact page"
+              ]
+            },
+            {
+              "label": "Removal of absent wishlist is a conflict",
+              "expected": "conflict",
+              "predicted": "conflict",
+              "needle": [
+                "wishlist"
+              ]
+            }
+          ],
+          "extra_predicted": [],
+          "all_items": [
+            {
+              "category": "conflict",
+              "baseline": "",
+              "proposed": "Requested removal: wishlist"
+            },
+            {
+              "category": "resolved",
+              "baseline": "Which payment provider or methods should be supported",
+              "proposed": "Payment provider: Razorpay"
+            },
+            {
+              "category": "added",
+              "baseline": "",
+              "proposed": "Contact page"
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Delivery within 10 days",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Online menu",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Online ordering",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Online payments (pay online)",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Order placement (place orders)",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Customer pays online (Customers should be able to place orders and pay online)",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Customer pays orders (Customers should be able to place orders and pay online)",
+              "proposed": ""
+            }
+          ],
+          "evidence_quotes_total": 20,
+          "evidence_quotes_valid": 20
+        },
+        {
+          "id": "ho-scope-en-03",
+          "language": "en",
+          "reply_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "gold": [
+            {
+              "label": "Guest checkout removed",
+              "expected": "removed",
+              "predicted": "removed",
+              "needle": [
+                "guest checkout"
+              ]
+            },
+            {
+              "label": "Order tracking removed",
+              "expected": "removed",
+              "predicted": "removed",
+              "needle": [
+                "order tracking"
+              ]
+            },
+            {
+              "label": "Customer reviews added",
+              "expected": "added",
+              "predicted": "added",
+              "needle": [
+                "customer review"
+              ]
+            },
+            {
+              "label": "Wishlist added",
+              "expected": "added",
+              "predicted": "added",
+              "needle": [
+                "wishlist"
+              ]
+            },
+            {
+              "label": "Payment provider decision resolved",
+              "expected": "resolved",
+              "predicted": "resolved",
+              "needle": [
+                "razorpay"
+              ]
+            },
+            {
+              "label": "Delivery moved to 30 days",
+              "expected": "modified",
+              "predicted": "modified",
+              "needle": [
+                "30 days"
+              ]
+            }
+          ],
+          "extra_predicted": [],
+          "all_items": [
+            {
+              "category": "removed",
+              "baseline": "Guest checkout",
+              "proposed": "Removed from scope: Guest checkout"
+            },
+            {
+              "category": "removed",
+              "baseline": "Order management (order tracking)",
+              "proposed": "Removed from scope: Order management (order tracking)"
+            },
+            {
+              "category": "modified",
+              "baseline": "Delivery within 20 days",
+              "proposed": "Delivery within 30 days (Delivery should be in 30 days)"
+            },
+            {
+              "category": "added",
+              "baseline": "",
+              "proposed": "Customer reviews"
+            },
+            {
+              "category": "added",
+              "baseline": "",
+              "proposed": "Wishlist"
+            },
+            {
+              "category": "resolved",
+              "baseline": "Which payment provider or methods should be supported",
+              "proposed": "Payment provider: Razorpay"
+            },
+            {
+              "category": "still_unresolved",
+              "baseline": "Guest checkout versus customer account",
+              "proposed": "Guest checkout versus customer account"
+            },
+            {
+              "category": "still_unresolved",
+              "baseline": "Which currencies and payment methods must be supported",
+              "proposed": "Which currencies and payment methods must be supported"
+            },
+            {
+              "category": "still_unresolved",
+              "baseline": "What is the refund and failed-payment handling policy",
+              "proposed": "What is the refund and failed-payment handling policy"
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Product catalogue (product listings)",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Shopping cart",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Online payments",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Customer registration (User registration; register)",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Customer login (Customers can log in)",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Budget constraint (Budget is Rs 50,000)",
+              "proposed": ""
+            }
+          ],
+          "evidence_quotes_total": 32,
+          "evidence_quotes_valid": 32
+        },
+        {
+          "id": "ho-scope-hi-01",
+          "language": "hi",
+          "reply_language": {
+            "code": "hi",
+            "primary": "hi",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "gold": [
+            {
+              "label": "Order tracking removed",
+              "expected": "removed",
+              "predicted": "removed",
+              "needle": [
+                "order tracking"
+              ]
+            },
+            {
+              "label": "Customer reviews added",
+              "expected": "added",
+              "predicted": "added",
+              "needle": [
+                "customer review"
+              ]
+            },
+            {
+              "label": "Wishlist added",
+              "expected": "added",
+              "predicted": "added",
+              "needle": [
+                "wishlist"
+              ]
+            },
+            {
+              "label": "Payment provider decision resolved",
+              "expected": "resolved",
+              "predicted": "resolved",
+              "needle": [
+                "razorpay"
+              ]
+            },
+            {
+              "label": "Delivery moved to 30 days",
+              "expected": "modified",
+              "predicted": "modified",
+              "needle": [
+                "30 days"
+              ]
+            }
+          ],
+          "extra_predicted": [],
+          "all_items": [
+            {
+              "category": "removed",
+              "baseline": "Order management (order tracking)",
+              "proposed": "Removed from scope: Order management (order tracking)"
+            },
+            {
+              "category": "added",
+              "baseline": "",
+              "proposed": "Customer reviews"
+            },
+            {
+              "category": "added",
+              "baseline": "",
+              "proposed": "Wishlist"
+            },
+            {
+              "category": "resolved",
+              "baseline": "Which payment provider or methods should be supported",
+              "proposed": "Payment provider: Razorpay"
+            },
+            {
+              "category": "modified",
+              "baseline": "Delivery within 20 days",
+              "proposed": "Delivery within 30 days (डिलीवरी 30 दिन में होगी)"
+            },
+            {
+              "category": "still_unresolved",
+              "baseline": "Which currencies and payment methods must be supported",
+              "proposed": "Which currencies and payment methods must be supported"
+            },
+            {
+              "category": "still_unresolved",
+              "baseline": "What is the refund and failed-payment handling policy",
+              "proposed": "What is the refund and failed-payment handling policy"
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Product catalogue (product listings)",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Shopping cart",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Online payments",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Customer registration (User registration; register)",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Customer login (Customers can log in)",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Budget constraint (Budget is Rs 50,000)",
+              "proposed": ""
+            }
+          ],
+          "evidence_quotes_total": 26,
+          "evidence_quotes_valid": 26
+        },
+        {
+          "id": "ho-scope-hi-02",
+          "language": "hi",
+          "reply_language": {
+            "code": "hi",
+            "primary": "hi",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "gold": [
+            {
+              "label": "Payment provider decision resolved",
+              "expected": "resolved",
+              "predicted": "resolved",
+              "needle": [
+                "payment provider"
+              ]
+            },
+            {
+              "label": "Contact page added",
+              "expected": "added",
+              "predicted": "added",
+              "needle": [
+                "contact page"
+              ]
+            }
+          ],
+          "extra_predicted": [],
+          "all_items": [
+            {
+              "category": "resolved",
+              "baseline": "Which payment provider or methods should be supported",
+              "proposed": "Payment provider: Razorpay"
+            },
+            {
+              "category": "added",
+              "baseline": "",
+              "proposed": "Contact page"
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Delivery within 10 days",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Online menu",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Online ordering",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Online payments (pay online)",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Order placement (place orders)",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Customer pays online (Customers should be able to place orders and pay online)",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Customer pays orders (Customers should be able to place orders and pay online)",
+              "proposed": ""
+            }
+          ],
+          "evidence_quotes_total": 18,
+          "evidence_quotes_valid": 18
+        },
+        {
+          "id": "ho-scope-mr-01",
+          "language": "mr",
+          "reply_language": {
+            "code": "mr",
+            "primary": "mr",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "gold": [
+            {
+              "label": "Order tracking removed",
+              "expected": "removed",
+              "predicted": "removed",
+              "needle": [
+                "order tracking"
+              ]
+            },
+            {
+              "label": "Customer reviews added",
+              "expected": "added",
+              "predicted": "added",
+              "needle": [
+                "customer review"
+              ]
+            },
+            {
+              "label": "Payment provider decision resolved",
+              "expected": "resolved",
+              "predicted": "resolved",
+              "needle": [
+                "razorpay"
+              ]
+            },
+            {
+              "label": "Delivery moved to 10 days",
+              "expected": "modified",
+              "predicted": "modified",
+              "needle": [
+                "10 days"
+              ]
+            }
+          ],
+          "extra_predicted": [],
+          "all_items": [
+            {
+              "category": "removed",
+              "baseline": "Order management (order tracking)",
+              "proposed": "Removed from scope: Order management (order tracking)"
+            },
+            {
+              "category": "added",
+              "baseline": "",
+              "proposed": "Customer reviews"
+            },
+            {
+              "category": "resolved",
+              "baseline": "Which payment provider or methods should be supported",
+              "proposed": "Payment provider: Razorpay"
+            },
+            {
+              "category": "modified",
+              "baseline": "Delivery within 20 days",
+              "proposed": "Delivery within 10 days (डिलिव्हरी 10 दिवसांत हवी आहे)"
+            },
+            {
+              "category": "still_unresolved",
+              "baseline": "Which currencies and payment methods must be supported",
+              "proposed": "Which currencies and payment methods must be supported"
+            },
+            {
+              "category": "still_unresolved",
+              "baseline": "What is the refund and failed-payment handling policy",
+              "proposed": "What is the refund and failed-payment handling policy"
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Product catalogue (product listings)",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Shopping cart",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Online payments",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Customer registration (User registration; register)",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Customer login (Customers can log in)",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Budget constraint (Budget is Rs 50,000)",
+              "proposed": ""
+            }
+          ],
+          "evidence_quotes_total": 24,
+          "evidence_quotes_valid": 24
+        },
+        {
+          "id": "ho-scope-mixed-01",
+          "language": "mixed",
+          "reply_language": {
+            "code": "mixed",
+            "primary": "hi",
+            "mixed_language": true,
+            "romanized": true
+          },
+          "gold": [
+            {
+              "label": "Order tracking removed",
+              "expected": "removed",
+              "predicted": "removed",
+              "needle": [
+                "order tracking"
+              ]
+            },
+            {
+              "label": "Customer reviews added",
+              "expected": "added",
+              "predicted": "added",
+              "needle": [
+                "customer review"
+              ]
+            },
+            {
+              "label": "Payment provider decision resolved",
+              "expected": "resolved",
+              "predicted": "resolved",
+              "needle": [
+                "razorpay"
+              ]
+            },
+            {
+              "label": "Delivery moved to 15 days",
+              "expected": "modified",
+              "predicted": "modified",
+              "needle": [
+                "15 days"
+              ]
+            }
+          ],
+          "extra_predicted": [],
+          "all_items": [
+            {
+              "category": "removed",
+              "baseline": "Order management (order tracking)",
+              "proposed": "Removed from scope: Order management (order tracking)"
+            },
+            {
+              "category": "added",
+              "baseline": "",
+              "proposed": "Customer reviews"
+            },
+            {
+              "category": "resolved",
+              "baseline": "Which payment provider or methods should be supported",
+              "proposed": "Payment provider: Razorpay"
+            },
+            {
+              "category": "modified",
+              "baseline": "Delivery within 20 days",
+              "proposed": "Delivery within 15 days (Delivery 15 din me hogi)"
+            },
+            {
+              "category": "still_unresolved",
+              "baseline": "Which currencies and payment methods must be supported",
+              "proposed": "Which currencies and payment methods must be supported"
+            },
+            {
+              "category": "still_unresolved",
+              "baseline": "What is the refund and failed-payment handling policy",
+              "proposed": "What is the refund and failed-payment handling policy"
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Product catalogue (product listings)",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Shopping cart",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Online payments",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Customer registration (User registration; register)",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Customer login (Customers can log in)",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Budget constraint (Budget is Rs 50,000)",
+              "proposed": ""
+            }
+          ],
+          "evidence_quotes_total": 24,
+          "evidence_quotes_valid": 24
+        },
+        {
+          "id": "ho-scope-mixed-02",
+          "language": "mixed",
+          "reply_language": {
+            "code": "mixed",
+            "primary": "hi",
+            "mixed_language": true,
+            "romanized": true
+          },
+          "gold": [
+            {
+              "label": "Payment provider decision resolved",
+              "expected": "resolved",
+              "predicted": "resolved",
+              "needle": [
+                "payment provider"
+              ]
+            },
+            {
+              "label": "Contact page added",
+              "expected": "added",
+              "predicted": "added",
+              "needle": [
+                "contact page"
+              ]
+            },
+            {
+              "label": "Order tracking removed",
+              "expected": "removed",
+              "predicted": "removed",
+              "needle": [
+                "order tracking"
+              ]
+            }
+          ],
+          "extra_predicted": [],
+          "all_items": [
+            {
+              "category": "removed",
+              "baseline": "Order management (order tracking)",
+              "proposed": "Removed from scope: Order management (order tracking)"
+            },
+            {
+              "category": "resolved",
+              "baseline": "Which payment provider or methods should be supported",
+              "proposed": "Payment provider: Razorpay"
+            },
+            {
+              "category": "added",
+              "baseline": "",
+              "proposed": "Contact page"
+            },
+            {
+              "category": "still_unresolved",
+              "baseline": "Which pages should the website include at launch",
+              "proposed": "Contact page"
+            },
+            {
+              "category": "still_unresolved",
+              "baseline": "Which currencies and payment methods must be supported",
+              "proposed": "Which currencies and payment methods must be supported"
+            },
+            {
+              "category": "still_unresolved",
+              "baseline": "What is the refund and failed-payment handling policy",
+              "proposed": "What is the refund and failed-payment handling policy"
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Delivery within 20 days",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Product catalogue (product listings)",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Online payments",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Customer login (Customers can log in)",
+              "proposed": ""
+            }
+          ],
+          "evidence_quotes_total": 18,
+          "evidence_quotes_valid": 18
+        }
+      ]
+    }
+  },
+  "comparison": {
+    "baseline_available": false
+  },
+  "evaluation_design": {
+    "extraction_pool": "Non-missing, non-exclusion, non-responsibility requirements (project types, features, deliverables, dates, constraints, acceptance criteria). Responsibilities and actor duties are scored separately by the actor-to-action metric.",
+    "matching": "Greedy one-to-one match: a gold item matches the first unused predicted item whose statement or quote contains any gold match key.",
+    "scope_matching": "A gold scope change matches a predicted change item when any key appears in baseline/proposed statement or quote; the item with the expected category is preferred.",
+    "baseline": "Round 2 code exported from git HEAD and run on the same brief and reply inputs. Round 2 had no automatic reply/scope classifier, so scope classification has no baseline column."
+  }
+}

@@ -10,12 +10,20 @@ import json
 import re
 import time
 from typing import Any, Literal
+from urllib.parse import urlparse
 
 import httpx
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field, ValidationError
 
 from app.config import get_settings
 from app.services import usage_tracking
+
+# Bounded request reliability for the direct gateway path.
+_REQUEST_RETRYABLE_STATUS = frozenset({408, 429, 500, 502, 503, 504})
+_REQUEST_MAX_RETRIES = 2
+_REQUEST_RETRY_BACKOFF_SECONDS = 0.2
+_OLLAMA_REQUEST_TIMEOUT = 60.0
+_OPENAI_REQUEST_TIMEOUT = 60.0
 
 ALLOWED_REQUIREMENT_TYPES = (
     "project_type", "feature", "deliverable", "constraint", "date",
@@ -51,7 +59,56 @@ _LAST_CALL_META: dict[str, Any] = {
     "duplicates": 0,
     "input_tokens": 0,
     "output_tokens": 0,
+    "fallback_used": False,
+    "fallback_reason": "",
+    "latency_ms": 0.0,
+    "routed": False,
 }
+
+
+def _fallback_reason_for(exc: Exception) -> str:
+    """Map a provider exception to a short, safe reason code (never raw text)."""
+    if isinstance(exc, httpx.TimeoutException):
+        return "timeout"
+    if isinstance(exc, httpx.HTTPStatusError):
+        status = exc.response.status_code if exc.response is not None else 0
+        if status in (401, 403):
+            return "auth_error"
+        if status == 429:
+            return "rate_limited"
+        if 500 <= status <= 599:
+            return "server_error"
+        return f"http_{status}"
+    if isinstance(exc, httpx.RequestError):
+        return "network_error"
+    if isinstance(exc, (ValueError, KeyError, TypeError)):
+        return "malformed_response"
+    return "provider_error"
+
+
+def _mark_fallback(reason: str, started: float) -> None:
+    _LAST_CALL_META["fallback_used"] = True
+    _LAST_CALL_META["fallback_reason"] = reason
+    _LAST_CALL_META["latency_ms"] = round((time.monotonic() - started) * 1000, 2)
+
+
+def note_fallback(reason: str) -> None:
+    """Record that deterministic fallback was used after provider post-validation.
+
+    Used when the provider returned syntactically valid JSON but no proposal
+    survived grounding/schema checks (so the deterministic pipeline supplied
+    the published requirements). An earlier, more specific transport reason is
+    preserved.
+    """
+    if not _LAST_CALL_META.get("fallback_used"):
+        _LAST_CALL_META["fallback_used"] = True
+        _LAST_CALL_META["fallback_reason"] = reason
+
+
+def _mark_provider_success(started: float) -> None:
+    _LAST_CALL_META["fallback_used"] = False
+    _LAST_CALL_META["fallback_reason"] = ""
+    _LAST_CALL_META["latency_ms"] = round((time.monotonic() - started) * 1000, 2)
 
 
 def get_last_call_meta() -> dict[str, Any]:
@@ -71,6 +128,10 @@ def _reset_meta(settings: Any) -> None:
             "duplicates": 0,
             "input_tokens": 0,
             "output_tokens": 0,
+            "fallback_used": False,
+            "fallback_reason": "",
+            "latency_ms": 0.0,
+            "routed": False,
         }
     )
 
@@ -159,13 +220,77 @@ def _log_metadata(settings: Any, attempt: int, tokens: int, latency: float, outc
 
 
 def _parse(content: str, schema: type[BaseModel]) -> BaseModel | None:
-    try:
-        start, end = content.find("{"), content.rfind("}")
-        if start < 0 or end <= start:
-            return None
-        return schema.model_validate_json(content[start : end + 1])
-    except (ValidationError, ValueError, json.JSONDecodeError):
+    """Parse the first complete JSON object and validate it against schema.
+
+    Truncated or malformed JSON returns None (caller retries/falls back); it is
+    never repaired into a fake success.
+    """
+    if not isinstance(content, str) or not content.strip():
         return None
+    decoder = json.JSONDecoder()
+    idx = content.find("{")
+    inspected = 0
+    while idx >= 0 and inspected < 25:
+        try:
+            parsed, _end = decoder.raw_decode(content, idx)
+        except (ValueError, json.JSONDecodeError):
+            parsed = None
+        if isinstance(parsed, dict):
+            try:
+                return schema.model_validate(parsed)
+            except ValidationError:
+                pass
+        idx = content.find("{", idx + 1)
+        inspected += 1
+    return None
+
+
+def _post_json_with_retries(
+    url: str,
+    *,
+    payload: dict[str, Any],
+    headers: dict[str, str] | None = None,
+    timeout: float,
+) -> tuple[httpx.Response, int]:
+    """POST JSON with bounded retries for 429/5xx and transient network errors.
+
+    HTTP 401/403 and other non-retryable 4xx errors are raised immediately on
+    the first attempt so auth failures are never hammered.
+    """
+    attempts = 0
+    while attempts <= _REQUEST_MAX_RETRIES:
+        attempts += 1
+        if attempts > 1:
+            delay = min(_REQUEST_RETRY_BACKOFF_SECONDS * (2 ** (attempts - 2)), 1.0)
+            if delay:
+                time.sleep(delay)
+        try:
+            host = (urlparse(url).hostname or "").lower()
+            loopback = host in {"localhost", "127.0.0.1", "::1"} or host.startswith("127.")
+            response = httpx.post(
+                url, json=payload, headers=headers, timeout=timeout, trust_env=not loopback
+            )
+        except (httpx.TimeoutException, httpx.ConnectError, httpx.NetworkError, httpx.TransportError) as exc:
+            try:
+                setattr(exc, "briefready_attempts", attempts)
+            except Exception:  # noqa: BLE001
+                pass
+            if attempts <= _REQUEST_MAX_RETRIES:
+                continue
+            raise
+        status = int(response.status_code)
+        if (status in _REQUEST_RETRYABLE_STATUS or status >= 500) and attempts <= _REQUEST_MAX_RETRIES:
+            continue
+        try:
+            response.raise_for_status()
+        except httpx.HTTPStatusError as exc:
+            try:
+                setattr(exc, "briefready_attempts", attempts)
+            except Exception:  # noqa: BLE001
+                pass
+            raise
+        return response, attempts
+    raise RuntimeError("Provider request failed without a response")
 
 
 def _routes_to_local(db: Any) -> bool:
@@ -206,6 +331,7 @@ def _call_provider_router(db: Any, system: str, user: str, schema: type[BaseMode
         _LAST_CALL_META["provider"] = result.provider
         _LAST_CALL_META["model"] = result.model
         _LAST_CALL_META["routed"] = True
+        _LAST_CALL_META["structured_output"] = "router_json" if result.structured else "router_text"
     return parsed
 
 
@@ -221,23 +347,27 @@ def call_llm(system: str, user: str, schema: type[BaseModel], db: Any = None) ->
     if db is not None and not (provider in {"none", "off", "disabled"} and _routes_to_local(db)):
         routed = _call_provider_router(db, system, user, schema)
         if routed is not None:
+            _mark_provider_success(started)
             return routed
     if provider in {"none", "off", "disabled"}:
+        _mark_fallback("provider_disabled", started)
         return None
     if provider == "ollama":
         if not settings.llm_base_url:
+            _mark_fallback("missing_base_url", started)
             return None
         schema_json = StructuredResponse.model_json_schema() if schema is LLMResponse else schema.model_json_schema()
+        last_reason = "provider_error"
         for attempt in range(2):
             attempt_started = time.monotonic()
-            _LAST_CALL_META["attempts"] = attempt + 1
             # Attempt 0 requests JSON Schema structured output; attempt 1 falls
             # back to JSON mode if the local model rejects the schema.
             format_value: Any = schema_json if attempt == 0 else "json"
+            counted = False
             try:
-                response = httpx.post(
+                response, http_attempts = _post_json_with_retries(
                     f"{settings.llm_base_url.rstrip('/')}/api/generate",
-                    json={
+                    payload={
                         "model": settings.llm_model,
                         "system": system,
                         "prompt": user,
@@ -247,9 +377,10 @@ def call_llm(system: str, user: str, schema: type[BaseModel], db: Any = None) ->
                         "keep_alive": "30m",
                         "options": {"temperature": 0, "num_predict": 800},
                     },
-                    timeout=300,
+                    timeout=_OLLAMA_REQUEST_TIMEOUT,
                 )
-                response.raise_for_status()
+                _LAST_CALL_META["attempts"] += http_attempts
+                counted = True
                 payload = response.json()
                 input_tokens = int(payload.get("prompt_eval_count", 0) or 0)
                 output_tokens = int(payload.get("eval_count", 0) or 0)
@@ -257,6 +388,7 @@ def call_llm(system: str, user: str, schema: type[BaseModel], db: Any = None) ->
                 _LAST_CALL_META["output_tokens"] += output_tokens
                 parsed = _parse(payload.get("response", ""), schema)
                 if parsed is None:
+                    last_reason = "invalid_output"
                     _log_metadata(settings, attempt, input_tokens + output_tokens, time.monotonic() - started, "invalid_json")
                     usage_tracking.record_call(
                         provider="ollama", model=settings.llm_model, model_version=settings.model_version,
@@ -266,6 +398,7 @@ def call_llm(system: str, user: str, schema: type[BaseModel], db: Any = None) ->
                     )
                     continue
                 _LAST_CALL_META["structured_output"] = "json_schema" if attempt == 0 else "json_mode"
+                _mark_provider_success(started)
                 _log_metadata(settings, attempt, input_tokens + output_tokens, time.monotonic() - started, "ok")
                 usage_tracking.record_call(
                     provider="ollama", model=settings.llm_model, model_version=settings.model_version,
@@ -275,29 +408,44 @@ def call_llm(system: str, user: str, schema: type[BaseModel], db: Any = None) ->
                 )
                 return parsed
             except Exception as exc:
+                last_reason = _fallback_reason_for(exc)
+                if not counted:
+                    _LAST_CALL_META["attempts"] += max(1, int(getattr(exc, "briefready_attempts", 1)))
                 _log_metadata(settings, attempt, 0, time.monotonic() - started, f"error:{type(exc).__name__}")
                 usage_tracking.record_call(
                     provider="ollama", model=settings.llm_model, model_version=settings.model_version,
                     input_tokens=0, output_tokens=0, duration_ms=(time.monotonic() - attempt_started) * 1000,
                     retry_count=attempt, status="error", error_type=type(exc).__name__,
                 )
+                if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code in (401, 403):
+                    # Authentication/authorisation failures are never retried.
+                    _mark_fallback(last_reason, started)
+                    return None
                 if attempt == 0:
                     # Some Ollama versions/models reject an object schema for
                     # `format`; retry once with plain JSON mode and record it.
                     continue
+                _mark_fallback(last_reason, started)
                 return None
+        _mark_fallback(last_reason, started)
         return None
 
     # OpenAI-compatible path (including Ollama's /v1 endpoint if configured).
-    if not settings.llm_api_key or not settings.llm_base_url:
+    if not settings.llm_api_key:
+        _mark_fallback("missing_api_key", started)
         return None
+    if not settings.llm_base_url:
+        _mark_fallback("missing_base_url", started)
+        return None
+    last_reason = "provider_error"
     for attempt in range(2):
         attempt_started = time.monotonic()
+        counted = False
         try:
-            response = httpx.post(
+            response, http_attempts = _post_json_with_retries(
                 f"{settings.llm_base_url.rstrip('/')}/chat/completions",
                 headers={"Authorization": f"Bearer {settings.llm_api_key}"},
-                json={
+                payload={
                     "model": settings.llm_model,
                     "messages": [
                         {"role": "system", "content": system},
@@ -306,9 +454,10 @@ def call_llm(system: str, user: str, schema: type[BaseModel], db: Any = None) ->
                     "response_format": {"type": "json_object"},
                     "temperature": 0,
                 },
-                timeout=120,
+                timeout=_OPENAI_REQUEST_TIMEOUT,
             )
-            response.raise_for_status()
+            _LAST_CALL_META["attempts"] += http_attempts
+            counted = True
             payload = response.json()
             content = payload["choices"][0]["message"]["content"]
             _LAST_CALL_META["structured_output"] = "json_object"
@@ -317,6 +466,7 @@ def call_llm(system: str, user: str, schema: type[BaseModel], db: Any = None) ->
             output_tokens = int(usage.get("completion_tokens", 0) or 0)
             parsed = _parse(content, schema)
             if parsed is None:
+                last_reason = "invalid_output"
                 _log_metadata(settings, attempt, input_tokens + output_tokens, time.monotonic() - started, "invalid_json")
                 usage_tracking.record_call(
                     provider=provider, model=settings.llm_model, model_version=settings.model_version,
@@ -325,6 +475,7 @@ def call_llm(system: str, user: str, schema: type[BaseModel], db: Any = None) ->
                     status="invalid_json",
                 )
                 continue
+            _mark_provider_success(started)
             _log_metadata(settings, attempt, input_tokens + output_tokens, time.monotonic() - started, "ok")
             usage_tracking.record_call(
                 provider=provider, model=settings.llm_model, model_version=settings.model_version,
@@ -334,13 +485,18 @@ def call_llm(system: str, user: str, schema: type[BaseModel], db: Any = None) ->
             )
             return parsed
         except Exception as exc:
+            last_reason = _fallback_reason_for(exc)
+            if not counted:
+                _LAST_CALL_META["attempts"] += max(1, int(getattr(exc, "briefready_attempts", 1)))
             _log_metadata(settings, attempt, 0, time.monotonic() - started, f"error:{type(exc).__name__}")
             usage_tracking.record_call(
                 provider=provider, model=settings.llm_model, model_version=settings.model_version,
                 input_tokens=0, output_tokens=0, duration_ms=(time.monotonic() - attempt_started) * 1000,
                 retry_count=attempt, status="error", error_type=type(exc).__name__,
             )
+            _mark_fallback(last_reason, started)
             return None
+    _mark_fallback(last_reason, started)
     return None
 
 
@@ -355,6 +511,12 @@ def extract(original_text: str, db: Any = None) -> list[dict[str, Any]] | None:
     user = "<client_message>\n" + original_text + "\n</client_message>"
     result = call_llm(SYSTEM_PROMPT, user, LLMResponse, db=db)
     if result is None:
+        return None
+    if len(result.requirements) > 25:
+        # The authoritative contract allows at most 25 proposals. An oversized
+        # list is rejected as a whole rather than silently truncated.
+        _LAST_CALL_META["rejected"] = int(_LAST_CALL_META.get("rejected") or 0) + len(result.requirements)
+        note_fallback("oversized_output")
         return None
     accepted: list[dict[str, Any]] = []
     seen_quotes: set[str] = set()
@@ -382,4 +544,12 @@ def extract(original_text: str, db: Any = None) -> list[dict[str, Any]] | None:
         seen_statements.add(statement_key)
         accepted.append(strict.model_dump())
     _LAST_CALL_META["accepted"] = len(accepted)
-    return accepted or None
+    if not accepted:
+        # No proposal survived strict schema validation; the deterministic
+        # rules are the only source of published requirements in that case.
+        rejected_or_duplicate = (
+            int(_LAST_CALL_META.get("rejected") or 0) + int(_LAST_CALL_META.get("duplicates") or 0)
+        )
+        note_fallback("invalid_proposals" if rejected_or_duplicate else "empty_requirements")
+        return None
+    return accepted

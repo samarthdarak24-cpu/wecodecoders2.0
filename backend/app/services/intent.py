@@ -46,13 +46,33 @@ INSUFFICIENT_PATTERNS = re.compile(
 )
 
 
-def proposed_change_from_text(text: str) -> dict[str, Any] | None:
+_EXPLICIT_CHANGE_IMPERATIVE = re.compile(
+    r"^\s*(?:please\s+|also\s+|kindly\s+|team\s+suggestion\s*:\s*)?(?:add|remove|drop|change|update|replace|modify|include)\b",
+    re.I,
+)
+
+
+def proposed_change_from_text(text: str, allow_additive: bool = False) -> dict[str, Any] | None:
     """Return a deterministic proposed-change record for modification wording.
 
     The exact client wording is preserved in ``source_text``; no scope is
     inferred or rewritten. Returns ``None`` for every other intent.
+
+    ``allow_additive`` is used only when a person explicitly submits text to
+    the proposed-changes endpoint: an imperative such as "Add AI song
+    generation" is then recorded as a proposal (never applied) even though the
+    free-text intent router treats a bare leading "Add ..." as a new request.
     """
     routed = classify(text)
+    if routed["intent"] != "modification" and allow_additive and routed["intent"] == "new_request":
+        stripped = (text or "").strip()
+        if _EXPLICIT_CHANGE_IMPERATIVE.match(stripped):
+            routed = {
+                **routed,
+                "intent": "modification",
+                "confidence": 0.8,
+                "signals": [*routed.get("signals", []), "explicitly submitted as a proposed change"],
+            }
     if routed["intent"] != "modification":
         return None
     return {

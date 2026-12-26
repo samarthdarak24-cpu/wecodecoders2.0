@@ -52,6 +52,8 @@ class RequestOut(BaseModel):
     raw_text: str = ""
     analysis_summary: dict = Field(default_factory=dict)
     needs_review: bool = False
+    domain_override: str = ""
+    domain_confirmed: bool = False
 
     @model_validator(mode="after")
     def sync_original(self) -> "RequestOut":
@@ -83,6 +85,28 @@ class RequirementOut(BaseModel):
     evidence: list[Evidence] = Field(default_factory=list)
     label: str = ""
     priority: str = "should"
+    # Round 3 analysis metadata. Defaults keep older saved analyses valid.
+    language: str = ""
+    exclusion: bool = False
+    polarity: str = ""
+    original_type: str = ""
+    actor: str = ""
+    action: str = ""
+    object: str = ""
+    actor_action: bool = False
+    condition: str = ""
+    translation: str = ""
+    rationale: str = ""
+    # Human-in-the-loop resolution metadata (CORE-014): populated when a
+    # missing/unclear decision is confirmed by a client's answer.
+    human_answer: str = ""
+    answer: str = ""
+    approved_by: str = ""
+    approved_at: str = ""
+    resolution_source: str = ""
+    resolved_question_id: str = ""
+    resolved: bool = False
+    resolution: str = ""
 
 
 class FindingOut(BaseModel):
@@ -102,6 +126,14 @@ class FindingOut(BaseModel):
     confidence: float = 0.9
     source_kind: str = "ai_interpretation"
     requires_human_review: bool = False
+    # Resolution metadata (CORE-014): a finding resolved by a human answer is
+    # excluded from radar deductions and surfaced in the audit trail.
+    resolved: bool = False
+    resolved_at: str = ""
+    resolved_by: str = ""
+    resolution: str = ""
+    resolution_answer: str = ""
+    resolved_question_id: str = ""
 
 
 class DependencyOut(BaseModel):
@@ -113,6 +145,14 @@ class DependencyOut(BaseModel):
     explanation: str = ""
     kind: str = "inferred"
     ask_question: bool = False
+    # Requirement-ID-anchored contract: source/target must be requirement IDs.
+    from_requirement_id: str = ""
+    to_requirement_id: str = ""
+    provenance: str = ""
+    evidence: list[Evidence] = Field(default_factory=list)
+    reason: str = ""
+    rule_id: str = ""
+    relation_quote: str = ""
 
 
 class QuestionOut(BaseModel):
@@ -126,6 +166,26 @@ class QuestionOut(BaseModel):
     status: str = "open"
     resolved: bool = False
     answer: str = ""
+    # Round 3 language-aware rendering. English questions keep translated=False.
+    language: str = ""
+    source_text: str = ""
+    translated: bool = False
+    translation_note: str = ""
+    # Determininistic question lifecycle / conditional follow-up lineage.
+    normalized_answer: str = ""
+    answer_branch: str = ""
+    rule_id: str = "generic"
+    parent_question_id: str = ""
+    lineage: dict[str, Any] = Field(default_factory=dict)
+    follow_up_state: str = "open"
+    retired_reason: str = ""
+    retired_at: str = ""
+    follow_up_ids: list[str] = Field(default_factory=list)
+    answer_history: list[dict[str, Any]] = Field(default_factory=list)
+    answer_revision: int = 0
+    linked_requirement_id: str = ""
+    answered_at: str = ""
+    answered_by: str = ""
 
 
 class RiskRadarOut(BaseModel):
@@ -133,6 +193,39 @@ class RiskRadarOut(BaseModel):
     evidence_coverage: int = 0
     decision_readiness: int = 0
     requirement_stability: int = 0
+
+
+class RadarComponentOut(BaseModel):
+    label: str = ""
+    count: int = 0
+    weight: int = 0
+    delta: int = 0
+    finding_ids: list[str] = Field(default_factory=list)
+    requirement_ids: list[str] = Field(default_factory=list)
+
+
+class RadarDimensionOut(BaseModel):
+    key: str
+    label: str = ""
+    score: int = 0
+    formula: str = ""
+    hint: str = ""
+    components: list[RadarComponentOut] = Field(default_factory=list)
+    why: list[str] = Field(default_factory=list)
+    raw_score: int | None = None
+    applied_cap: dict[str, Any] | None = None
+    resolved_finding_count: int | None = None
+
+
+class RadarExplanationOut(BaseModel):
+    formula_version: str = "radar-v1"
+    generated_by: str = "deterministic"
+    dimensions: list[RadarDimensionOut] = Field(default_factory=list)
+    why: list[str] = Field(default_factory=list)
+    recommended_actions: list[str] = Field(default_factory=list)
+    score_components: dict[str, list[RadarComponentOut]] = Field(default_factory=dict)
+    inputs: dict[str, Any] = Field(default_factory=dict)
+    applied_caps: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class StageReportOut(BaseModel):
@@ -179,8 +272,12 @@ class IntentOut(BaseModel):
 
 class LanguageOut(BaseModel):
     code: str = "und"
+    primary: str = ""
     scripts: list[str] = Field(default_factory=list)
     mixed_language: bool = False
+    romanized: bool = False
+    multilingual_active: bool = False
+    confidence: float | None = None
     deterministic_rules_supported: bool = True
     rules_supported_for: list[str] = Field(default_factory=list)
     note: str = ""
@@ -207,6 +304,7 @@ class AnalysisOut(BaseModel):
     questions: list[QuestionOut] = Field(default_factory=list)
     summary: dict[str, Any] = Field(default_factory=dict)
     radar: RiskRadarOut = Field(default_factory=RiskRadarOut)
+    radar_explanation: RadarExplanationOut = Field(default_factory=RadarExplanationOut)
     brief: dict[str, Any] = Field(default_factory=dict)
     intent: IntentOut = Field(default_factory=IntentOut)
     language: LanguageOut = Field(default_factory=LanguageOut)
@@ -236,6 +334,9 @@ class BriefUpdate(BaseModel):
     content: dict[str, Any] = Field(default_factory=dict)
     sections: dict[str, Any] = Field(default_factory=dict)
     approved: bool | None = None
+    # Optimistic concurrency: when supplied, the save is rejected with 409 if
+    # another editor already created a newer brief version.
+    base_version: int | None = None
 
     @model_validator(mode="after")
     def choose(self) -> "BriefUpdate":
@@ -252,6 +353,11 @@ class BriefOut(BaseModel):
     version: int = 1
     approved: bool = False
     updated_at: str
+    approved_by: str = ""
+    approved_at: str | None = None
+    parent_version: int | None = None
+    source: str = ""
+    change_set_id: str | None = None
 
     @model_validator(mode="after")
     def sync(self) -> "BriefOut":

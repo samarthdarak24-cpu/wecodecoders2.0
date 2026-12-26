@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -31,15 +32,63 @@ class Settings(BaseSettings):
     xai_api_key: str = ""
     gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta"
     gemini_api_key: str = ""
+    groq_base_url: str = "https://api.groq.com/openai/v1"
+    groq_api_key: str = ""
     preview_timeout_seconds: int = 20
     build_timeout_seconds: int = 120
     auto_fix_max_cycles: int = 3
+    # Round 3: authentication, sessions and collaboration.
+    session_ttl_hours: float = 12
+    # Optional short-TTL override (in seconds). When set, takes precedence over
+    # SESSION_TTL_HOURS for session expiry metadata and cookie Max-Age.
+    session_ttl_seconds: int | None = None
+    session_cookie_name: str = "briefready_session"
+    csrf_cookie_name: str = "briefready_csrf"
+    cookie_samesite: str = "lax"  # use "none" + COOKIE_SECURE=true for cross-site deploys
+    cookie_secure: bool = False
+    invitation_ttl_hours: float = 72
+    seed_demo_accounts: bool = True
+    login_max_attempts_per_minute: int = 20
+    # In-memory analysis endpoint rate limit (requests per minute per client IP).
+    analysis_rate_limit_per_minute: int = 100
+    # HTTP header used by the frontend to select the active workspace.
+    workspace_header: str = "X-Workspace-Id"
 
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
     )
+
+    @field_validator("session_ttl_hours")
+    @classmethod
+    def _validate_session_ttl_hours(cls, value: float) -> float:
+        if not (0 < value <= 24 * 30):
+            raise ValueError("SESSION_TTL_HOURS must be greater than 0 and at most 720 (30 days)")
+        return value
+
+    @field_validator("session_ttl_seconds")
+    @classmethod
+    def _validate_session_ttl_seconds(cls, value: int | None) -> int | None:
+        if value is None:
+            return value
+        if not (0 < value <= 24 * 30 * 3600):
+            raise ValueError("SESSION_TTL_SECONDS must be greater than 0 and at most 2592000 (30 days)")
+        return value
+
+    @field_validator("analysis_rate_limit_per_minute")
+    @classmethod
+    def _validate_analysis_rate_limit(cls, value: int) -> int:
+        if not (1 <= value <= 100000):
+            raise ValueError("ANALYSIS_RATE_LIMIT_PER_MINUTE must be between 1 and 100000")
+        return value
+
+    @property
+    def effective_session_ttl_seconds(self) -> int:
+        """Session lifetime in seconds (SESSION_TTL_SECONDS wins when present)."""
+        if self.session_ttl_seconds is not None:
+            return int(self.session_ttl_seconds)
+        return int(round(float(self.session_ttl_hours) * 3600))
 
     @property
     def origins(self) -> list[str]:

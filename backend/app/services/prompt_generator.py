@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 from typing import Any
 
 from fastapi import HTTPException
@@ -58,11 +59,155 @@ def _load_srs(srs: models.SrsDocument) -> dict[str, Any]:
         return {}
 
 
+_SOURCE_SECTION_IDS = ("2.5", "2.7", "4", "Appendix C")
+_EXCLUSION_PREFIX = re.compile(
+    r"^\s*(?:out\s+of\s+scope|not\s+in\s+scope|excluded|exclusion)\b",
+    re.IGNORECASE,
+)
+
+
+def _str_list(value: Any) -> list[str]:
+    if isinstance(value, str):
+        return [value.strip()] if value.strip() else []
+    if isinstance(value, (list, tuple)):
+        return [text for text in (_text(item) for item in value) if text]
+    return []
+
+
+def _fr_statement(fr: dict[str, Any]) -> str:
+    for key in ("statement", "feature", "title", "description", "expected_behavior"):
+        value = _text(fr.get(key))
+        if value:
+            return value
+    return ""
+
+
+def _is_confirmed_fr(fr: dict[str, Any]) -> bool:
+    return _text(fr.get("status")).upper() == "CONFIRMED"
+
+
+def _is_exclusion_fr(fr: dict[str, Any], statement: str) -> bool:
+    if fr.get("exclusion") is True:
+        return True
+    if _text(fr.get("scope")).lower() in {"out_of_scope", "out-of-scope", "excluded"}:
+        return True
+    return bool(_EXCLUSION_PREFIX.match(statement or ""))
+
+
+def _evidence_quotes(evidence: Any) -> list[str]:
+    quotes: list[str] = []
+    for item in evidence if isinstance(evidence, (list, tuple)) else []:
+        quote = _text(item.get("quote")) if isinstance(item, dict) else _text(item)
+        if quote and quote not in quotes:
+            quotes.append(quote)
+    return quotes
+
+
+def _fr_traceability(fr: dict[str, Any], trace_row: dict[str, Any] | None = None) -> dict[str, Any]:
+    row = trace_row or {}
+    source_ids = _str_list(fr.get("source_requirement_ids")) or _str_list(row.get("source_requirement_ids"))
+    quotes = _evidence_quotes(fr.get("evidence")) or _evidence_quotes(row.get("evidence"))
+    return {
+        "requirement_id": _text(fr.get("id")) or "FR-UNIDENTIFIED",
+        "statement": _fr_statement(fr),
+        "source_requirement_ids": source_ids,
+        "evidence_quotes": quotes,
+        "acceptance_criteria": _text(fr.get("acceptance_criteria")),
+        "srs_section": _text(fr.get("section")),
+    }
+
+
+def _section_items(content: dict[str, Any], section_id: str) -> list[dict[str, str]]:
+    for section in content.get("sections") or []:
+        if not isinstance(section, dict) or str(section.get("id")) != section_id:
+            continue
+        items: list[dict[str, str]] = []
+        for block in section.get("blocks") or []:
+            if not isinstance(block, dict):
+                continue
+            if block.get("type") == "list":
+                for item in block.get("items") or []:
+                    if isinstance(item, dict):
+                        text = _text(item.get("text"))
+                        status = _text(item.get("status"))
+                    else:
+                        text, status = _text(item), ""
+                    if text:
+                        items.append({"text": text, "status": status})
+            elif block.get("type") == "paragraph":
+                text = _text(block.get("text"))
+                if text:
+                    items.append({"text": text, "status": _text(block.get("status"))})
+        return items
+    return []
+
+
 def _project_context(project: models.Project, srs: models.SrsDocument, content: dict[str, Any]) -> dict[str, Any]:
     meta = content.get("meta") or {}
-    frs = content.get("functional_requirements") or []
+    frs = [fr for fr in (content.get("functional_requirements") or []) if isinstance(fr, dict)]
     tbd_list = content.get("tbd_list") or []
     sections = content.get("sections") or []
+    trace_by_id = {
+        str(row.get("srs_requirement_id")): row
+        for row in (content.get("traceability") or [])
+        if isinstance(row, dict) and row.get("srs_requirement_id")
+    }
+
+    confirmed: list[dict[str, Any]] = []
+    unconfirmed: list[dict[str, Any]] = []
+    out_of_scope: list[dict[str, Any]] = []
+    traceability: list[dict[str, Any]] = []
+    for fr in frs:
+        statement = _fr_statement(fr)
+        fr_id = _text(fr.get("id"))
+        if not statement and not fr_id:
+            continue
+        status = _text(fr.get("status")) or "UNKNOWN"
+        entry = {"id": fr_id or "FR-UNIDENTIFIED", "statement": statement or "Statement not recorded in SRS", "status": status}
+        if _is_exclusion_fr(fr, statement):
+            out_of_scope.append(entry)
+        elif _is_confirmed_fr(fr):
+            confirmed.append(fr)
+            traceability.append(_fr_traceability(fr, trace_by_id.get(fr_id)))
+        else:
+            unconfirmed.append(entry)
+
+    # Explicit exclusions live in the SRS ``exclusions`` list (never in the
+    # confirmed FR list), so read them from there for the prompt scope section.
+    seen_out_of_scope = {
+        _text(item.get("statement")).lower()
+        for item in out_of_scope
+        if isinstance(item, dict) and _text(item.get("statement"))
+    }
+    for idx, exc in enumerate(content.get("exclusions") or [], 1):
+        if isinstance(exc, dict):
+            raw = _text(exc.get("text")) or _text(exc.get("statement"))
+            if not raw:
+                continue
+            statement = raw if raw.lower().startswith(("excluded:", "out of scope:", "not in scope:")) else f"Excluded: {raw}"
+            ex_id = _text(exc.get("id")) or f"EXC-{idx:03d}"
+            ex_status = _text(exc.get("status")) or "NOT_APPLICABLE"
+        else:
+            raw = _text(exc)
+            if not raw:
+                continue
+            statement = raw if raw.lower().startswith(("excluded:", "out of scope:", "not in scope:")) else f"Excluded: {raw}"
+            ex_id = f"EXC-{idx:03d}"
+            ex_status = "NOT_APPLICABLE"
+        if statement.lower() in seen_out_of_scope:
+            continue
+        seen_out_of_scope.add(statement.lower())
+        out_of_scope.append({"id": ex_id, "statement": statement, "status": ex_status})
+
+    section_titles = {
+        str(section.get("id")): _text(section.get("title"))
+        for section in sections
+        if isinstance(section, dict) and _text(section.get("title"))
+    }
+    assumptions = [item for item in _section_items(content, "2.7") if item["status"].upper() != "TBD"]
+    confirmed_constraints = [
+        item["text"] for item in _section_items(content, "2.5") if item["status"].upper() == "CONFIRMED"
+    ]
     return {
         "project_name": project.name,
         "project_type": project.project_type,
@@ -70,91 +215,183 @@ def _project_context(project: models.Project, srs: models.SrsDocument, content: 
         "baseline_version": meta.get("baseline_version"),
         "srs_version": srs.version,
         "srs_id": srs.id,
-        "functional_requirements": frs,
+        "functional_requirements": confirmed,
+        "confirmed_requirement_ids": [_text(fr.get("id")) for fr in confirmed if _text(fr.get("id"))],
+        "unconfirmed_requirements": unconfirmed,
+        "out_of_scope_requirements": out_of_scope,
+        "traceability": traceability,
         "tbd_list": tbd_list,
-        "section_titles": [f"{s.get('number', '')} {s.get('title', '')}".strip() for s in sections],
+        "assumptions": assumptions,
+        "confirmed_constraints": confirmed_constraints,
+        "section_titles": [section_titles[sid] for sid in _SOURCE_SECTION_IDS if section_titles.get(sid)],
     }
 
 
-def _feature_texts(ctx: dict[str, Any], limit: int = 12) -> list[str]:
-    return [f"{fr.get('id')}: {fr.get('statement')}" for fr in ctx["functional_requirements"][:limit]]
+def _feature_texts(ctx: dict[str, Any]) -> list[str]:
+    texts: list[str] = []
+    for fr in ctx.get("functional_requirements") or []:
+        statement = _fr_statement(fr)
+        if not statement:
+            continue
+        fr_id = _text(fr.get("id"))
+        texts.append(f"{fr_id}: {statement}" if fr_id else statement)
+    return texts
 
 
 def _req_ids(ctx: dict[str, Any]) -> list[str]:
-    return [str(fr.get("id")) for fr in ctx["functional_requirements"] if fr.get("id")]
+    if "confirmed_requirement_ids" in ctx:
+        return list(ctx.get("confirmed_requirement_ids") or [])
+    return [_text(fr.get("id")) for fr in ctx.get("functional_requirements") or [] if _text(fr.get("id"))]
 
 
 def _base_prompt_text(data: dict[str, Any]) -> str:
-    def bullets(items: list[Any]) -> str:
-        return "\n".join(f"- {item}" for item in items) if items else "- None confirmed"
+    def bullets(items: list[Any], empty: str = "- None confirmed") -> str:
+        return "\n".join(f"- {item}" for item in items) if items else empty
     def numbered(items: list[Any]) -> str:
         return "\n".join(f"{idx}. {item}" for idx, item in enumerate(items, 1)) if items else "1. Confirm prerequisites before starting."
+
+    ctx = data.get("project_context") or {}
+    baseline = ctx.get("baseline_version")
+    srs_version = ctx.get("srs_version")
+    baseline_text = f"v{baseline}" if baseline not in (None, "") else "not recorded"
+    srs_text = f"v{srs_version}" if srs_version not in (None, "") else "not recorded"
+    project_name = _text(ctx.get("project_name")) or "Untitled project"
+    project_type = _text(ctx.get("project_type")) or "type not recorded"
+    description = _text(ctx.get("description")) or "No description confirmed."
+
+    traceability = data.get("traceability") or []
+    trace_lines: list[str] = []
+    for row in traceability:
+        if not isinstance(row, dict):
+            continue
+        req_id = _text(row.get("requirement_id")) or "FR-UNIDENTIFIED"
+        statement = _text(row.get("statement")) or "No statement recorded"
+        sources = ", ".join(_str_list(row.get("source_requirement_ids"))) or "Not recorded in SRS"
+        section = _text(row.get("srs_section")) or "not recorded"
+        quotes = _str_list(row.get("evidence_quotes"))
+        evidence_text = "; ".join(f'"{quote}"' for quote in quotes) if quotes else "No exact source quote stored"
+        acceptance = _text(row.get("acceptance_criteria")) or "Not recorded in SRS"
+        trace_lines.append(
+            f"- {req_id}: {statement}\n"
+            f"  - Source requirement(s): {sources}\n"
+            f"  - SRS section: {section}\n"
+            f"  - Evidence quote: {evidence_text}\n"
+            f"  - Acceptance criteria: {acceptance}"
+        )
+    traceability_text = "\n".join(trace_lines) if trace_lines else "- No confirmed in-scope functional requirements are recorded in the approved SRS."
 
     return "\n".join([
         f"# Group {data['group_number']}: {data['title']}",
         "",
         "## 1. Role",
-        data["role"],
+        data.get("role") or GROUP_ROLES.get(data["group_number"], ""),
         "",
         "## 2. Project context",
-        f"Project: {data['project_context']['project_name']} ({data['project_context']['project_type']})",
-        f"Approved baseline: v{data['project_context']['baseline_version']} · SRS: v{data['project_context']['srs_version']}",
-        data["project_context"]["description"] or "No description confirmed.",
+        f"Project: {project_name} ({project_type})",
+        f"Approved baseline: {baseline_text} · SRS: {srs_text}",
+        description,
         "",
         "## 3. Source SRS sections and requirement IDs",
-        "Sections: " + (", ".join(data["source_sections"]) or "SRS document"),
-        "Requirement IDs: " + (", ".join(data["source_requirement_ids"]) or "No FR IDs available"),
+        "Sections: " + (", ".join(_str_list(data.get("source_sections"))) or "Approved SRS"),
+        "Requirement IDs (confirmed in scope): " + (", ".join(_str_list(data.get("source_requirement_ids"))) or "None confirmed in the approved SRS"),
         "",
         "## 4. Objective",
-        data["objective"],
+        data.get("objective") or "",
         "",
         "## 5. Scope and exclusions",
-        "In scope:",
-        bullets(data["scope"]),
-        "Out of scope / do not invent:",
-        bullets(data["exclusions"]),
+        "In scope (confirmed requirements only):",
+        bullets(data.get("scope") or [], "- No confirmed in-scope requirements recorded."),
+        "Out of scope / exclusions:",
+        bullets(data.get("exclusions") or []),
         "",
-        "## 6. Ordered implementation steps",
-        numbered(data["steps"]),
+        "## 6. Requirement traceability and evidence",
+        traceability_text,
         "",
-        "## 7. Technical constraints",
-        bullets(data["technical_constraints"]),
+        "## 7. Ordered implementation steps",
+        numbered(data.get("steps") or []),
         "",
-        "## 8. Expected files / deliverables",
-        bullets(data["deliverables"]),
+        "## 8. Technical constraints",
+        bullets(data.get("technical_constraints") or []),
         "",
-        "## 9. Acceptance criteria",
-        bullets(data["acceptance_criteria"]),
+        "## 9. Expected files / deliverables",
+        bullets(data.get("deliverables") or []),
         "",
-        "## 10. Testing instructions",
-        bullets(data["testing_instructions"]),
+        "## 10. Acceptance criteria",
+        bullets(data.get("acceptance_criteria") or []),
         "",
-        "## 11. Security and privacy constraints",
-        bullets(data["security_privacy"]),
+        "## 11. Testing instructions",
+        bullets(data.get("testing_instructions") or []),
         "",
-        "## 12. Completion checklist",
-        bullets(data["completion_checklist"]),
+        "## 12. Security and privacy constraints",
+        bullets(data.get("security_privacy") or []),
         "",
-        "## 13. Handoff to the next group",
-        data["handoff"],
+        "## 13. Completion checklist",
+        bullets(data.get("completion_checklist") or []),
+        "",
+        "## 14. Open / missing decisions (unresolved; not confirmed scope)",
+        bullets(data.get("open_decisions") or [], "- None recorded in the approved SRS."),
+        "",
+        "## 15. Assumptions and dependencies (SRS context only; not confirmed requirements)",
+        bullets(data.get("assumptions") or [], "- None recorded in the approved SRS."),
+        "",
+        "## 16. Handoff to the next group",
+        data.get("handoff") or "",
         "",
     ])
 
 
 def build_group_content(group_number: int, title: str, ctx: dict[str, Any], project: models.Project, version: int) -> dict[str, Any]:
     features = _feature_texts(ctx)
-    feature_names = [_text(fr.get("statement")) for fr in ctx["functional_requirements"] if fr.get("statement")]
     req_ids = _req_ids(ctx)
-    tbds = [f"{t.get('id')}: {t.get('question')}" for t in ctx["tbd_list"]]
-    source_sections = ["4. System Features", "5. Other Nonfunctional Requirements", "Appendix C: To Be Determined List"]
+    source_sections = list(ctx.get("section_titles") or []) or ["Approved SRS"]
     common_exclusions = [
         "Do not invent missing decisions or replace TBD items with unapproved assumptions.",
         "Do not include features not traceable to the approved SRS or an explicitly approved change.",
         "Do not embed real secrets, API keys or production credentials in source or logs.",
     ]
+    explicit_exclusions = [
+        f"{item['id']}: {item['statement']}"
+        for item in ctx.get("out_of_scope_requirements") or []
+    ]
+    exclusions = explicit_exclusions or ["No explicit out-of-scope items recorded in the approved SRS."]
+    exclusions = exclusions + common_exclusions
+
+    open_decisions: list[str] = []
+    for item in ctx.get("tbd_list") or []:
+        if isinstance(item, dict):
+            question = _text(item.get("question"))
+            if not question:
+                continue
+            tbd_id = _text(item.get("id")) or "TBD"
+            status = _text(item.get("status")) or "OPEN"
+            section = _text(item.get("section"))
+            suffix = f"unresolved {status}" + (f"; SRS section {section}" if section else "")
+            open_decisions.append(f"{tbd_id}: {question} ({suffix})")
+        else:
+            text = _text(item)
+            if text:
+                open_decisions.append(f"Open TBD: {text}")
+    for item in ctx.get("unconfirmed_requirements") or []:
+        open_decisions.append(
+            f"{item['id']} (unconfirmed {item['status']}; not in scope): {item['statement']}"
+        )
+
+    assumptions = [
+        f"[{item.get('status') or 'UNSPECIFIED'}] {item.get('text')}"
+        for item in ctx.get("assumptions") or []
+        if item.get("text")
+    ]
+    base_constraints: list[str] = []
+    if _text(project.project_type):
+        base_constraints.append("Project type (from project record): " + _text(project.project_type))
+    else:
+        base_constraints.append("Project type is not confirmed in the project record.")
+    base_constraints.extend(
+        f"Confirmed SRS constraint: {text}" for text in ctx.get("confirmed_constraints") or []
+    )
     common_security = [
         "Validate all input and enforce server-side authorization for protected operations.",
-        "Keep secrets server-side; provide only placeholder environment variables in .env.example.",
+        "Keep secrets server-side; commit only placeholder environment variable names, never real values.",
         "Never log credentials, tokens or sensitive personal data.",
     ]
     common_tests = [
@@ -169,7 +406,7 @@ def build_group_content(group_number: int, title: str, ctx: dict[str, Any], proj
         "Files changed are listed in the handoff notes.",
     ]
     if group_number == 1:
-        scope = [f"Confirm scope for: {f}" for f in features[:10]] or ["Confirm scope from the approved baseline."]
+        scope = [f"Confirm scope for: {f}" for f in features] or ["No confirmed in-scope functional requirements recorded; confirm scope from the approved baseline before implementation."]
         steps = [
             "Read the approved baseline, original request, SRS and every TBD in Appendix C.",
             "Build a requirement traceability table from source requirement -> FR ID -> acceptance criterion.",
@@ -179,10 +416,10 @@ def build_group_content(group_number: int, title: str, ctx: dict[str, Any], proj
         ]
         deliverables = ["Approved scope statement", "Role/permission matrix", "User journeys and sitemap", "Acceptance criteria table", "Open-decision register"]
         handoff = "Group 2 receives the approved page inventory, role matrix, journeys and acceptance criteria; any change to scope must be approved before design."
-        acceptance = [f"Scope covers {f}" for f in features[:8]] or ["Every confirmed SRS feature has an owner, journey and acceptance criterion."]
+        acceptance = [f"Scope covers {f}" for f in features] or ["No confirmed in-scope functional requirements recorded; every confirmed SRS feature needs an owner, journey and acceptance criterion."]
         constraints = ["Use only confirmed baseline decisions; label proposals as PROPOSED."]
     elif group_number == 2:
-        scope = [f"Design screens and states for: {f}" for f in features[:10]] or ["Design the page inventory for the approved features."]
+        scope = [f"Design screens and states for: {f}" for f in features] or ["No confirmed in-scope functional requirements recorded; do not design unconfirmed screens."]
         steps = [
             "Inventory every screen implied by the confirmed features and roles.",
             "Define layout, navigation, responsive breakpoints and design tokens.",
@@ -192,7 +429,7 @@ def build_group_content(group_number: int, title: str, ctx: dict[str, Any], proj
         ]
         deliverables = ["Page inventory", "Wireframe/screen specifications", "Design tokens and component inventory", "Responsive rules", "Accessibility and interaction acceptance tests"]
         handoff = "Group 4 receives component specifications, page states, validation rules and responsive breakpoints; Group 3 receives any UI-driven data needs."
-        acceptance = [f"Every screen for {f} has loading, empty, error and success states." for f in features[:6]] or ["All confirmed pages have specified states and accessibility behavior."]
+        acceptance = [f"Every screen for {f} has loading, empty, error and success states." for f in features] or ["No confirmed in-scope pages recorded; confirm requirements before design acceptance."]
         constraints = ["No fake metrics or placeholder content in production UI.", "All interactive controls must be keyboard accessible and have visible focus states."]
     elif group_number == 3:
         scope = ["Define architecture, database entities, API contracts, folder structure and environment configuration."]
@@ -208,7 +445,7 @@ def build_group_content(group_number: int, title: str, ctx: dict[str, Any], proj
         acceptance = ["Every confirmed feature maps to entities and API operations.", "No service or table exists without a confirmed requirement or approved proposal."]
         constraints = ["Use a single source of truth for requirements and schema.", "Keep secrets out of source control; use placeholder env vars."]
     elif group_number == 4:
-        scope = [f"Implement frontend behavior for: {f}" for f in features[:10]] or ["Implement the approved frontend pages."]
+        scope = [f"Implement frontend behavior for: {f}" for f in features] or ["No confirmed in-scope functional requirements recorded; do not implement unconfirmed frontend behavior."]
         steps = [
             "Set up routing, layout and the typed API client from the Group 3 contracts.",
             "Implement each confirmed page with loading, empty, error and success states.",
@@ -218,10 +455,10 @@ def build_group_content(group_number: int, title: str, ctx: dict[str, Any], proj
         ]
         deliverables = ["Working pages and components", "Routing and navigation", "Typed API client", "Form validation", "Frontend tests"]
         handoff = "Group 6 receives the integrated frontend, test results and any UI requirement gaps for end-to-end verification."
-        acceptance = [f"User can complete the flow for: {f}" for f in features[:8]] or ["All approved pages render without console errors."]
-        constraints = ["Do not call provider APIs directly from the browser.", "Do not store API keys in localStorage or NEXT_PUBLIC_* variables."]
+        acceptance = [f"User can complete the flow for: {f}" for f in features] or ["No confirmed in-scope pages recorded; do not claim UI acceptance without confirmed requirements."]
+        constraints = ["Do not call third-party services directly from the browser unless the approved architecture explicitly requires it.", "Do not expose secrets or API keys in client-side code, browser storage or public client-side environment variables."]
     elif group_number == 5:
-        scope = [f"Implement backend behavior for: {f}" for f in features[:10]] or ["Implement the approved backend APIs."]
+        scope = [f"Implement backend behavior for: {f}" for f in features] or ["No confirmed in-scope functional requirements recorded; do not implement unconfirmed backend behavior."]
         steps = [
             "Create models/migrations and persistence for the approved data entities.",
             "Implement endpoints with request validation and consistent error responses.",
@@ -231,7 +468,7 @@ def build_group_content(group_number: int, title: str, ctx: dict[str, Any], proj
         ]
         deliverables = ["Backend modules", "Models and migrations", "API endpoints", "Validation and error handling", "Backend tests"]
         handoff = "Group 6 receives running APIs, contract tests, known limitations and any failing requirement IDs."
-        acceptance = [f"API supports: {f}" for f in features[:8]] or ["Every confirmed backend requirement has an automated test or a manual procedure."]
+        acceptance = [f"API supports: {f}" for f in features] or ["No confirmed backend requirements recorded; confirm scope before acceptance."]
         constraints = ["Validate and authorize on the server, never only in the UI.", "Return explicit errors; never silently swallow failures."]
     elif group_number == 6:
         scope = ["Integrate all layers, test against SRS acceptance criteria, run security checks and report defects truthfully."]
@@ -269,9 +506,12 @@ def build_group_content(group_number: int, title: str, ctx: dict[str, Any], proj
         "source_requirement_ids": req_ids,
         "objective": GROUP_OBJECTIVES[group_number],
         "scope": scope,
-        "exclusions": common_exclusions + ([f"Unresolved TBDs: {'; '.join(tbds[:8])}"] if tbds else []),
+        "exclusions": exclusions,
+        "open_decisions": open_decisions,
+        "assumptions": assumptions,
+        "traceability": list(ctx.get("traceability") or []),
         "steps": steps,
-        "technical_constraints": (["Project type: " + (project.project_type or "software")] + constraints),
+        "technical_constraints": base_constraints + constraints,
         "deliverables": deliverables,
         "acceptance_criteria": acceptance,
         "testing_instructions": common_tests,

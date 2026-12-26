@@ -62,6 +62,11 @@ def ensure_project(
     if project is None and request_id:
         project = db.query(models.Project).filter(models.Project.request_id == request_id).first()
     if project is not None:
+        # Keep workspace ownership aligned with the parent request (Round 3).
+        if getattr(project, "workspace_id", None) is None and project.request_id:
+            owner_request = db.query(models.Request).filter(models.Request.id == project.request_id).first()
+            if owner_request is not None and getattr(owner_request, "workspace_id", None):
+                project.workspace_id = owner_request.workspace_id
         return project
     request = db.query(models.Request).filter(models.Request.id == lookup_id).first()
     if request is None:
@@ -83,6 +88,8 @@ def ensure_project(
         description=str(overview.get("summary") or request.original_text or "")[:4000],
         project_type=project_type,
         lifecycle_status="requirements",
+        workspace_id=getattr(request, "workspace_id", None),
+        created_by=getattr(request, "created_by", None),
         created_at=now(),
         updated_at=now(),
     )
@@ -115,6 +122,8 @@ def project_dict(project: models.Project) -> dict[str, Any]:
         "description": project.description,
         "project_type": project.project_type,
         "lifecycle_status": project.lifecycle_status,
+        "workspace_id": getattr(project, "workspace_id", None),
+        "created_by": getattr(project, "created_by", None),
         "created_at": project.created_at,
         "updated_at": project.updated_at,
     }
@@ -185,6 +194,10 @@ def build_snapshot(db: Session, project: models.Project) -> dict[str, Any]:
             "type": req.get("type") or req.get("category") or "feature",
             "status": req.get("status") or "unclear",
             "conflict_flag": bool(req.get("conflict_flag")),
+            # Explicit exclusions (including scope-change decisions such as
+            # "Out of scope: ...") must survive the approved-baseline snapshot;
+            # otherwise the SRS generator would treat them as confirmed scope.
+            "exclusion": bool(req.get("exclusion")),
             "quote": req.get("quote"),
             "start_char": req.get("start_char", -1),
             "end_char": req.get("end_char", -1),

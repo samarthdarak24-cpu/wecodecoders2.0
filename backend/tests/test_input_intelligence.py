@@ -106,9 +106,27 @@ def test_s2_college_management_atomic_roles_dependencies_and_questions():
     missing = " ".join(statements(result, "missing")).lower()
     for expected in ("notification channel", "parents", "test environment"):
         assert expected in missing, expected
-    deps = " ".join(f"{d['from_requirement']} {d['to_decision']}" for d in result["dependencies"]).lower()
-    for expected in ("attendance recording", "attendance calculation", "attendance threshold", "notification trigger", "role-based access", "parent visibility", "parent-child"):
-        assert expected in deps, expected
+    requirement_ids = {r["id"] for r in result["requirements"]}
+    deps = result["dependencies"]
+    assert deps, "college management workflow must produce requirement-linked dependencies"
+    assert all(d.get("from_requirement_id") in requirement_ids for d in deps)
+    assert all(d.get("to_requirement_id") in requirement_ids for d in deps)
+    assert all(d.get("provenance") and d.get("reason") and d.get("explanation") for d in deps)
+    assert all(d.get("evidence") for d in deps), "each dependency edge must cite client evidence"
+    pairs = " || ".join(
+        f"{d['from_requirement']} -> {d['to_decision']}".lower() for d in deps
+    )
+    for expected in (
+        "uploads attendance for each class -> student can view attendance",
+        "notifications when attendance is below 75 percent -> which notification channel",
+        "parents view only their children's attendance and results -> how will parents be linked to their children's accounts",
+        "admin manages students and teachers -> student registration",
+    ):
+        assert expected in pairs, (expected, pairs)
+    assert not any(
+        d.get("from_requirement") == "ecommerce" or "which pages should" in d.get("to_decision", "").lower()
+        for d in deps
+    ), "legacy category -> page-list dependency must be retired"
     questions = " ".join(q["text"] for q in result["questions"]).lower()
     for expected in ("notification channel", "parents", "test environment"):
         assert expected in questions, expected
@@ -200,9 +218,32 @@ def test_s6_real_estate_responsibilities_are_not_reclassified_missing():
         assert expected in confirmed, expected
     assert not [r for r in result["requirements"] if r["status"] == "missing"]
     assert not [r for r in result["requirements"] if r["status"] == "unclear"]
-    deps = [(d["from_requirement"], d["to_decision"], d.get("kind")) for d in result["dependencies"]]
-    assert any("Property listing pages" in a and "Client-provided" in b and k == "explicit" for a, b, k in deps)
-    assert any("marketing team review" in b.lower() and k == "explicit" for _, b, k in deps)
+    requirement_ids = {r["id"] for r in result["requirements"]}
+    deps = result["dependencies"]
+    assert deps
+    assert all(d["from_requirement_id"] in requirement_ids and d["to_requirement_id"] in requirement_ids for d in deps)
+    assert all(d.get("provenance") == "explicit_client_statement" and d.get("reason") and d.get("evidence") for d in deps)
+    pairs = [(d["from_requirement"], d["to_decision"], d["kind"], d) for d in deps]
+    for content in ("images", "videos", "descriptions"):
+        matches = [
+            entry for entry in pairs
+            if "property listing pages" in entry[0].lower()
+            and content in entry[1].lower()
+            and "client provides" in entry[1].lower()
+            and entry[2] == "explicit"
+        ]
+        assert matches, (content, pairs)
+        for _, _, _, edge in matches:
+            assert edge["from_requirement_id"] != edge["to_requirement_id"]
+            assert edge["evidence"] and all(e.get("quote") for e in edge["evidence"])
+    marketing = [
+        entry for entry in pairs
+        if "property listing pages" in entry[0].lower()
+        and "marketing team reviews" in entry[1].lower()
+        and entry[2] == "explicit"
+    ]
+    assert marketing, pairs
+    assert any(e.get("quote") and "before publication" in e["quote"].lower() for e in marketing[0][3]["evidence"])
     assert not any("content owner" in f["issue"].lower() for f in result["findings"])
     assert [r["statement"] for r in result["requirements"] if r["type"] == "project_type"] == ["Real estate website"]
     all_quotes_exact(result, S6)

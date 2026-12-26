@@ -17,6 +17,7 @@ from app.config import get_settings
 from app.services import usage_tracking
 from app.services.provider_adapters import (
     GeminiProvider,
+    GroqProvider,
     LLMProvider,
     OllamaProvider,
     OpenAIProvider,
@@ -25,7 +26,7 @@ from app.services.provider_adapters import (
 )
 from app.services.secret_store import decrypt_secret, encrypt_secret, mask_secret
 
-PROVIDERS = ("ollama", "openai", "xai", "gemini")
+PROVIDERS = ("ollama", "openai", "xai", "gemini", "groq")
 TASKS = (
     "requirement_extraction", "evidence_reasoning", "conflict_analysis",
     "clarification_questions", "srs_sections", "master_prompts",
@@ -68,25 +69,35 @@ def _set_setting(db: Session, key: str, value: dict[str, Any]) -> None:
     db.commit()
 
 
+def _ollama_default_model(settings: Any) -> str:
+    configured = str(getattr(settings, "llm_model", "") or "").strip()
+    if configured.lower() in {"", "none", "off", "disabled"}:
+        return "qwen3.5:4b"
+    return configured
+
+
 def _default_settings() -> dict[str, Any]:
     settings = get_settings()
     return {
         "default_provider": "ollama",
+        "priority": ["gemini", "openai", "groq"],
         "routing_mode": "local_only",
         "fallback_provider": "",
         "allow_cross_privacy_fallback": False,
         "enabled": {name: True for name in PROVIDERS},
         "models": {
-            "ollama": settings.llm_model or "qwen3.5:4b",
+            "ollama": _ollama_default_model(settings),
             "openai": "gpt-4o-mini",
             "xai": "grok-4",
-            "gemini": "gemini-2.5-flash",
+            "gemini": "gemini-3.5-flash-lite",
+            "groq": "qwen/qwen3.8-27b",
         },
         "base_urls": {
             "ollama": settings.llm_base_url or "http://127.0.0.1:11434",
             "openai": settings.openai_base_url,
             "xai": settings.xai_base_url,
             "gemini": settings.gemini_base_url,
+            "groq": settings.groq_base_url,
         },
         "task_routes": {},
         "privacy_notice": "Cloud providers receive project text only when selected or permitted by routing settings.",
@@ -105,7 +116,7 @@ def get_ai_settings(db: Session) -> dict[str, Any]:
 def update_ai_settings(db: Session, patch: dict[str, Any]) -> dict[str, Any]:
     current = get_ai_settings(db)
     allowed = {
-        "default_provider", "routing_mode", "fallback_provider",
+        "default_provider", "routing_mode", "fallback_provider", "priority",
         "allow_cross_privacy_fallback", "enabled", "models", "base_urls", "task_routes",
     }
     for key, value in patch.items():
@@ -121,6 +132,11 @@ def update_ai_settings(db: Session, patch: dict[str, Any]) -> dict[str, Any]:
         current["routing_mode"] = "local_only"
     if current.get("fallback_provider") and current["fallback_provider"] not in PROVIDERS:
         current["fallback_provider"] = ""
+    if isinstance(current.get("priority"), list):
+        from app.services import provider_orchestrator
+
+        provider_orchestrator.set_priority(db, current["priority"])
+        current["priority"] = provider_orchestrator.get_state(db)["priority"]
     _set_setting(db, _settings_key(), current)
     return current
 
@@ -133,6 +149,8 @@ def _env_key(provider: str) -> str:
         return settings.xai_api_key or os.getenv("XAI_API_KEY", "")
     if provider == "gemini":
         return settings.gemini_api_key or os.getenv("GEMINI_API_KEY", "")
+    if provider == "groq":
+        return settings.groq_api_key or os.getenv("GROQ_API_KEY", "")
     return ""
 
 
@@ -179,13 +197,15 @@ def build_provider(
     base = base_url or str((ai_settings.get("base_urls") or {}).get(provider) or "")
     selected_model = model or _default_model(provider, ai_settings)
     if provider == "ollama":
-        return OllamaProvider(base_url=base or "http://127.0.0.1:11434", model=selected_model, timeout=120.0)
+        return OllamaProvider(base_url=base or "http://127.0.0.1:11434", model=selected_model, timeout=timeout)
     if provider == "openai":
         return OpenAIProvider(api_key=key, base_url=base or "https://api.openai.com/v1", model=selected_model, timeout=timeout)
     if provider == "xai":
         return XAIProvider(api_key=key, base_url=base or "https://api.x.ai/v1", model=selected_model, timeout=timeout)
     if provider == "gemini":
         return GeminiProvider(api_key=key, base_url=base or "https://generativelanguage.googleapis.com/v1beta", model=selected_model, timeout=timeout)
+    if provider == "groq":
+        return GroqProvider(api_key=key, base_url=base or "https://api.groq.com/openai/v1", model=selected_model, timeout=timeout)
     raise ValueError(f"Unknown provider: {provider}")
 
 
@@ -201,7 +221,7 @@ def provider_statuses(db: Session) -> list[dict[str, Any]]:
         rows.append(
             {
                 "provider": provider,
-                "name": {"ollama": "Ollama (local)", "openai": "OpenAI", "xai": "xAI Grok", "gemini": "Google Gemini"}[provider],
+                "name": {"ollama": "Ollama (local)", "openai": "OpenAI", "xai": "xAI Grok", "gemini": "Google Gemini", "groq": "Groq"}[provider],
                 "local": local,
                 "configured": configured,
                 "enabled": bool((ai_settings.get("enabled") or {}).get(provider, True)),
@@ -262,53 +282,92 @@ def _store_health(db: Session, provider: str, result: ProviderResult) -> None:
         "text": result.text[:300],
         "error": result.error[:300],
         "latency_ms": round(result.latency_ms, 2),
+        "attempts": result.attempts,
+        "retryable": result.retryable,
         "checked_at": _now(),
     }
     _set_setting(db, _health_key(), health)
 
 
+PROVIDER_STREAM_TEST_MAX_SECONDS = 30.0
+PROVIDER_STREAM_TEST_MAX_CHUNKS = 20
+
+
 def test_provider(db: Session, provider: str, mode: str = "health") -> dict[str, Any]:
     provider = provider.lower()
+    mode = (mode or "health").strip().lower()
     if provider not in PROVIDERS:
-        return {"provider": provider, "ok": False, "mode": mode, "error": "Unknown provider", "text": ""}
+        return {
+            "provider": provider, "ok": False, "mode": mode, "error": "Unknown provider",
+            "text": "", "latency_ms": 0.0, "attempts": 0,
+        }
     if not is_configured(db, provider):
         return {
             "provider": provider, "ok": False, "mode": mode,
             "error": "Provider is not configured. Add an API key or environment variable first.",
-            "text": "", "latency_ms": 0.0,
+            "text": "", "latency_ms": 0.0, "attempts": 0,
+        }
+    if mode not in {"health", "structured", "stream"}:
+        return {
+            "provider": provider, "ok": False, "mode": mode, "error": "Unsupported test mode",
+            "text": "", "latency_ms": 0.0, "attempts": 0,
         }
     instance = build_provider(db, provider)
     if mode == "health":
         result = instance.health_check()
     elif mode == "structured":
-        result = instance.generate_structured(
-            "health_structured",
-            "Return a JSON object with fields ok (boolean) and message (string).",
-            'Respond with {"ok": true, "message": "structured output works"}.',
-            _ProbeResult,
-            max_tokens=400,
-        )
-    elif mode == "stream":
         started = time.monotonic()
-        chunks: list[str] = []
         try:
-            for chunk in instance.stream("health_stream", "Reply briefly.", "Say: stream works", max_tokens=256):
-                chunks.append(chunk)
-                if len(chunks) >= 20:
-                    break
-            result = ProviderResult(
-                provider=provider, model=instance.model, task_type="health_stream",
-                ok=bool(chunks), text="".join(chunks), latency_ms=(time.monotonic() - started) * 1000,
-                capability_used="stream", error="" if chunks else "No streamed content received",
+            result = instance.generate_structured(
+                "health_structured",
+                "Return a JSON object with fields ok (boolean) and message (string).",
+                'Respond with {"ok": true, "message": "structured output works"}.',
+                _ProbeResult,
+                max_tokens=400,
             )
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - always return a structured failure
             result = ProviderResult(
-                provider=provider, model=instance.model, task_type="health_stream", ok=False,
-                latency_ms=(time.monotonic() - started) * 1000, capability_used="stream",
-                error=f"{type(exc).__name__}: {exc}",
+                provider=provider, model=instance.model, task_type="health_structured", ok=False,
+                latency_ms=(time.monotonic() - started) * 1000, capability_used="json_schema",
+                error=f"{type(exc).__name__}: {exc}", retryable=bool(getattr(exc, "retryable", False)),
+                attempts=int(getattr(exc, "attempts", 0) or 0),
             )
     else:
-        return {"provider": provider, "ok": False, "mode": mode, "error": "Unsupported test mode", "text": ""}
+        started = time.monotonic()
+        chunks: list[str] = []
+        error = ""
+        retryable = False
+        attempts = 0
+        generator = instance.stream("health_stream", "Reply briefly.", "Say: stream works", max_tokens=256)
+        try:
+            for chunk in generator:
+                if chunk:
+                    chunks.append(chunk)
+                if time.monotonic() - started > PROVIDER_STREAM_TEST_MAX_SECONDS:
+                    error = f"Stream exceeded maximum duration of {PROVIDER_STREAM_TEST_MAX_SECONDS:g}s"
+                    break
+                if len(chunks) >= PROVIDER_STREAM_TEST_MAX_CHUNKS:
+                    break
+        except Exception as exc:  # noqa: BLE001 - stream errors become structured failures
+            error = f"{type(exc).__name__}: {exc}"
+            retryable = bool(getattr(exc, "retryable", False))
+            attempts = int(getattr(exc, "attempts", 0) or 0)
+        finally:
+            close = getattr(generator, "close", None)
+            if callable(close):
+                try:
+                    close()
+                except Exception:  # noqa: BLE001
+                    pass
+        if not error and not chunks:
+            error = "No streamed content received"
+        result = ProviderResult(
+            provider=provider, model=instance.model, task_type="health_stream",
+            ok=not error and bool(chunks), text="".join(chunks),
+            latency_ms=(time.monotonic() - started) * 1000, capability_used="stream",
+            error=error, retryable=retryable, attempts=attempts or (1 if chunks else 0),
+            meta={"attempts": attempts or (1 if chunks else 0), "chunks": len(chunks)},
+        )
     if mode == "health":
         _store_health(db, provider, result)
     return {"mode": mode, **result.as_dict()}
@@ -368,6 +427,24 @@ def generate_for_task(
     allow_fallback: bool = True,
 ) -> ProviderResult:
     ai_settings = get_ai_settings(db)
+    from app.services import provider_orchestrator
+
+    # All AI operations use the central orchestrator when cloud routing is active.
+    # Local-only mode intentionally keeps the direct Ollama path.
+    if str(ai_settings.get("routing_mode") or "local_only") != "local_only":
+        result = provider_orchestrator.orchestrate(
+            db, task, system, prompt, schema=schema, max_tokens=max_tokens, allow_fallback=allow_fallback
+        )
+        usage_tracking.record_call(
+            provider=result.provider, model=result.model, model_version="orchestrator-v1",
+            input_tokens=result.input_tokens, output_tokens=result.output_tokens,
+            duration_ms=result.latency_ms, retry_count=max(0, result.attempts - 1),
+            status="ok" if result.ok else "error",
+            error_type="" if result.ok else str(result.meta.get("error_category") or "provider_error"),
+            stage=task,
+        )
+        return result
+
     provider_name, model, meta = resolve_provider_for_task(db, task)
     if not is_configured(db, provider_name):
         return ProviderResult(
@@ -383,7 +460,8 @@ def generate_for_task(
     usage_tracking.record_call(
         provider=result.provider, model=result.model, model_version="provider-adapter",
         input_tokens=result.input_tokens, output_tokens=result.output_tokens,
-        duration_ms=result.latency_ms, retry_count=0, status="ok" if result.ok else "error",
+        duration_ms=result.latency_ms, retry_count=max(0, result.attempts - 1),
+        status="ok" if result.ok else "error",
         error_type="" if result.ok else "provider_error", stage=task,
     )
     fallback = str(ai_settings.get("fallback_provider") or "")
@@ -409,7 +487,8 @@ def generate_for_task(
         usage_tracking.record_call(
             provider=fb_result.provider, model=fb_result.model, model_version="provider-adapter",
             input_tokens=fb_result.input_tokens, output_tokens=fb_result.output_tokens,
-            duration_ms=fb_result.latency_ms, retry_count=1, status="ok" if fb_result.ok else "error",
+            duration_ms=fb_result.latency_ms, retry_count=max(1, fb_result.attempts - 1),
+            status="ok" if fb_result.ok else "error",
             error_type="" if fb_result.ok else "provider_error", stage=task,
         )
         return fb_result

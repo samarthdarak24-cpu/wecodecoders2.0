@@ -145,46 +145,69 @@ def summary(request_id: str | None = None) -> dict[str, Any]:
         if request_id:
             query = query.filter(models.UsageRecord.request_id == request_id)
         rows = query.order_by(models.UsageRecord.created_at.asc()).all()
-        if not rows:
-            return {
-                "calls": 0, "analyses": 0, "input_tokens": 0, "output_tokens": 0, "total_tokens": 0,
-                "average_latency_ms": 0.0, "failed_calls": 0, "retry_count": 0,
-                "average_estimated_cost": None, "currency": "", "by_provider_model": [],
-                "cost_note": "No usage records yet.",
-            }
-        total_tokens = sum(r.total_tokens for r in rows)
-        durations = [r.duration_ms for r in rows]
-        costs = [r.cost_estimate for r in rows if r.cost_estimate is not None]
-        groups: dict[tuple[str, str], dict[str, Any]] = {}
-        for row in rows:
-            key = (row.provider, row.model)
-            group = groups.setdefault(
-                key,
-                {
-                    "provider": row.provider, "model": row.model, "calls": 0,
-                    "total_tokens": 0, "failed_calls": 0, "retry_count": 0,
-                },
-            )
-            group["calls"] += 1
-            group["total_tokens"] += row.total_tokens
-            group["failed_calls"] += 1 if row.status != "ok" else 0
-            group["retry_count"] += row.retry_count
-        analysis_ids = {r.analysis_id for r in rows if r.analysis_id}
-        return {
-            "calls": len(rows),
-            "analyses": len(analysis_ids),
-            "input_tokens": sum(r.input_tokens for r in rows),
-            "output_tokens": sum(r.output_tokens for r in rows),
-            "total_tokens": total_tokens,
-            "average_latency_ms": round(sum(durations) / len(durations), 2),
-            "failed_calls": sum(1 for r in rows if r.status != "ok"),
-            "retry_count": sum(r.retry_count for r in rows),
-            "average_estimated_cost": round(sum(costs) / len(costs), 8) if costs else None,
-            "currency": rows[0].currency if rows and rows[0].currency else "",
-            "by_provider_model": list(groups.values()),
-            "cost_note": (
-                "Cost is null when no pricing record exists. Local Ollama is reported as local compute, not an API charge."
-            ),
-        }
+        return summarize_rows(rows)
     finally:
         db.close()
+
+
+def scoped_summary(request_ids: list[str]) -> dict[str, Any]:
+    """Usage summary limited to a set of request ids (active workspace)."""
+    if not request_ids:
+        return summarize_rows([])
+    db = SessionLocal()
+    try:
+        from app import models
+
+        rows = (
+            db.query(models.UsageRecord)
+            .filter(models.UsageRecord.request_id.in_(list(request_ids)))
+            .order_by(models.UsageRecord.created_at.asc())
+            .all()
+        )
+        return summarize_rows(rows)
+    finally:
+        db.close()
+
+
+def summarize_rows(rows: list[Any]) -> dict[str, Any]:
+    if not rows:
+        return {
+            "calls": 0, "analyses": 0, "input_tokens": 0, "output_tokens": 0, "total_tokens": 0,
+            "average_latency_ms": 0.0, "failed_calls": 0, "retry_count": 0,
+            "average_estimated_cost": None, "currency": "", "by_provider_model": [],
+            "cost_note": "No usage records yet.",
+        }
+    total_tokens = sum(r.total_tokens for r in rows)
+    durations = [r.duration_ms for r in rows]
+    costs = [r.cost_estimate for r in rows if r.cost_estimate is not None]
+    groups: dict[tuple[str, str], dict[str, Any]] = {}
+    for row in rows:
+        key = (row.provider, row.model)
+        group = groups.setdefault(
+            key,
+            {
+                "provider": row.provider, "model": row.model, "calls": 0,
+                "total_tokens": 0, "failed_calls": 0, "retry_count": 0,
+            },
+        )
+        group["calls"] += 1
+        group["total_tokens"] += row.total_tokens
+        group["failed_calls"] += 1 if row.status != "ok" else 0
+        group["retry_count"] += row.retry_count
+    analysis_ids = {r.analysis_id for r in rows if r.analysis_id}
+    return {
+        "calls": len(rows),
+        "analyses": len(analysis_ids),
+        "input_tokens": sum(r.input_tokens for r in rows),
+        "output_tokens": sum(r.output_tokens for r in rows),
+        "total_tokens": total_tokens,
+        "average_latency_ms": round(sum(durations) / len(durations), 2),
+        "failed_calls": sum(1 for r in rows if r.status != "ok"),
+        "retry_count": sum(r.retry_count for r in rows),
+        "average_estimated_cost": round(sum(costs) / len(costs), 8) if costs else None,
+        "currency": rows[0].currency if rows and rows[0].currency else "",
+        "by_provider_model": list(groups.values()),
+        "cost_note": (
+            "Cost is null when no pricing record exists. Local Ollama is reported as local compute, not an API charge."
+        ),
+    }

@@ -1,11 +1,18 @@
 # Render Blueprint for BriefReady (https://render.com/docs/blueprint-spec)
 #
-# Two web services:
-#   briefready-api  - FastAPI backend (Python)
-#   briefready-web  - Next.js frontend (Node)
+# STATUS: prepared but NOT applied/deployed. No Render credentials were available
+# to the deployment audit, so nothing here has been exercised on Render. See
+# docs/DEPLOY_RENDER.md for the exact deploy steps, executed checks and blockers.
 #
-# Secrets are marked `sync: false`: Render asks for them when the
-# blueprint is created and stores them outside the repository.
+# Topology: ONE browser-visible origin (briefready-web). The Next.js server
+# proxies /api/* to the private/server-side backend origin via BACKEND_URL
+# (frontend/app/api/[...path]/route.ts). Browser code only calls relative /api.
+# Because the browser, cookies and API share one origin, session and CSRF
+# cookies work without cross-site cookie handoff (SameSite=lax + Secure).
+#
+# Neither service enables demo accounts in production.
+# Frontend/backend run as SINGLE instances: in-process analysis locks and rate
+# limiters are not distributed; multi-worker scaling is unsupported.
 
 services:
   - type: web
@@ -13,20 +20,20 @@ services:
     runtime: python
     rootDir: backend
     plan: free
+    # Single worker: analysis idempotency locks and rate limiters are process-local.
     buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
     healthCheckPath: /api/health
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.10
-      # PostgreSQL connection string (Supabase or Render Postgres).
+      # Hosted PostgreSQL connection string (Render Postgres or Supabase).
       - key: DATABASE_URL
         sync: false
-      # Must include the deployed frontend origin, e.g.
-      # https://briefready-web.onrender.com
+      # Browser-visible frontend origin (same-origin proxy -> backend).
       - key: CORS_ORIGINS
         sync: false
-      # AI providers (at least one is needed for AI-authored features).
+      # AI provider keys (only needed if a cloud provider is used).
       - key: OPENAI_API_KEY
         sync: false
       - key: XAI_API_KEY
@@ -40,9 +47,28 @@ services:
       # Local LLM is not available on Render; keep the deterministic fallback.
       - key: LLM_PROVIDER
         value: none
+      # NLI runtime (sentence-transformers/torch) is not installed by
+      # requirements.txt on Render; use the labelled deterministic fallback.
+      - key: NLI_ENABLED
+        value: "false"
+      # Never seed public demo accounts in a deployment. Public sample/demo
+      # access must be explicitly designed and approved (see docs/DEPLOY_RENDER.md).
+      - key: SEED_DEMO_ACCOUNTS
+        value: "false"
+      # Same-origin topology: Render terminates HTTPS, the browser only sees the
+      # frontend origin, and cookies are host-only (no Domain attribute).
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAMESITE
+        value: lax
+      - key: SESSION_TTL_HOURS
+        value: "12"
+      - key: ANALYSIS_RATE_LIMIT_PER_MINUTE
+        value: "100"
       # Generated files and exports use the default backend/ folders. The free
       # plan has an ephemeral disk, so they are lost on redeploy/restart; attach
-      # a Render disk and point these variables at it if you upgrade.
+      # a Render disk at /var/data and set GENERATED_PROJECTS_DIR and EXPORTS_DIR
+      # under it before relying on persistence.
 
   - type: web
     name: briefready-web
@@ -51,9 +77,13 @@ services:
     plan: free
     buildCommand: npm install && npm run build
     startCommand: npx next start -p $PORT
+    healthCheckPath: /api/health
     envVars:
       - key: NODE_VERSION
         value: 22.14.0
-      # Baked into the build: the public URL of the backend service.
-      - key: NEXT_PUBLIC_API_URL
+      # Server-only upstream origin for the /api/* proxy route. Set to the
+      # backend service URL (e.g. https://briefready-api.onrender.com). This is
+      # read at request time by next start and is never exposed to the browser.
+      - key: BACKEND_URL
         sync: false
+      # Do NOT set NEXT_PUBLIC_API_URL: the browser bundle uses relative /api.

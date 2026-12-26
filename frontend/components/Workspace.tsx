@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -8,6 +8,7 @@ import {
   Clipboard,
   FileText,
   FolderOpen,
+  GitCompareArrows,
   House,
   Loader2,
   PanelsTopLeft,
@@ -17,7 +18,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { api } from "@/lib/api";
+import { ApiError, api, setStoredWorkspace } from "@/lib/api";
 import type {
   Analysis,
   Brief,
@@ -25,22 +26,27 @@ import type {
   DashboardSummary,
   Dependency,
   Finding,
+  MeResponse,
   ProposedChange,
   RequestRecord,
   RuntimeConfig,
   ScopeLedger,
 } from "@/lib/types";
+import { AuthScreen } from "./AuthScreen";
 import { Dashboard } from "./Dashboard";
 import { GuidedHome } from "./GuidedHome";
 import { BriefEditor } from "./BriefEditor";
 import { ChecklistPanel } from "./ChecklistPanel";
 import { FindingsPanel, type FindingsTab } from "./FindingsPanel";
 import { IconRail } from "./IconRail";
+import { ProjectIntelligencePanel } from "./ProjectIntelligencePanel";
 import { RequestList, type RequestFilter } from "./RequestList";
 import { RequirementsView } from "./RequirementsView";
 import { ProjectOverview } from "./ProjectOverview";
+import { ScopeChangesPanel } from "./ScopeChangesPanel";
 import { Sidebar } from "./Sidebar";
 import { SourceView } from "./SourceView";
+import { TeamPanel } from "./TeamPanel";
 import { TopBar } from "./TopBar";
 import { VoiceChat, type ChatOpenTarget } from "./VoiceChat";
 
@@ -68,10 +74,31 @@ const EXAMPLES = [
 ];
 
 const MAX_INPUT_CHARS = 8000;
+// Actions that can be granted or denied per project. Everything else
+// (workspace administration, creating requests, provider settings) stays workspace-level.
+const PROJECT_SCOPED_ACTIONS = new Set([
+  "view",
+  "request.edit",
+  "analysis.run",
+  "brief.edit",
+  "brief.approve",
+  "scope.propose",
+  "scope.approve",
+  "review.comment",
+  "project.delete",
+  "project.access.manage",
+  "studio.edit",
+  "studio.approve",
+]);
 
 type View = "home" | "requests" | "new" | "analysis";
+type TeamTab = "members" | "invitations" | "access" | "audit";
 
 export function Workspace() {
+  const [me, setMe] = useState<MeResponse | null>(null);
+  const [authChecking, setAuthChecking] = useState(true);
+  const [inviteToken, setInviteToken] = useState<string | null>(null);
+  const [teamTab, setTeamTab] = useState<TeamTab>("members");
   const [view, setView] = useState<View>("home");
   const [requests, setRequests] = useState<RequestRecord[]>([]);
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
@@ -87,7 +114,13 @@ export function Workspace() {
   const [comments, setComments] = useState<Comment[]>([]);
   const [proposedChanges, setProposedChanges] = useState<ProposedChange[]>([]);
   const [ledger, setLedger] = useState<ScopeLedger | null>(null);
-  const [tab, setTab] = useState<"source" | "requirements" | "brief">("source");
+  const [projectPerms, setProjectPerms] = useState<{
+    projectId: string;
+    permissions: Set<string>;
+    denied: boolean;
+    effectiveRole: string;
+  } | null>(null);
+  const [tab, setTab] = useState<"source" | "requirements" | "brief" | "scope">("source");
   const [showFindings, setShowFindings] = useState(false);
   const [loading, setLoading] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
@@ -96,7 +129,7 @@ export function Workspace() {
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
   const [toast, setToast] = useState("");
-  const [modal, setModal] = useState<"help" | "settings" | "rename" | "delete" | null>(null);
+  const [modal, setModal] = useState<"help" | "settings" | "rename" | "delete" | "team" | null>(null);
   const [renameTarget, setRenameTarget] = useState<RequestRecord | null>(null);
   const [renameTitle, setRenameTitle] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<RequestRecord | null>(null);
@@ -141,10 +174,142 @@ export function Workspace() {
   }, []);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const invite = params.get("invite");
+    if (invite) setInviteToken(invite);
+    api
+      .me()
+      .then((data) => setMe(data))
+      .catch((err) => {
+        // 401 simply means "not signed in" — the AuthScreen handles it.
+        if (!(err instanceof ApiError && err.status === 401)) {
+          setError(err instanceof Error ? err.message : "Could not restore your session");
+        }
+      })
+      .finally(() => setAuthChecking(false));
+    const onUnauthorized = () => {
+      setMe(null);
+      setModal(null);
+    };
+    window.addEventListener("briefready:unauthorized", onUnauthorized);
+    return () => window.removeEventListener("briefready:unauthorized", onUnauthorized);
+  }, []);
+
+  useEffect(() => {
+    if (!me) return;
     void refreshRequests();
     void refreshSummary();
     api.getConfig().then(setConfig).catch(() => setConfig(null));
-  }, [refreshRequests, refreshSummary]);
+  }, [me, refreshRequests, refreshSummary]);
+
+  const permissions = useMemo(() => new Set(me?.permissions || []), [me]);
+
+  // Resolve the signed-in member's effective permissions for the selected project,
+  // so project-level role overrides, extra grants and denials steer the UI exactly
+  // like the backend policy does.
+  useEffect(() => {
+    if (!me || !selectedId) {
+      setProjectPerms(null);
+      return;
+    }
+    let cancelled = false;
+    const projectId = selectedId;
+    const userId = me.user.id;
+    api
+      .getProjectAccess(projectId)
+      .then((access) => {
+        if (cancelled) return;
+        const mine = access.members.find((member) => member.user_id === userId);
+        setProjectPerms({
+          projectId,
+          permissions: new Set(mine?.effective_permissions || []),
+          denied: mine?.denied ?? true,
+          effectiveRole: mine?.effective_role || me.role,
+        });
+      })
+      .catch(() => {
+        // Denied or unavailable: fail closed for project-scoped actions.
+        if (!cancelled) {
+          setProjectPerms({ projectId, permissions: new Set(), denied: true, effectiveRole: me.role });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [me, selectedId]);
+
+  const can = useCallback(
+    (action: string) => {
+      if (selectedId && PROJECT_SCOPED_ACTIONS.has(action)) {
+        if (!projectPerms || projectPerms.projectId !== selectedId) return false;
+        return projectPerms.permissions.has(action);
+      }
+      return permissions.has(action);
+    },
+    [permissions, projectPerms, selectedId],
+  );
+
+  const resetWorkspaceState = useCallback(() => {
+    setRequests([]);
+    setSummary(null);
+    setSelectedId(null);
+    setProjectPerms(null);
+    setAnalysis(null);
+    setBrief(null);
+    setComments([]);
+    setDependencies([]);
+    setProposedChanges([]);
+    setLedger(null);
+    setTitle("");
+    setClientName("");
+    setRawText("");
+    setView("home");
+    setTab("source");
+    setModal(null);
+    setError("");
+    setSummaryLoading(true);
+  }, []);
+
+  const handleAuthenticated = useCallback(
+    (data: MeResponse) => {
+      resetWorkspaceState();
+      setMe(data);
+      setInviteToken(null);
+      if (window.location.search.includes("invite=")) {
+        window.history.replaceState({}, "", window.location.pathname);
+      }
+    },
+    [resetWorkspaceState],
+  );
+
+  const handleLogout = useCallback(async () => {
+    try {
+      await api.logout();
+    } catch {
+      // Even if the session had already expired, clear the local state.
+    }
+    setStoredWorkspace("");
+    resetWorkspaceState();
+    setMe(null);
+  }, [resetWorkspaceState]);
+
+  const handleSwitchWorkspace = useCallback(
+    async (workspaceId: string) => {
+      if (!me || workspaceId === me.workspace.id) return;
+      setLoading(true);
+      try {
+        const data = await api.switchWorkspace(workspaceId);
+        resetWorkspaceState();
+        setMe(data);
+        notify(`Switched to ${data.workspace.name}`);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Could not switch workspace");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [me, notify, resetWorkspaceState],
+  );
 
   useEffect(() => {
     if (window.matchMedia("(min-width: 1280px)").matches) setShowFindings(true);
@@ -240,7 +405,12 @@ export function Workspace() {
   );
 
   const handleAnalyze = async () => {
-    if (!selected) return;    setAnalyzing(true);
+    if (!selected) return;
+    if (!can("analysis.run")) {
+      notify("Your role cannot run analysis");
+      return;
+    }
+    setAnalyzing(true);
     setError("");
     try {
       const result = await api.analyze(selected.id);
@@ -265,6 +435,10 @@ export function Workspace() {
 
   const submitRequest = async (text: string, openStudio = false) => {
     if (creatingRef.current) return;
+    if (!can("request.create")) {
+      setError("Your role cannot create requests.");
+      return;
+    }
     if (!text.trim()) {
       setError("Paste a client brief first.");
       return;
@@ -314,7 +488,7 @@ export function Workspace() {
     if (!selected) return;
     try {
       if (dirty) await handleSaveBrief();
-      const response = await fetch(api.exportUrl(selected.id, "md"));
+      const response = await fetch(api.exportUrl(selected.id, "md"), { credentials: "include" });
       const text = await response.text();
       await navigator.clipboard.writeText(text);
       setCopied(true);
@@ -325,7 +499,7 @@ export function Workspace() {
   };
 
   const download = async (url: string, filename: string, message: string) => {
-    const response = await fetch(url);
+    const response = await fetch(url, { credentials: "include" });
     if (!response.ok) throw new Error("Export failed");
     const blob = await response.blob();
     const objectUrl = URL.createObjectURL(blob);
@@ -391,6 +565,11 @@ export function Workspace() {
 
   const confirmDelete = async () => {
     if (!deleteTarget) return;
+    if (!can("project.delete")) {
+      setModal(null);
+      notify("Your role cannot delete requests");
+      return;
+    }
     try {
       await api.deleteRequest(deleteTarget.id);
       const wasSelected = selectedId === deleteTarget.id;
@@ -420,13 +599,22 @@ export function Workspace() {
 
   const handleSaveBrief = async () => {
     if (!selected || !brief) return;
+    if (!can("brief.edit")) {
+      setDirty(false);
+      notify("Your role cannot edit briefs");
+      return;
+    }
     setSaving(true);
     try {
-      setBrief(await api.saveBrief(selected.id, brief.content));
+      setBrief(await api.saveBrief(selected.id, brief.content, brief.version));
       await refreshLedger(selected.id);
       setDirty(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save brief");
+      const message = err instanceof Error ? err.message : "Could not save brief";
+      setError(message);
+      if (message.toLowerCase().includes("brief changed since version")) {
+        notify("Another editor saved a newer brief version. Reload before saving your edits.");
+      }
     } finally {
       setSaving(false);
     }
@@ -434,6 +622,10 @@ export function Workspace() {
 
   const handleApprove = async () => {
     if (!selected) return;
+    if (!can("brief.approve")) {
+      notify("Your role cannot approve briefs");
+      return;
+    }
     if (dirty) await handleSaveBrief();
     try {
       setBrief(await api.approve(selected.id));
@@ -447,13 +639,28 @@ export function Workspace() {
 
   const handleAnswer = async (questionId: string, answer: string) => {
     if (!selected || !answer.trim()) return;
+    if (!can("request.edit")) {
+      notify("Your role cannot answer questions");
+      return;
+    }
     try {
-      const updated = await api.answerQuestion(selected.id, questionId, answer);
-      setAnalysis((current) =>
-        current
-          ? { ...current, questions: current.questions.map((q) => (q.id === updated.id ? updated : q)) }
-          : current
-      );
+      await api.answerQuestion(selected.id, questionId, answer);
+      // An answer can add conditional follow-ups, retire a question, confirm a
+      // missing decision and append a recomposed draft brief version. Reload
+      // all affected server state so the UI reflects the deterministic rules.
+      const [freshAnalysis, freshBrief, freshLedger] = await Promise.all([
+        api.getAnalysis(selected.id).catch(() => null),
+        api.getBrief(selected.id).catch(() => null),
+        api.getScopeLedger(selected.id).catch(() => null),
+      ]);
+      if (freshAnalysis) setAnalysis(freshAnalysis);
+      if (freshBrief) {
+        setBrief(freshBrief);
+        setDirty(false);
+        const checked = (freshBrief.content?.checklist_checked as unknown as string) || "";
+        setCheckedIds(checked ? checked.split(",") : []);
+      }
+      setLedger(freshLedger);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save answer");
     }
@@ -461,6 +668,10 @@ export function Workspace() {
 
   const handleComment = async (body: string) => {
     if (!selected) return;
+    if (!can("review.comment")) {
+      notify("Your role cannot comment");
+      return;
+    }
     try {
       const comment = await api.addComment(selected.id, "You", body);
       setComments((current) => [...current, comment]);
@@ -493,6 +704,10 @@ export function Workspace() {
 
   const handleAddChange = async (text: string) => {
     if (!selected) return;
+    if (!can("scope.propose")) {
+      notify("Your role cannot propose scope changes");
+      return;
+    }
     try {
       const change = await api.addProposedChange(selected.id, text);
       setProposedChanges((current) => [...current, change]);
@@ -516,6 +731,10 @@ export function Workspace() {
 
   const handleDismiss = async (findingId: string, note: string) => {
     if (!selected) return;
+    if (!can("review.comment")) {
+      notify("Your role cannot dismiss findings");
+      return;
+    }
     try {
       await api.dismissFinding(selected.id, findingId, note);
       setDismissedIds((current) => [...current, findingId]);
@@ -544,6 +763,10 @@ export function Workspace() {
   };
 
   const startNew = () => {
+    if (!can("request.create")) {
+      notify("Your role cannot create new requests");
+      return;
+    }
     setSelectedId(null);
     setAnalysis(null);
     setBrief(null);
@@ -571,6 +794,41 @@ export function Workspace() {
     setView("requests");
   };
 
+  const openTeam = (tab: TeamTab = "members") => {
+    setTeamTab(tab);
+    setModal("team");
+  };
+
+  const handleScopeFinalized = async () => {
+    if (!selectedId) return;
+    try {
+      const [record, analysisResult, briefResult] = await Promise.all([
+        api.getRequest(selectedId),
+        api.getAnalysis(selectedId).catch(() => null),
+        api.getBrief(selectedId).catch(() => null),
+      ]);
+      setRequests((prev) => prev.map((item) => (item.id === record.id ? { ...item, ...record } : item)));
+      if (analysisResult) setAnalysis(analysisResult);
+      if (briefResult) {
+        setBrief(briefResult);
+        const checked = (briefResult.content?.checklist_checked as unknown as string) || "";
+        setCheckedIds(checked ? checked.split(",") : []);
+        setDirty(false);
+      }
+      await refreshLedger(selectedId);
+      await Promise.all([refreshRequests(), refreshSummary()]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not refresh the brief after finalizing");
+    }
+  };
+
+  const handleProfileUpdated = (nextAnalysis: Analysis | null, record?: RequestRecord) => {
+    if (nextAnalysis) setAnalysis(nextAnalysis);
+    if (record) {
+      setRequests((prev) => prev.map((item) => (item.id === record.id ? { ...item, ...record } : item)));
+    }
+  };
+
   const heading =
     view === "home"
       ? "Overview"
@@ -579,6 +837,27 @@ export function Workspace() {
         : view === "new"
           ? "New request"
           : selected?.title || "Request";
+
+  if (authChecking) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-[12.5px] text-slate-500">
+        <Loader2 size={18} className="mr-2 animate-spin text-indigo-500" /> Restoring your workspace session...
+      </div>
+    );
+  }
+
+  if (!me) {
+    return (
+      <>
+        <AuthScreen inviteToken={inviteToken} onAuthenticated={handleAuthenticated} />
+        {error && (
+          <div role="alert" className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-rose-600 px-4 py-2 text-[11.5px] font-medium text-white shadow-lg">
+            {error}
+          </div>
+        )}
+      </>
+    );
+  }
 
   return (
     <div className="flex min-h-screen items-stretch p-4 lg:p-5">
@@ -626,6 +905,12 @@ export function Workspace() {
             onExport={handleExport}
             onExportQuestions={handleExportQuestions}
             onDelete={() => selected && openDelete(selected)}
+            me={me}
+            onSwitchWorkspace={(workspaceId) => void handleSwitchWorkspace(workspaceId)}
+            onOpenTeam={() => openTeam("members")}
+            onLogout={() => void handleLogout()}
+            canCreate={can("request.create")}
+            canDelete={can("project.delete")}
             crumbs={
               view === "home"
                 ? [{ label: "Home" }]
@@ -892,6 +1177,7 @@ export function Workspace() {
                         ["source", "Client Brief"],
                         ["requirements", "Requirements"],
                         ["brief", "Scope Brief"],
+                        ["scope", "Scope Changes"],
                       ] as const).map(([key, label]) => (
                         <button
                           key={key}
@@ -907,6 +1193,9 @@ export function Workspace() {
                             <span className="ml-1 rounded bg-slate-100 px-1.5 py-0.5 text-[9px] text-slate-500">
                               {analysis.requirements.length}
                             </span>
+                          )}
+                          {key === "scope" && (
+                            <GitCompareArrows size={11} className="ml-1 inline-block align-[-1px] text-slate-300" />
                           )}
                           {tab === key && <span className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-indigo-500" />}
                         </button>
@@ -942,6 +1231,15 @@ export function Workspace() {
                     ) : tab === "requirements" ? (
                       <div>
                         {analysis && <ProjectOverview analysis={analysis} />}
+                        {analysis && (
+                          <ProjectIntelligencePanel
+                            request={selected}
+                            analysis={analysis}
+                            canEdit={can("brief.edit")}
+                            onAnalysisUpdated={handleProfileUpdated}
+                            notify={notify}
+                          />
+                        )}
                         <RequirementsView
                           requirements={analysis?.requirements || []}
                           findings={analysis?.findings || []}
@@ -950,6 +1248,16 @@ export function Workspace() {
                           dependencies={dependencies}
                         />
                       </div>
+                    ) : tab === "scope" ? (
+                      <ScopeChangesPanel
+                        requestId={selected.id}
+                        requestText={selected.original_text}
+                        me={me}
+                        canPropose={can("scope.propose")}
+                        canApprove={can("scope.approve")}
+                        notify={notify}
+                        onFinalized={handleScopeFinalized}
+                      />
                     ) : brief ? (
                       <div className="space-y-5">
                         <BriefEditor
@@ -960,6 +1268,8 @@ export function Workspace() {
                           approved={brief.approved}
                           dirty={dirty}
                           saving={saving}
+                          canEdit={can("brief.edit")}
+                          canApprove={can("brief.approve")}
                         />
                         <ChecklistPanel
                           requirements={analysis?.requirements || []}
@@ -975,8 +1285,10 @@ export function Workspace() {
                   <div className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-3 sm:px-6">
                     <button
                       onClick={handleAnalyze}
-                      disabled={analyzing}
-                      className="flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-indigo-600 px-3 text-[11px] font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60 sm:px-3.5"
+                      disabled={analyzing || !can("analysis.run")}
+                      title={can("analysis.run") ? "Run or re-run the analysis" : "Your role cannot run analysis"}
+                      data-testid="analyze-button"
+                      className="flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-indigo-600 px-3 text-[11px] font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 sm:px-3.5"
                     >
                       {analyzing ? <Loader2 size={13} className="animate-spin" /> : <Play size={12} />}
                       {analyzing ? "Analysing..." : analysis ? "Re-analyze" : "Analyze"}
@@ -1018,6 +1330,7 @@ export function Workspace() {
               qualityReport={analysis?.quality_report}
               requirements={analysis?.requirements || []}
               validationMode={analysis?.validation_mode}
+              language={analysis?.language}
               onFeedback={(category, targetId, note) => void handleFeedback(category, targetId, note)}
               findings={analysis?.findings || []}
               questions={analysis?.questions || []}
@@ -1030,6 +1343,7 @@ export function Workspace() {
                   requirement_stability: 0,
                 }
               }
+              radarExplanation={analysis?.radar_explanation}
               comments={comments}
               proposedChanges={proposedChanges}
               ledger={ledger}
@@ -1065,16 +1379,33 @@ export function Workspace() {
               ? "Help"
               : modal === "settings"
                 ? "Settings"
-                : modal === "rename"
-                  ? "Rename request"
-                  : "Delete request"
+                : modal === "team"
+                  ? "Workspace and team"
+                  : modal === "rename"
+                    ? "Rename request"
+                    : "Delete request"
           }
           onClick={() => setModal(null)}
         >
           <div
-            className="max-h-[80vh] w-full max-w-[520px] overflow-y-auto rounded-2xl border border-line bg-white p-6 shadow-xl"
+            className={`w-full rounded-2xl border border-line bg-white shadow-xl ${
+              modal === "team"
+                ? "max-w-[920px] overflow-hidden"
+                : "max-h-[80vh] max-w-[520px] overflow-y-auto p-6"
+            }`}
             onClick={(event) => event.stopPropagation()}
           >
+            {modal === "team" ? (
+              <TeamPanel
+                me={me}
+                projectId={selected?.id || null}
+                projectTitle={selected?.title}
+                initialTab={teamTab}
+                onClose={() => setModal(null)}
+                notify={notify}
+              />
+            ) : (
+            <>
             <div className="flex items-start justify-between">
               <h2 className="text-[17px] font-bold text-ink">
                 {modal === "help"
@@ -1117,7 +1448,7 @@ export function Workspace() {
               <div className="mt-4 space-y-2 text-[12.5px] text-slate-600">
                 <div className="flex justify-between border-b border-line py-2">
                   <span className="text-slate-400">API base URL</span>
-                  <span className="font-medium text-ink">{process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}</span>
+                  <span className="font-medium text-ink">{process.env.NEXT_PUBLIC_API_URL || "/api (same-origin proxy)"}</span>
                 </div>
                 <div className="flex justify-between border-b border-line py-2">
                   <span className="text-slate-400">Database</span>
@@ -1202,6 +1533,8 @@ export function Workspace() {
                   </button>
                 </div>
               </div>
+            )}
+            </>
             )}
           </div>
         </div>

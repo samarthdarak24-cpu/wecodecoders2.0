@@ -1,4 +1,30 @@
-const BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+// Same-origin API base via the Next.js /api proxy (see app/api/[...path]/route.ts).
+const BASE = process.env.NEXT_PUBLIC_API_URL || "";
+
+function csrfHeaders(method: string): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (typeof document === "undefined") return headers;
+  if (["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase())) return headers;
+  const match = document.cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith("briefready_csrf="));
+  if (match) headers["X-CSRF-Token"] = decodeURIComponent(match.slice("briefready_csrf=".length));
+  return headers;
+}
+
+function authFetch(path: string, options?: RequestInit): Promise<Response> {
+  const method = (options?.method || "GET").toUpperCase();
+  const workspaceId = typeof window !== "undefined" ? window.localStorage.getItem("briefready_workspace_id") || "" : "";
+  return fetch(`${BASE}${path}`, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(workspaceId ? { "X-Workspace-Id": workspaceId } : {}),
+      ...csrfHeaders(method),
+      ...(options?.headers || {}),
+    },
+    credentials: "include",
+    cache: "no-store",
+  });
+}
 
 export type AnyRecord = Record<string, any>;
 
@@ -15,18 +41,19 @@ async function errorMessage(response: Response): Promise<string> {
 }
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(`${BASE}${path}`, {
-    ...options,
-    headers: { "Content-Type": "application/json", ...(options?.headers || {}) },
-    cache: "no-store",
-  });
-  if (!response.ok) throw new Error(await errorMessage(response));
+  const response = await authFetch(path, options);
+  if (!response.ok) {
+    if (response.status === 401 && typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("briefready:unauthorized"));
+    }
+    throw new Error(await errorMessage(response));
+  }
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }
 
 async function download(path: string, options: RequestInit | undefined, fallbackName: string): Promise<void> {
-  const response = await fetch(`${BASE}${path}`, { ...options, cache: "no-store" });
+  const response = await authFetch(path, options);
   if (!response.ok) throw new Error(await errorMessage(response));
   const disposition = response.headers.get("content-disposition") || "";
   const match = disposition.match(/filename="?([^";]+)"?/i);

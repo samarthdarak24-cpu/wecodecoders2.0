@@ -46,7 +46,8 @@ REMEDIATION: dict[str, str] = {
 # flagging every occurrence of the word.
 _CONCRETE_MANAGE = re.compile(
     r"\bmanage\s+(?:the\s+|their\s+|all\s+)?(?:products?|students?|teachers?|users?|accounts?|"
-    r"orders?|bookings?|courses?|classes?|inventory|properties|listings?|content|staff|employees?)\b",
+    r"orders?|bookings?|courses?|classes?|inventory|properties|listings?|content|staff|employees?|"
+    r"stock|sellers?|vendors?|prices?|deliver(?:y|ies)|drivers?)\b",
     re.I,
 )
 _CONCRETE_HANDLE = re.compile(

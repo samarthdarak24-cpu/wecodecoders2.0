@@ -1,25 +1,225 @@
 import type {
-  Analysis, AskAnswer, Brief, Comment, DashboardSummary, Dependency, Feedback, ProposedChange, Question, RequestRecord,
-  Requirement, RuntimeConfig, ScopeLedger, UsageSummary,
+  Analysis, AskAnswer, AuditEvent, Brief, Comment, DashboardSummary, DemoAccountsResponse, Dependency, Feedback,
+  InvitationCreated, InvitationPreview, InvitationRecord, MeResponse, ProjectAccessEntry, ProjectAccessResponse,
+  ProjectProfileResponse, ProposedChange, Question, RequestRecord, Requirement, RuntimeConfig, ScopeChangeSet,
+  ScopeLedger, SourceMessage, UsageSummary, WorkspaceAudit, WorkspaceMember, WorkspaceSummary,
 } from "./types";
 
-const BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+// Same-origin API base: the browser calls /api/* on this origin and the
+// Next.js route handler (app/api/[...path]/route.ts) proxies to BACKEND_URL.
+// NEXT_PUBLIC_API_URL, if set, must be a relative same-origin base (e.g. "");
+// never put a backend hostname, credentials or secrets in a NEXT_PUBLIC_* value.
+const BASE = process.env.NEXT_PUBLIC_API_URL || "";
+const WORKSPACE_KEY = "briefready_workspace_id";
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
-async function request<T>(path: string, options?: RequestInit): Promise<T> {
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+function readCookie(name: string): string {
+  if (typeof document === "undefined") return "";
+  const prefix = `${name}=`;
+  for (const part of document.cookie.split(";")) {
+    const trimmed = part.trim();
+    if (trimmed.startsWith(prefix)) {
+      try {
+        return decodeURIComponent(trimmed.slice(prefix.length));
+      } catch {
+        return trimmed.slice(prefix.length);
+      }
+    }
+  }
+  return "";
+}
+
+export function getStoredWorkspace(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    return window.localStorage.getItem(WORKSPACE_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+export function setStoredWorkspace(id: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (id) window.localStorage.setItem(WORKSPACE_KEY, id);
+    else window.localStorage.removeItem(WORKSPACE_KEY);
+  } catch {
+    // Storage can be unavailable in private modes; the backend still selects a default workspace.
+  }
+}
+
+async function parseError(response: Response): Promise<string> {
+  const raw = await response.text();
+  if (!raw) return `Request failed: ${response.status}`;
+  try {
+    const parsed = JSON.parse(raw);
+    const detail = parsed?.detail ?? parsed;
+    if (typeof detail === "string") return detail;
+    if (Array.isArray(detail)) {
+      return detail
+        .map((item) => (typeof item?.msg === "string" ? item.msg : JSON.stringify(item)))
+        .join("; ");
+    }
+    return JSON.stringify(detail);
+  } catch {
+    return raw;
+  }
+}
+
+interface RequestOptions extends RequestInit {
+  /** Set to false on auth endpoints so a 401 does not trigger the global sign-in screen event. */
+  skipAuthEvent?: boolean;
+}
+
+async function request<T>(path: string, options?: RequestOptions): Promise<T> {
+  const method = (options?.method || "GET").toUpperCase();
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...((options?.headers as Record<string, string> | undefined) || {}),
+  };
+  if (!SAFE_METHODS.has(method)) {
+    const csrf = readCookie("briefready_csrf");
+    if (csrf) headers["X-CSRF-Token"] = csrf;
+  }
+  const workspaceId = getStoredWorkspace();
+  if (workspaceId) headers["X-Workspace-Id"] = workspaceId;
+
   const response = await fetch(`${BASE}${path}`, {
     ...options,
-    headers: { "Content-Type": "application/json", ...(options?.headers || {}) },
+    method,
+    headers,
+    credentials: "include",
     cache: "no-store",
   });
   if (!response.ok) {
-    const detail = await response.text();
-    throw new Error(detail || `Request failed: ${response.status}`);
+    const message = await parseError(response);
+    if (
+      response.status === 401 &&
+      options?.skipAuthEvent !== true &&
+      typeof window !== "undefined"
+    ) {
+      window.dispatchEvent(new CustomEvent("briefready:unauthorized"));
+    }
+    throw new ApiError(message, response.status);
   }
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }
 
+const workspacePath = (base: string) => {
+  const id = getStoredWorkspace();
+  return id ? `${base}${base.includes("?") ? "&" : "?"}workspace_id=${encodeURIComponent(id)}` : base;
+};
+
 export const api = {
+  // -------------------------------------------------------------------------
+  // Identity, sessions and workspaces (Round 3)
+  // -------------------------------------------------------------------------
+  demoAccounts: () => request<DemoAccountsResponse>("/api/auth/demo-accounts", { skipAuthEvent: true }),
+  register: async (payload: { email: string; password: string; name?: string; invite_token?: string }) => {
+    setStoredWorkspace("");
+    const me = await request<MeResponse>("/api/auth/register", {
+      method: "POST",
+      body: JSON.stringify(payload),
+      skipAuthEvent: true,
+    });
+    if (me?.workspace?.id) setStoredWorkspace(me.workspace.id);
+    return me;
+  },
+  login: async (email: string, password: string) => {
+    setStoredWorkspace("");
+    const me = await request<MeResponse>("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+      skipAuthEvent: true,
+    });
+    if (me?.workspace?.id) setStoredWorkspace(me.workspace.id);
+    return me;
+  },
+  logout: () => request<{ ok: boolean }>("/api/auth/logout", { method: "POST", skipAuthEvent: true }),
+  me: async (): Promise<MeResponse> => {
+    try {
+      const me = await request<MeResponse>("/api/auth/me", { skipAuthEvent: true });
+      if (me?.workspace?.id) setStoredWorkspace(me.workspace.id);
+      return me;
+    } catch (err) {
+      // A stale workspace id from an older session can cause a 403; retry once with the default membership.
+      if (err instanceof ApiError && err.status === 403 && getStoredWorkspace()) {
+        setStoredWorkspace("");
+        const me = await request<MeResponse>("/api/auth/me", { skipAuthEvent: true });
+        if (me?.workspace?.id) setStoredWorkspace(me.workspace.id);
+        return me;
+      }
+      throw err;
+    }
+  },
+  refreshSession: () => request<MeResponse>("/api/auth/refresh", { method: "POST" }),
+  switchWorkspace: async (workspaceId: string): Promise<MeResponse> => {
+    setStoredWorkspace(workspaceId);
+    return request<MeResponse>("/api/auth/me", { skipAuthEvent: true });
+  },
+  invitationPreview: (token: string) =>
+    request<InvitationPreview>(`/api/auth/invitations/${encodeURIComponent(token)}`, { skipAuthEvent: true }),
+  acceptInvitation: (token: string) =>
+    request<{ accepted: boolean; workspace: { id: string; name: string; slug: string; role: string } }>(
+      `/api/auth/invitations/${encodeURIComponent(token)}/accept`,
+      { method: "POST", skipAuthEvent: true },
+    ),
+  listWorkspaces: () => request<WorkspaceSummary[]>("/api/workspaces"),
+  createWorkspace: (name: string) =>
+    request<WorkspaceSummary>("/api/workspaces", { method: "POST", body: JSON.stringify({ name }) }),
+  renameWorkspace: (workspaceId: string, name: string) =>
+    request<WorkspaceSummary>(`/api/workspaces/${workspaceId}`, { method: "PATCH", body: JSON.stringify({ name }) }),
+  listMembers: (workspaceId: string) =>
+    request<WorkspaceMember[]>(`/api/workspaces/${workspaceId}/members`),
+  updateMemberRole: (workspaceId: string, userId: string, role: string) =>
+    request<WorkspaceMember>(`/api/workspaces/${workspaceId}/members/${userId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ role }),
+    }),
+  removeMember: (workspaceId: string, userId: string) =>
+    request<{ removed?: boolean }>(`/api/workspaces/${workspaceId}/members/${userId}`, { method: "DELETE" }),
+  listInvitations: (workspaceId: string) =>
+    request<InvitationRecord[]>(`/api/workspaces/${workspaceId}/invitations`),
+  createInvitation: (workspaceId: string, email: string, role: string) =>
+    request<InvitationCreated>(`/api/workspaces/${workspaceId}/invitations`, {
+      method: "POST",
+      body: JSON.stringify({ email, role }),
+    }),
+  revokeInvitation: (workspaceId: string, invitationId: string) =>
+    request<{ revoked?: boolean }>(`/api/workspaces/${workspaceId}/invitations/${invitationId}/revoke`, {
+      method: "POST",
+    }),
+  getProjectAccess: (projectId: string) =>
+    request<ProjectAccessResponse>(`/api/projects/${projectId}/access`),
+  setProjectAccess: (
+    projectId: string,
+    userId: string,
+    payload: { role: string | null; permissions: string[]; denied: boolean },
+  ) =>
+    request<ProjectAccessEntry>(`/api/projects/${projectId}/access/${userId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+  clearProjectAccess: (projectId: string, userId: string) =>
+    request<{ removed: boolean }>(`/api/projects/${projectId}/access/${userId}`, { method: "DELETE" }),
+  getWorkspaceAudit: (workspaceId: string, limit = 150, projectId?: string) =>
+    request<WorkspaceAudit>(
+      `/api/workspaces/${workspaceId}/audit?limit=${limit}${projectId ? `&project_id=${encodeURIComponent(projectId)}` : ""}`,
+    ),
+
+  // -------------------------------------------------------------------------
+  // Requests, analysis and briefs (Round 2 workflow, unchanged behaviour)
+  // -------------------------------------------------------------------------
   getDashboard: () => request<DashboardSummary>("/api/dashboard/summary"),
   getConfig: () => request<RuntimeConfig>("/api/config"),
   getUsageSummary: () => request<UsageSummary>("/api/usage/summary"),
@@ -45,8 +245,13 @@ export const api = {
     request<{ version: number; approved: boolean; updated_at: string; sections: number }[]>(`/api/requests/${id}/brief/versions`),
   briefVersion: (id: string, version: number) =>
     request<{ version: number; approved: boolean; updated_at: string; content: Record<string, string> }>(`/api/requests/${id}/brief/versions/${version}`),
-  saveBrief: (id: string, content: Record<string, string>) =>
-    request<Brief>(`/api/requests/${id}/brief`, { method: "PATCH", body: JSON.stringify({ content }) }),
+  saveBrief: (id: string, content: Record<string, string>, baseVersion?: number) =>
+    request<Brief>(`/api/requests/${id}/brief`, {
+      method: "PATCH",
+      // Optimistic concurrency: the API rejects with 409 when another editor
+      // already created a newer version, so edits are never silently lost.
+      body: JSON.stringify(baseVersion === undefined ? { content } : { content, base_version: baseVersion }),
+    }),
   approve: (id: string) => request<Brief>(`/api/requests/${id}/approve`, { method: "POST" }),
   answerQuestion: (id: string, questionId: string, answer: string) =>
     request<Question>(`/api/requests/${id}/questions/${questionId}`, {
@@ -82,5 +287,50 @@ export const api = {
       body: JSON.stringify({ author, body }),
     }),
   exportUrl: (id: string, format: "md" | "txt" = "md", scope: "brief" | "questions" = "brief") =>
-    `${BASE}/api/requests/${id}/export?format=${format}&scope=${scope}`,
+    `${BASE}${workspacePath(`/api/requests/${id}/export?format=${format}&scope=${scope}`)}`,
+
+  // -------------------------------------------------------------------------
+  // Living Scope Ledger + language/domain profile (Round 3)
+  // -------------------------------------------------------------------------
+  sendReply: (requestId: string, text: string, authorLabel = "Client") =>
+    request<ScopeChangeSet>(`/api/requests/${requestId}/replies`, {
+      method: "POST",
+      body: JSON.stringify({ text, author_label: authorLabel }),
+    }),
+  getMessages: (requestId: string) =>
+    request<{ messages: SourceMessage[] }>(`/api/requests/${requestId}/messages`),
+  listScopeChanges: (requestId: string) =>
+    request<ScopeChangeSet[]>(`/api/requests/${requestId}/scope-changes`),
+  getScopeChange: (changeSetId: string) =>
+    request<ScopeChangeSet>(`/api/scope-changes/${changeSetId}`),
+  decideScopeItem: (changeSetId: string, itemId: string, decision: "accept" | "reject", reason: string) =>
+    request<ScopeChangeSet>(`/api/scope-changes/${changeSetId}/items/${itemId}/decision`, {
+      method: "POST",
+      body: JSON.stringify({ decision, reason }),
+    }),
+  decideScopeBulk: (changeSetId: string, itemIds: string[], decision: "accept" | "reject", reason: string) =>
+    request<ScopeChangeSet>(`/api/scope-changes/${changeSetId}/decide`, {
+      method: "POST",
+      body: JSON.stringify({ item_ids: itemIds, decision, reason }),
+    }),
+  finalizeScopeChange: (changeSetId: string, reason: string) =>
+    request<ScopeChangeSet>(`/api/scope-changes/${changeSetId}/finalize`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    }),
+  rejectScopeChange: (changeSetId: string, reason: string) =>
+    request<ScopeChangeSet>(`/api/scope-changes/${changeSetId}/reject`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    }),
+  confirmProjectProfile: (
+    requestId: string,
+    payload: { domain_override: string; domain_confirmed: boolean; reanalyze?: boolean },
+  ) =>
+    request<ProjectProfileResponse>(`/api/requests/${requestId}/project-profile`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
 };
+
+export type { AuditEvent };

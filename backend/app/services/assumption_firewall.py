@@ -33,4 +33,8 @@ def tag_all(requirements: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def may_enter_scope(requirement: dict[str, Any]) -> bool:
+    if requirement.get("exclusion"):
+        # Explicitly excluded items are listed under out-of-scope, never as
+        # confirmed deliverables.
+        return False
     return requirement.get("evidence_status") in {"evidence_backed", "human_approved"} and requirement.get("status") == "confirmed"

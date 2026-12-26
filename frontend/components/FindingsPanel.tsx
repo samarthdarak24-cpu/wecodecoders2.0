@@ -6,7 +6,7 @@ import {
   ChevronDown, ChevronRight, CircleAlert, Copy, Flag, MessageSquareText,
   Send, Sparkles, X,
 } from "lucide-react";
-import type { Comment, Dependency, Finding, ProposedChange, QualityReport, Question, Radar, Requirement, ScopeLedger } from "@/lib/types";
+import type { Analysis, Comment, Dependency, Finding, ProposedChange, QualityReport, Question, Radar, RadarExplanation, Requirement, ScopeLedger } from "@/lib/types";
 import { AskPanel } from "./AskPanel";
 import { Avatar } from "./Avatar";
 import { ConflictView } from "./ConflictView";
@@ -43,11 +43,13 @@ export function FindingsPanel({
   qualityReport,
   requirements = [],
   validationMode,
+  language,
   onFeedback,
   findings,
   questions,
   dependencies,
   radar,
+  radarExplanation,
   comments,
   proposedChanges,
   ledger,
@@ -67,15 +69,17 @@ export function FindingsPanel({
   qualityReport?: QualityReport;
   requirements?: Requirement[];
   validationMode?: string;
+  language?: Analysis["language"];
   onFeedback: (category: string, targetId: string, note: string) => void;
   findings: Finding[];
   questions: Question[];
   dependencies: Dependency[];
   radar: Radar;
+  radarExplanation?: RadarExplanation;
   comments: Comment[];
   proposedChanges: ProposedChange[];
   ledger: ScopeLedger | null;
-  onAnswer: (questionId: string, answer: string) => void;
+  onAnswer: (questionId: string, answer: string) => Promise<boolean | void> | boolean | void;
   onAddComment: (body: string) => void;
   onAddChange: (text: string) => void;
   onReviewChange: (changeId: string, decision: string, note: string) => void;
@@ -87,6 +91,7 @@ export function FindingsPanel({
   const [tab, setTab] = useState<FindingsTab>("radar");
   const [draft, setDraft] = useState("");
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [pendingAnswerId, setPendingAnswerId] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [dismissNote, setDismissNote] = useState<Record<string, string>>({});
   const [feedbackCategory, setFeedbackCategory] = useState("requirement_missing");
@@ -107,11 +112,40 @@ export function FindingsPanel({
     return acc;
   }, {});
 
+  const activeFindings = visibleFindings.filter((finding) => !finding.resolved);
+  const resolvedCount = visibleFindings.length - activeFindings.length;
+
   const copyQuestions = () => {
-    const text = questions
-      .map((q, index) => `${index + 1}. [${q.priority.toUpperCase()}] ${q.text}`)
+    const copyable = questions.filter(
+      (q) => q.status !== "retired" && q.follow_up_state !== "retired" && q.follow_up_state !== "parent_retired",
+    );
+    const text = copyable
+      .map((q, index) => `${index + 1}. [${(q.priority || "planning").toUpperCase()}] ${q.text}`)
       .join("\n");
     navigator.clipboard?.writeText(text);
+  };
+
+  const submitAnswer = async (questionId: string) => {
+    if (pendingAnswerId) return;
+    const question = questions.find((item) => item.id === questionId);
+    const value = (answers[questionId] ?? question?.answer ?? "").trim();
+    if (!value) return;
+    setPendingAnswerId(questionId);
+    try {
+      const result = await onAnswer(questionId, value);
+      if (result !== false) {
+        // Drop the local draft so the input mirrors the server answer again.
+        setAnswers((current) => {
+          const next = { ...current };
+          delete next[questionId];
+          return next;
+        });
+      }
+    } catch {
+      // The parent surfaces the save error; keep the draft for a retry.
+    } finally {
+      setPendingAnswerId(null);
+    }
   };
 
   return (
@@ -119,8 +153,13 @@ export function FindingsPanel({
       <div className="flex items-center gap-2 border-b border-line px-4 py-3.5">
         <Sparkles size={15} className="text-indigo-500" />
         <h2 className="text-[14px] font-bold text-ink">Findings</h2>
-        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
-          {visibleFindings.length}
+        <span
+          data-testid="findings-count"
+          title={resolvedCount > 0 ? `${activeFindings.length} active · ${resolvedCount} resolved` : "Active findings"}
+          className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500"
+        >
+          {activeFindings.length}
+          {resolvedCount > 0 ? ` · ${resolvedCount} resolved` : ""}
         </span>
         <button onClick={onClose} aria-label="Close findings panel" className="ml-auto rounded-md p-1 text-slate-400 hover:bg-slate-50">
           <X size={15} />
@@ -155,21 +194,75 @@ export function FindingsPanel({
       <div className="thin-scroll min-h-0 flex-1 overflow-y-auto px-4 py-3">
         {tab === "radar" && (
           <div className="animate-in space-y-4">
-            <div className="space-y-3">
-              {RADAR_LABELS.map(({ key, label, hint }) => (
-                <div key={key} title={hint}>
-                  <div className="mb-1 flex items-center justify-between text-[11px]">
-                    <span className="text-slate-600">{label}</span>
-                    <span className="font-semibold text-ink">{radar[key]}</span>
+            <div className="space-y-3" data-testid="risk-radar-explained">
+              {radarExplanation && (
+                <p className="text-[9.5px] text-slate-400" data-testid="radar-formula-version">
+                  Deterministic formula {radarExplanation.formula_version}
+                  {radarExplanation.generated_by ? ` (${radarExplanation.generated_by})` : ""} · why each score changed is shown below.
+                </p>
+              )}
+              {RADAR_LABELS.map(({ key, label, hint }) => {
+                const dimensions = Array.isArray(radarExplanation?.dimensions) ? radarExplanation.dimensions : [];
+                const detail = dimensions.find((dimension) => dimension.key === key);
+                const score = typeof radar[key] === "number" ? radar[key] : 0;
+                return (
+                  <div key={key} title={hint} data-testid={`radar-dimension-${key}`} data-radar-score={score}>
+                    <div className="mb-1 flex items-center justify-between text-[11px]">
+                      <span className="text-slate-600">{label}</span>
+                      <span className="font-semibold text-ink" data-testid={`radar-score-${key}`}>{score}</span>
+                    </div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        className={`h-full rounded-full ${score >= 70 ? "bg-emerald-400" : score >= 40 ? "bg-amber-400" : "bg-rose-400"}`}
+                        style={{ width: `${Math.max(0, Math.min(100, score))}%` }}
+                      />
+                    </div>
+                    {detail && (
+                      <>
+                        {detail.formula && (
+                          <p
+                            className="mt-1 break-words text-[9px] leading-relaxed text-slate-400"
+                            data-testid={`radar-formula-${key}`}
+                          >
+                            Formula: {detail.formula}
+                          </p>
+                        )}
+                        <ul className="mt-1 space-y-0.5 text-[9.5px] leading-relaxed text-slate-500">
+                          {(detail.why || []).map((reason, index) => (
+                            <li key={`${key}-why-${index}`} data-testid={`radar-why-${key}-${index}`}>
+                              • {reason}
+                            </li>
+                          ))}
+                          {detail.applied_cap && (
+                            <li className="text-amber-600" data-testid={`radar-cap-${key}`}>
+                              Cap applied at {detail.applied_cap.cap}: {detail.applied_cap.reason}
+                            </li>
+                          )}
+                          {typeof detail.resolved_finding_count === "number" && detail.resolved_finding_count > 0 && (
+                            <li className="text-emerald-600" data-testid={`radar-resolved-${key}`}>
+                              {detail.resolved_finding_count} resolved finding
+                              {detail.resolved_finding_count === 1 ? "" : "s"} excluded from this score.
+                            </li>
+                          )}
+                        </ul>
+                      </>
+                    )}
                   </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
-                    <div
-                      className={`h-full rounded-full ${radar[key] >= 70 ? "bg-emerald-400" : radar[key] >= 40 ? "bg-amber-400" : "bg-rose-400"}`}
-                      style={{ width: `${radar[key]}%` }}
-                    />
-                  </div>
+                );
+              })}
+              {radarExplanation?.recommended_actions?.length ? (
+                <div
+                  className="rounded-lg border border-indigo-100 bg-indigo-50/50 p-2.5"
+                  data-testid="radar-recommended-actions"
+                >
+                  <p className="mb-1 text-[10px] font-semibold text-indigo-700">Recommended actions</p>
+                  <ul className="space-y-1 text-[10px] leading-relaxed text-slate-600">
+                    {radarExplanation.recommended_actions.map((action, index) => (
+                      <li key={`radar-action-${index}`}>• {action}</li>
+                    ))}
+                  </ul>
                 </div>
-              ))}
+              ) : null}
             </div>
 
             {Object.entries(grouped).map(([dimension, items]) => (
@@ -179,27 +272,48 @@ export function FindingsPanel({
                 </p>
                 <div className="space-y-2.5">
                   {items.map((finding) => (
-                    <div key={finding.id} className="rounded-xl border border-line p-2.5">
+                    <div
+                      key={finding.id}
+                      data-testid={`finding-${finding.id}`}
+                      data-finding-resolved={finding.resolved ? "true" : "false"}
+                      className={`rounded-xl border p-2.5 ${finding.resolved ? "border-emerald-100 bg-emerald-50/30" : "border-line"}`}
+                    >
                       <button
                         onClick={() => setExpanded(expanded === finding.id ? null : finding.id)}
                         className="flex w-full items-start gap-2 text-left"
                       >
                         <CircleAlert
                           size={13}
-                          className={`mt-0.5 shrink-0 ${finding.severity === "high" ? "text-rose-500" : "text-amber-500"}`}
+                          className={`mt-0.5 shrink-0 ${
+                            finding.resolved ? "text-emerald-500" : finding.severity === "high" ? "text-rose-500" : "text-amber-500"
+                          }`}
                         />
                         <span className="min-w-0 flex-1 text-[11.5px] font-medium leading-snug text-slate-700">
                           {finding.issue}
                         </span>
-                        <span className={`rounded px-1.5 py-0.5 text-[9px] font-semibold ${
-                          finding.severity === "high" ? "bg-rose-50 text-rose-600" : "bg-amber-50 text-amber-600"
-                        }`}>
-                          {finding.severity}
-                        </span>
+                        {finding.resolved ? (
+                          <span className="shrink-0 rounded bg-emerald-50 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-700">
+                            ✓ Resolved
+                          </span>
+                        ) : (
+                          <span className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-semibold ${
+                            finding.severity === "high" ? "bg-rose-50 text-rose-600" : "bg-amber-50 text-amber-600"
+                          }`}>
+                            {finding.severity}
+                          </span>
+                        )}
                         {expanded === finding.id ? <ChevronDown size={12} className="text-slate-400" /> : <ChevronRight size={12} className="text-slate-400" />}
                       </button>
                       {expanded === finding.id && (
                         <div className="mt-2 space-y-1.5 rounded-lg bg-slate-50 p-2.5 text-[10.5px] leading-relaxed text-slate-600">
+                          {finding.resolved && (
+                            <p className="rounded-md border border-emerald-100 bg-emerald-50 px-2 py-1.5 text-emerald-800">
+                              <span className="font-semibold">Resolved by human answer: </span>
+                              “{finding.resolution_answer || finding.resolution || "answered"}”
+                              {finding.resolved_by ? ` · ${finding.resolved_by}` : ""}
+                              {finding.resolved_at ? ` · ${new Date(finding.resolved_at).toLocaleString()}` : ""}
+                            </p>
+                          )}
                           <p><span className="font-semibold">Why it matters: </span>{finding.why_it_matters}</p>
                           <p><span className="font-semibold">What could go wrong: </span>{finding.what_could_go_wrong}</p>
                           <p><span className="font-semibold">Ask the client: </span>{finding.clarification_question}</p>
@@ -216,20 +330,22 @@ export function FindingsPanel({
                           >
                             <Flag size={10} /> Report incorrect finding
                           </button>
-                          <div className="flex gap-1.5 pt-1">
-                            <input
-                              value={dismissNote[finding.id] || ""}
-                              onChange={(e) => setDismissNote({ ...dismissNote, [finding.id]: e.target.value })}
-                              placeholder="Dismiss note..."
-                              className="h-6 min-w-0 flex-1 rounded border border-line px-1.5 text-[10px] outline-none"
-                            />
-                            <button
-                              onClick={() => onDismiss(finding.id, dismissNote[finding.id] || "Reviewed")}
-                              className="rounded bg-slate-200 px-2 text-[9.5px] font-medium text-slate-600 hover:bg-slate-300"
-                            >
-                              Dismiss
-                            </button>
-                          </div>
+                          {!finding.resolved && (
+                            <div className="flex gap-1.5 pt-1">
+                              <input
+                                value={dismissNote[finding.id] || ""}
+                                onChange={(e) => setDismissNote({ ...dismissNote, [finding.id]: e.target.value })}
+                                placeholder="Dismiss note..."
+                                className="h-6 min-w-0 flex-1 rounded border border-line px-1.5 text-[10px] outline-none"
+                              />
+                              <button
+                                onClick={() => onDismiss(finding.id, dismissNote[finding.id] || "Reviewed")}
+                                className="rounded bg-slate-200 px-2 text-[9.5px] font-medium text-slate-600 hover:bg-slate-300"
+                              >
+                                Dismiss
+                              </button>
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
@@ -238,6 +354,9 @@ export function FindingsPanel({
               </div>
             ))}
             {visibleFindings.length === 0 && <p className="text-[11px] text-slate-400">No findings yet.</p>}
+            {visibleFindings.length > 0 && activeFindings.length === 0 && (
+              <p className="text-[11px] text-emerald-600">All findings are resolved by human answers.</p>
+            )}
           </div>
         )}
 
@@ -251,8 +370,13 @@ export function FindingsPanel({
               ["confirmed", "Confirmed scope (evidence-backed)"],
               ["unclear", "Unclear / conflicting"],
               ["missing", "Missing decisions"],
+              ["excluded", "Explicit exclusions (out of scope)"],
             ].map(([status, label]) => {
-              const items = requirements.filter((r) => r.status === status);
+              const items = requirements.filter((r) =>
+                status === "excluded"
+                  ? Boolean(r.exclusion)
+                  : r.status === status && !r.exclusion,
+              );
               return (
                 <div key={status}>
                   <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
@@ -264,10 +388,14 @@ export function FindingsPanel({
                     <div className="space-y-1.5">
                       {items.map((req) => (
                         <div key={req.id} className="rounded-lg border border-line p-2">
-                          <p className="text-[10.5px] font-medium text-slate-700">{req.statement}</p>
+                          <p className="font-medium text-slate-700">{req.statement}</p>
                           <p className="mt-0.5 text-[9px] text-slate-400">
                             {req.evidence_status.replace(/_/g, " ")}
-                            {req.quote ? ` · “${req.quote}”` : " · no source quote"}
+                            {req.quote
+                              ? ` · “${req.quote}”`
+                              : req.human_answer
+                                ? ` · human-approved answer: “${req.human_answer}”`
+                                : " · no source quote"}
                           </p>
                         </div>
                       ))}
@@ -279,11 +407,11 @@ export function FindingsPanel({
             <div>
               <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
                 Acceptance criteria (confirmed only) ·{" "}
-                {requirements.filter((r) => r.status === "confirmed" && !r.conflict_flag).length}
+                {requirements.filter((r) => r.status === "confirmed" && !r.conflict_flag && !r.exclusion).length}
               </p>
               <ul className="space-y-1 text-[10.5px] text-slate-600">
                 {requirements
-                  .filter((r) => r.status === "confirmed" && !r.conflict_flag)
+                  .filter((r) => r.status === "confirmed" && !r.conflict_flag && !r.exclusion)
                   .map((req) => (
                     <li key={`ac-${req.id}`} className="rounded-lg bg-emerald-50/50 px-2 py-1">
                       {req.statement}
@@ -326,42 +454,188 @@ export function FindingsPanel({
                     {PRIORITY[priority].label} · {items.length}
                   </p>
                   <div className="space-y-2.5">
-                    {items.map((question) => (
-                      <div key={question.id} className="rounded-xl border border-line p-3">
-                        <div className="flex items-start gap-2">
-                          <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${PRIORITY[priority].dot}`} />
-                          <div className="min-w-0 flex-1">
-                            <p className="text-[12px] font-semibold leading-snug text-slate-700">{question.text}</p>
-                            {question.resolved && (
-                              <span className="mt-1 inline-block rounded bg-emerald-50 px-1.5 py-0.5 text-[9px] text-emerald-700">
-                                ✓ Resolved
-                              </span>
-                            )}
-                            {question.evidence[0] && (
-                              <p className="mt-2 rounded-md bg-slate-50 px-2 py-1.5 text-[10px] italic leading-relaxed text-slate-400">
-                                “{question.evidence[0].quote}”
+                    {items.map((question) => {
+                      const retired =
+                        question.status === "retired" ||
+                        question.follow_up_state === "retired" ||
+                        question.follow_up_state === "parent_retired";
+                      const history = question.answer_history || [];
+                      const parentQuestion = question.parent_question_id
+                        ? questions.find((candidate) => candidate.id === question.parent_question_id)
+                        : undefined;
+                      const lineage = question.lineage;
+                      const pending = pendingAnswerId === question.id;
+                      const draftAnswer = answers[question.id] ?? question.answer ?? "";
+                      const translatedQuestion = question.translated === true;
+                      const englishFallback =
+                        question.translated === false && Boolean(language?.code) && language?.code !== "en";
+                      const translationLabel =
+                        question.language === "hi"
+                          ? "Translated (Hindi)"
+                          : question.language === "mr"
+                            ? "Translated (Marathi)"
+                            : question.language === "hi_roman"
+                              ? "Translated (Romanised Hindi)"
+                              : "Translated";
+                      return (
+                        <div
+                          key={question.id}
+                          data-testid={`question-${question.id}`}
+                          data-question-status={question.status || "open"}
+                          data-question-follow-up-state={question.follow_up_state || ""}
+                          data-question-retired={retired ? "true" : "false"}
+                          className={`rounded-xl border p-3 ${retired ? "border-slate-200 bg-slate-50/70" : "border-line"}`}
+                        >
+                          <div className="flex items-start gap-2">
+                            <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${retired ? "bg-slate-300" : PRIORITY[priority].dot}`} />
+                            <div className="min-w-0 flex-1">
+                              <p className={`text-[12px] font-semibold leading-snug ${retired ? "text-slate-500" : "text-slate-700"}`}>
+                                {question.text}
                               </p>
-                            )}
-                            <div className="mt-2 flex items-center gap-1.5">
-                              <input
-                                value={answers[question.id] ?? question.answer ?? ""}
-                                onChange={(e) => setAnswers({ ...answers, [question.id]: e.target.value })}
-                                placeholder="Type an answer..."
-                                className="h-7 min-w-0 flex-1 rounded-md border border-line px-2 text-[10.5px] outline-none focus:border-indigo-300"
-                              />
-                              <button
-                                onClick={() => onAnswer(question.id, answers[question.id] ?? "")}
-                                className="rounded-md bg-indigo-50 p-1.5 text-indigo-600 hover:bg-indigo-100"
-                                title="Save answer"
-                                aria-label="Save answer"
-                              >
-                                <Send size={12} />
-                              </button>
+                              <div className="mt-1 flex flex-wrap items-center gap-1">
+                                {question.resolved && !retired && (
+                                  <span
+                                    className="inline-block rounded bg-emerald-50 px-1.5 py-0.5 text-[9px] text-emerald-700"
+                                    data-testid={`question-resolved-${question.id}`}
+                                  >
+                                    ✓ Resolved{question.answer_branch ? ` · ${question.answer_branch.toUpperCase()}` : ""}
+                                  </span>
+                                )}
+                                {retired && (
+                                  <span
+                                    className="inline-block rounded bg-slate-200 px-1.5 py-0.5 text-[9px] font-semibold text-slate-600"
+                                    data-testid={`question-retired-badge-${question.id}`}
+                                  >
+                                    Retired
+                                  </span>
+                                )}
+                                {question.parent_question_id && (
+                                  <span
+                                    className="inline-block rounded bg-indigo-50 px-1.5 py-0.5 text-[9px] text-indigo-700"
+                                    data-testid={`question-lineage-badge-${question.id}`}
+                                  >
+                                    Follow-up
+                                    {parentQuestion
+                                      ? ` to: ${parentQuestion.text.slice(0, 48)}${parentQuestion.text.length > 48 ? "…" : ""}`
+                                      : lineage?.triggered_by_question_id
+                                        ? ` to question ${String(lineage.triggered_by_question_id)}`
+                                        : ""}
+                                  </span>
+                                )}
+                                {(question.follow_up_ids?.length || 0) > 0 && (
+                                  <span className="inline-block rounded bg-violet-50 px-1.5 py-0.5 text-[9px] text-violet-700">
+                                    {question.follow_up_ids?.length} follow-up{question.follow_up_ids?.length === 1 ? "" : "s"}
+                                  </span>
+                                )}
+                                {history.length > 1 && (
+                                  <span className="inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[9px] text-slate-500">
+                                    {history.length} answer revisions
+                                  </span>
+                                )}
+                                {translatedQuestion && (
+                                  <span
+                                    className="inline-block rounded bg-sky-50 px-1.5 py-0.5 text-[9px] font-semibold text-sky-700"
+                                    data-testid={`question-language-badge-${question.id}`}
+                                    title={question.translation_note || "Rendered from a vetted deterministic translation template."}
+                                  >
+                                    {translationLabel}
+                                  </span>
+                                )}
+                                {englishFallback && (
+                                  <span
+                                    className="inline-block rounded bg-amber-50 px-1.5 py-0.5 text-[9px] font-semibold text-amber-800"
+                                    data-testid={`question-language-badge-${question.id}`}
+                                    title={question.translation_note || "No vetted translation template is available; shown in English."}
+                                  >
+                                    English fallback
+                                  </span>
+                                )}
+                              </div>
+                              {englishFallback && (
+                                <p
+                                  className="mt-1 text-[9.5px] leading-relaxed text-amber-800/80"
+                                  data-testid={`question-fallback-note-${question.id}`}
+                                >
+                                  {question.translation_note ||
+                                    "No vetted translation template is available; shown in English."}
+                                </p>
+                              )}
+                              {retired && (
+                                <p
+                                  className="mt-1.5 rounded-md bg-slate-100 px-2 py-1.5 text-[10px] leading-relaxed text-slate-500"
+                                  data-testid={`question-retired-reason-${question.id}`}
+                                >
+                                  Why retired:{" "}
+                                  {question.retired_reason ||
+                                    "This question is no longer applicable to the current scope."}
+                                </p>
+                              )}
+                              {question.parent_question_id && (
+                                <p
+                                  className="mt-1 text-[9.5px] leading-relaxed text-slate-400"
+                                  data-testid={`question-lineage-${question.id}`}
+                                >
+                                  {lineage?.triggered_by_answer
+                                    ? `Triggered by answer “${String(lineage.triggered_by_answer)}”`
+                                    : "Conditional follow-up"}
+                                  {lineage?.reason ? `: ${String(lineage.reason)}` : ""}
+                                  {lineage?.reactivated_at ? " (reactivated after parent was re-answered)" : ""}
+                                </p>
+                              )}
+                              {question.evidence[0] && (
+                                <p className="mt-2 rounded-md bg-slate-50 px-2 py-1.5 text-[10px] italic leading-relaxed text-slate-400">
+                                  “{question.evidence[0].quote}”
+                                </p>
+                              )}
+                              {retired && (
+                                <p
+                                  className="mt-2 text-[9.5px] text-slate-400"
+                                  data-testid={`question-retired-note-${question.id}`}
+                                >
+                                  No answer is needed while retired. Enter a different answer to reopen it; retired questions stay visible for audit.
+                                </p>
+                              )}
+                              <div className="mt-2 flex items-center gap-1.5">
+                                <input
+                                  value={draftAnswer}
+                                  onChange={(e) => setAnswers({ ...answers, [question.id]: e.target.value })}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter") {
+                                      e.preventDefault();
+                                      void submitAnswer(question.id);
+                                    }
+                                  }}
+                                  placeholder="Type an answer..."
+                                  aria-label={`Answer for: ${question.text}`}
+                                  disabled={pending}
+                                  className="h-7 min-w-0 flex-1 rounded-md border border-line px-2 text-[10.5px] outline-none focus:border-indigo-300 disabled:bg-slate-50 disabled:text-slate-400"
+                                />
+                                <button
+                                  onClick={() => void submitAnswer(question.id)}
+                                  disabled={pending || !draftAnswer.trim()}
+                                  className="rounded-md bg-indigo-50 p-1.5 text-indigo-600 hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-40"
+                                  title="Save answer"
+                                  aria-label="Save answer"
+                                >
+                                  <Send size={12} />
+                                </button>
+                              </div>
+                              {history.length > 0 && (
+                                <p
+                                  className="mt-1 text-[9px] text-slate-400"
+                                  data-testid={`question-history-${question.id}`}
+                                >
+                                  Answer history:{" "}
+                                  {history
+                                    .map((entry) => `r${entry.revision} ${entry.classification || "answered"}${entry.outcome ? ` (${entry.outcome})` : ""}`)
+                                    .join(" → ")}
+                                </p>
+                              )}
                             </div>
                           </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               );

@@ -73,7 +73,7 @@ def _deterministic_pass(ctx: dict[str, Any], report: dict[str, Any]) -> list[str
         known = (
             {d["key"] for d in ctx.get("domains", [])}
             | set(ctx.get("categories", set()))
-            | {"general", "other_mixed", "payments", "responsibility", "timeline", "data"}
+            | {"general", "other_mixed", "payments", "responsibility", "timeline", "data", "content"}
         )
         before = len(reqs)
         ctx["requirements"] = [r for r in reqs if r.get("status") != "missing" or r.get("category") in known]

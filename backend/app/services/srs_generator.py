@@ -61,9 +61,165 @@ SECTION_KEYWORDS = {
     "DATA": ("profile", "record", "data", "database", "history", "tracking", "progress"),
 }
 
+# Semantic validation patterns. These guard the SRS contract beyond structural
+# completeness: an FR must be confirmed in-scope behaviour, actionable, backed by
+# an exact quote, and free of invented providers, compliance claims, thresholds
+# or privileged roles that the client never stated.
+_EXCLUSION_TEXT_RE = re.compile(r"^\s*(?:excluded|out\s+of\s+scope|not\s+in\s+scope|exclusion)\b", re.I)
+_VAGUE_FR_RE = re.compile(
+    r"^(?:the\s+)?(?:app|application|system|site|website|product|platform)?\s*"
+    r"(?:must|should)?\s*(?:be\s+)?"
+    r"(?:fast|easy(?:\s+to\s+use)?|simple|modern|user[- ]friendly|scalable|secure|"
+    r"responsive|intuitive|nice|good|better(?:\s+ux)?)[.!]?$",
+    re.I,
+)
+_VAGUE_ACCEPTANCE_RE = re.compile(
+    r"^(?:tbd|to\s+be\s+determined|n/?a|none|unknown|fast|easy(?:\s+to\s+use)?|simple|"
+    r"modern|user[- ]friendly|good|nice|works?|working|ok(?:ay)?)[.!]?$",
+    re.I,
+)
+_TBD_REF_RE = re.compile(r"\bTBD-\d+\b")
+_THRESHOLD_RE = re.compile(
+    r"\b\d+(?:\.\d+)?\s*(?:%|ms|s|sec(?:onds?)?|min(?:utes?)?|hours?|days?|weeks?|"
+    r"months?|users?|records?|requests?|rps|gb|mb|tb|transactions?)\b",
+    re.I,
+)
+_PRIVILEGED_ROLE_RE = re.compile(r"\b(?:super\s*admin|superadmin|superuser|root\s+user)\b", re.I)
+_UNSTATED_VENDOR_TERMS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
+    (term, re.compile(rf"(?<![a-z0-9]){re.escape(term)}(?![a-z0-9])", re.I))
+    for term in (
+        "stripe", "razorpay", "paypal", "phonepe", "paytm", "braintree", "square",
+        "aws", "azure", "gcp", "react", "angular", "vue", "node.js", "nodejs",
+        "django", "flask", "postgres", "postgresql", "mysql", "mongodb", "redis",
+        "docker", "kubernetes",
+    )
+)
+_UNSTATED_COMPLIANCE_TERMS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
+    (term, re.compile(rf"(?<![a-z0-9]){re.escape(term)}(?![a-z0-9])", re.I))
+    for term in (
+        "pci-dss", "pci dss", "gdpr", "hipaa", "iso 27001", "soc 2", "oauth", "jwt",
+        "end-to-end encryption", "bank-grade security", "military-grade encryption",
+    )
+)
+
+
+def _evidence_quotes(fr: dict[str, Any]) -> list[str]:
+    quotes: list[str] = []
+    for item in fr.get("evidence") or []:
+        if isinstance(item, dict):
+            quote = _text(item.get("quote"))
+        else:
+            quote = _text(item)
+        if quote:
+            quotes.append(quote)
+    return quotes
+
+
+def _is_excluded_fr(fr: dict[str, Any], exclusion_labels: set[str]) -> bool:
+    if _is_exclusion(fr) or fr.get("out_of_scope") is True:
+        return True
+    if _text(fr.get("scope")).lower() in {"out_of_scope", "out-of-scope", "excluded", "not_applicable"}:
+        return True
+    statement = _text(fr.get("statement"))
+    if _EXCLUSION_TEXT_RE.match(statement):
+        return True
+    label = _strip_excluded_prefix(statement).lower()
+    return bool(label and label in exclusion_labels)
+
+
+def _semantic_findings(frs: list[dict[str, Any]], content: dict[str, Any], tbd_ids: set[str]) -> dict[str, list[str]]:
+    """Return human-readable semantic violations grouped by check name."""
+    exclusion_labels: set[str] = set()
+    for exc in content.get("exclusions") or []:
+        if isinstance(exc, dict):
+            raw = _text(exc.get("text")) or _text(exc.get("statement"))
+        else:
+            raw = _text(exc)
+        label = _strip_excluded_prefix(raw).lower()
+        if label:
+            exclusion_labels.add(label)
+
+    excluded_unresolved: list[str] = []
+    not_actionable: list[str] = []
+    unsupported: list[str] = []
+    weak_acceptance: list[str] = []
+    invented: list[str] = []
+
+    for fr in frs:
+        fr_id = _text(fr.get("id")) or "FR-UNIDENTIFIED"
+        status = _text(fr.get("status")).upper()
+        statement = _text(fr.get("statement"))
+        quotes = _evidence_quotes(fr)
+        evidence_text = " ".join(quotes)
+
+        if status != "CONFIRMED" or _is_excluded_fr(fr, exclusion_labels):
+            excluded_unresolved.append(f"{fr_id} (status={status or 'missing'}, exclusion={_is_excluded_fr(fr, exclusion_labels)})")
+
+        expected = _text(fr.get("expected_behavior"))
+        if not statement or not re.search(r"\bshall\b", expected, flags=re.I) or _VAGUE_FR_RE.match(statement):
+            not_actionable.append(fr_id)
+
+        if not quotes:
+            unsupported.append(fr_id)
+
+        acceptance = _text(fr.get("acceptance_criteria"))
+        refs = _TBD_REF_RE.findall(acceptance)
+        if refs:
+            if any(ref not in tbd_ids for ref in refs):
+                weak_acceptance.append(f"{fr_id} (unknown {', '.join(r for r in refs if r not in tbd_ids)})")
+        elif not acceptance or len(acceptance) < 4 or _VAGUE_ACCEPTANCE_RE.match(acceptance):
+            weak_acceptance.append(f"{fr_id} (not testable: {acceptance or 'empty'})")
+
+        # Thresholds written into an FR must be traceable to that FR's exact
+        # source quote; otherwise the SRS would be inventing a measured target.
+        fr_text = " ".join([statement, expected, acceptance])
+        for token in _THRESHOLD_RE.findall(fr_text):
+            if token.lower() not in evidence_text.lower():
+                invented.append(f"{fr_id} threshold '{token}'")
+        for match in _PRIVILEGED_ROLE_RE.finditer(" ".join([statement, expected, acceptance])):
+            if match.group(0).lower() not in evidence_text.lower():
+                invented.append(f"{fr_id} role '{match.group(0)}'")
+
+    evidence_blob = " ".join(
+        quote.lower() for fr in frs for quote in _evidence_quotes(fr)
+    )
+    # Scan only what the SRS asserts as functional requirements; open TBD
+    # questions may legitimately mention candidate vendors or technologies.
+    full_blob = json.dumps(
+        [
+            {
+                key: fr.get(key)
+                for key in (
+                    "statement", "feature", "title", "description",
+                    "expected_behavior", "acceptance_criteria",
+                )
+            }
+            for fr in frs
+        ],
+        ensure_ascii=False,
+    )
+    for term, pattern in _UNSTATED_VENDOR_TERMS + _UNSTATED_COMPLIANCE_TERMS:
+        if pattern.search(full_blob) and not pattern.search(evidence_blob):
+            invented.append(f"unstated term '{term}'")
+
+    return {
+        "confirmed_in_scope": excluded_unresolved,
+        "actionable": not_actionable,
+        "evidence_supported": unsupported,
+        "acceptance_testable_or_tbd": weak_acceptance,
+        "invented_facts": invented,
+    }
+
 
 def _now() -> str:
     return ps.now()
+
+
+def _deferred_answer(answer: Any) -> bool:
+    """Same deferral rule as Plan Mode: 'Decide later' is not a decision."""
+    from app.services.plan_mode import _is_deferred_answer
+
+    return _is_deferred_answer(str(answer or ""))
 
 
 def _category(statement: str) -> str:
@@ -86,15 +242,87 @@ def _actor_from(statement: str) -> str | None:
     return None
 
 
+def _is_exclusion(req: dict[str, Any]) -> bool:
+    if req.get("exclusion"):
+        return True
+    if str(req.get("type") or "").strip().lower() == "exclusion":
+        return True
+    # Scope-change resolutions are stored as type=feature with an explicit
+    # "Out of scope:" statement prefix; older baselines may predate the
+    # preserved exclusion flag, so recognise the same prefixes the semantic
+    # validator rejects.
+    return bool(_EXCLUSION_TEXT_RE.match(_text(req.get("statement"))))
+
+
+def _is_confirmed(req: dict[str, Any]) -> bool:
+    return req.get("status") == "confirmed" and not req.get("conflict_flag") and not _is_exclusion(req)
+
+
+def _question_text(value: Any) -> str:
+    text = _text(value)
+    return re.sub(r"^(?:confirm|clarify|tbd)\s*:\s*", "", text, flags=re.I).strip()
+
+
+def _norm_question(value: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", (value or "").lower()).strip()
+
+
+def _strip_excluded_prefix(statement: str) -> str:
+    text = _text(statement)
+    return re.sub(r"^(?:excluded|out\s+of\s+scope|not\s+in\s+scope|exclusion)\s*:\s*", "", text, flags=re.I).strip() or text
+
+
+def _tbd_section_for(req_type: str) -> str:
+    if req_type in {"feature", "deliverable", "project_type", "acceptance_criterion"}:
+        return "4"
+    if req_type == "constraint":
+        return "2.5"
+    if req_type in {"decision", "missing_decision"}:
+        return "2.7"
+    if req_type == "responsibility":
+        return "2.3"
+    if req_type == "date":
+        return "2.5"
+    return "6"
+
+
+_LINK_KEYS = (
+    "source_requirement_ids", "requirement_ids", "requirement_id", "source_ids", "source_id",
+    "linked_requirement_ids", "related_requirement_id", "parent_requirement_id",
+    "target_requirement_id", "applies_to", "refers_to", "for_requirement", "requirement",
+)
+
+
+def _linked_ids(req: dict[str, Any]) -> set[str]:
+    found: set[str] = set()
+    for key in _LINK_KEYS:
+        value = req.get(key)
+        if isinstance(value, str) and value.strip():
+            found.add(value.strip())
+        elif isinstance(value, list):
+            for item in value:
+                if isinstance(item, str) and item.strip():
+                    found.add(item.strip())
+                elif isinstance(item, dict) and _text(item.get("id")):
+                    found.add(_text(item.get("id")))
+    return found
+
+
 def _find_acceptance(req: dict[str, Any], all_reqs: list[dict[str, Any]]) -> str | None:
-    rid = str(req.get("id") or "")
+    rid = _text(req.get("id"))
+    if not rid:
+        return None
     for other in all_reqs:
-        if other.get("type") != "acceptance_criterion":
+        if str(other.get("type") or "") != "acceptance_criterion":
+            continue
+        if not _is_confirmed(other):
             continue
         statement = _text(other.get("statement"))
         if not statement:
             continue
-        if rid and rid in json.dumps(other):
+        if rid in _linked_ids(other):
+            return statement
+        if re.search(rf"(?<![A-Za-z0-9_-]){re.escape(rid)}(?![A-Za-z0-9_-])", statement):
             return statement
     return None
 
@@ -110,30 +338,243 @@ def build_srs_content(
         snapshot = json.loads(baseline.snapshot_json or "{}")
     except ValueError:
         snapshot = {}
-    reqs: list[dict[str, Any]] = list(snapshot.get("requirements") or [])
-    findings: list[dict[str, Any]] = list(snapshot.get("findings") or [])
-    answers: list[dict[str, Any]] = list(snapshot.get("answers") or [])
-    plan: dict[str, Any] = snapshot.get("plan") or {}
-    original = snapshot.get("original_request") or {}
-    project_info = snapshot.get("project") or {}
+    if not isinstance(snapshot, dict):
+        snapshot = {}
+    reqs: list[dict[str, Any]] = [r for r in (snapshot.get("requirements") or []) if isinstance(r, dict)]
+    findings: list[dict[str, Any]] = [f for f in (snapshot.get("findings") or []) if isinstance(f, dict)]
+    answers: list[dict[str, Any]] = [a for a in (snapshot.get("answers") or []) if isinstance(a, dict)]
+    questions: list[dict[str, Any]] = [q for q in (snapshot.get("questions") or []) if isinstance(q, dict)]
+    raw_plan = snapshot.get("plan")
+    plan: dict[str, Any] = raw_plan if isinstance(raw_plan, dict) else {}
+    raw_plan_items = plan.get("items")
+    plan_items: dict[str, Any] = raw_plan_items if isinstance(raw_plan_items, dict) else {}
+    raw_original = snapshot.get("original_request")
+    original: dict[str, Any] = raw_original if isinstance(raw_original, dict) else {}
+    raw_project = snapshot.get("project")
+    project_info: dict[str, Any] = raw_project if isinstance(raw_project, dict) else {}
     project_name = _text(project_info.get("name") or project.name or "Untitled project")
-    description = _text(project_info.get("description") or original.get("original_text") or "")
+    # Date-level stamp (not a wall-clock timestamp) keeps repeat generation from
+    # the same baseline byte-for-byte deterministic; precise timing lives on the
+    # persisted SrsDocument row (created_at/updated_at).
     today = _now()[:10]
 
     tbd_items: list[dict[str, Any]] = []
     tbd_index: dict[str, str] = {}
+    tbd_norm_index: dict[str, str] = {}
+    open_tbd_ids: list[str] = []
 
-    def add_tbd(question: str, section: str, source: str = "baseline") -> str:
-        key = f"{question.strip().lower()}||{section}"
+    def _remember_open(tbd_id: str) -> None:
+        if tbd_id and tbd_id not in open_tbd_ids:
+            open_tbd_ids.append(tbd_id)
+
+    def add_tbd(question: str, section: str, source: str = "baseline", category: str = "missing_information", track_open: bool = False) -> str:
+        q = _question_text(question)
+        if not q:
+            return ""
+        key = f"{q.lower()}||{section}"
         if key in tbd_index:
-            return tbd_index[key]
+            tbd_id = tbd_index[key]
+            if track_open:
+                _remember_open(tbd_id)
+            return tbd_id
+        norm = _norm_question(q)
+        if norm and norm in tbd_norm_index:
+            tbd_id = tbd_norm_index[norm]
+            tbd_index[key] = tbd_id
+            if track_open:
+                _remember_open(tbd_id)
+            return tbd_id
+        if norm:
+            for existing_norm, existing_id in tbd_norm_index.items():
+                if len(norm) >= 30 and len(existing_norm) >= 30 and (norm in existing_norm or existing_norm in norm):
+                    tbd_index[key] = existing_id
+                    if track_open:
+                        _remember_open(existing_id)
+                    return existing_id
         tbd_id = f"TBD-{len(tbd_items) + 1:03d}"
         tbd_index[key] = tbd_id
+        if norm:
+            tbd_norm_index[norm] = tbd_id
         tbd_items.append({
-            "id": tbd_id, "question": question.strip(), "section": section,
-            "source": source, "status": "OPEN", "impact": "Requires client or owner confirmation before it becomes scope.",
+            "id": tbd_id, "question": q, "section": section,
+            "source": source, "category": category, "status": "OPEN",
+            "impact": "Requires client or owner confirmation before it becomes scope.",
         })
+        if track_open:
+            _remember_open(tbd_id)
         return tbd_id
+
+    # Explicit exclusions are approved out-of-scope decisions. They are kept
+    # separate from confirmed scope and never become functional requirements.
+    exclusions_list: list[dict[str, Any]] = []
+    seen_exclusions: set[str] = set()
+
+    def add_exclusion(raw_text: Any, source_ids: list[Any] | None = None, evidence: list[dict[str, Any]] | None = None, origin: str = "baseline") -> None:
+        raw = _text(raw_text)
+        if not raw:
+            return
+        label = _strip_excluded_prefix(raw)
+        norm = label.lower()
+        if norm in seen_exclusions:
+            return
+        seen_exclusions.add(norm)
+        exclusions_list.append({
+            "text": label,
+            "statement": raw if raw.lower().startswith("excluded:") else f"Excluded: {label}",
+            "status": "NOT_APPLICABLE",
+            "out_of_scope": True,
+            "source_requirement_ids": [str(i) for i in (source_ids or []) if _text(i)],
+            "evidence": evidence or [],
+            "origin": origin,
+        })
+
+    def collect_exclusions(entries: Any, origin: str) -> None:
+        for entry in entries or []:
+            if isinstance(entry, dict):
+                add_exclusion(
+                    entry.get("text") or entry.get("statement") or entry.get("question"),
+                    entry.get("source_requirement_ids") or entry.get("source_ids") or [],
+                    entry.get("evidence") or [],
+                    origin,
+                )
+            elif _text(entry):
+                add_exclusion(entry, [], [], origin)
+
+    # Partition requirements: only confirmed, non-excluded requirements form
+    # committed scope. Everything unresolved stays TBD with a reference.
+    feature_types = {"feature", "deliverable", "project_type"}
+    nfr_types = {"constraint", "acceptance_criterion", "nonfunctional", "non_functional", "nfr"}
+    non_feature_types = nfr_types | {"date", "responsibility", "decision", "missing_decision"}
+    confirmed_features: list[dict[str, Any]] = []
+    unconfirmed_features: list[dict[str, Any]] = []
+    confirmed_constraints: list[dict[str, Any]] = []
+    unconfirmed_constraints: list[dict[str, Any]] = []
+    req_tbd_map: dict[int, str] = {}
+
+    for req in reqs:
+        statement = _text(req.get("statement"))
+        if not statement:
+            continue
+        evidence = []
+        if req.get("quote"):
+            evidence.append({"quote": req.get("quote"), "start_char": req.get("start_char", -1), "end_char": req.get("end_char", -1)})
+        rtype = str(req.get("type") or "feature").strip().lower()
+        rid = _text(req.get("id"))
+        if _is_exclusion(req):
+            add_exclusion(statement, [rid] if rid else [], evidence, origin="requirement")
+            continue
+        is_feature_like = rtype in feature_types or rtype not in non_feature_types
+        if _is_confirmed(req):
+            if is_feature_like:
+                confirmed_features.append(req)
+            elif rtype == "constraint":
+                confirmed_constraints.append(req)
+            continue
+        if req.get("conflict_flag"):
+            category = "conflict"
+            question = f"Resolve conflicting statements for requirement: {statement}"
+        elif rtype in {"decision", "missing_decision"} or req.get("status") == "missing":
+            category = "missing_decision"
+            question = statement
+        else:
+            category = "unconfirmed_requirement"
+            question = statement
+        tbd_id = add_tbd(question, _tbd_section_for(rtype), source="requirement", category=category, track_open=True)
+        req_tbd_map[id(req)] = tbd_id
+        if is_feature_like:
+            unconfirmed_features.append(req)
+        elif rtype == "constraint":
+            unconfirmed_constraints.append(req)
+
+    collect_exclusions(snapshot.get("exclusions"), "baseline")
+    collect_exclusions(plan_items.get("exclusions"), "approved_plan")
+
+    # Open questions, ambiguity findings and plan TBDs are missing decisions,
+    # never confirmed scope. They are merged into the synchronized TBD list.
+    answered_qids = {
+        str(a.get("question_id")) for a in answers
+        if a.get("answer") and a.get("question_id") and not _deferred_answer(a.get("answer"))
+    }
+    for q in questions:
+        qid = str(q.get("id") or "")
+        if qid and qid in answered_qids:
+            continue
+        q_answer = _text(q.get("answer"))
+        if q.get("resolved") and not _deferred_answer(q_answer):
+            continue
+        if str(q.get("status") or "").strip().lower() in {"resolved", "answered", "closed"} and not _deferred_answer(q_answer):
+            continue
+        if q_answer and not _deferred_answer(q_answer):
+            continue
+        text = _question_text(q.get("text") or q.get("question"))
+        if text:
+            add_tbd(text, "2.7", source="question", category="open_question", track_open=True)
+    for finding in findings:
+        ftype = str(finding.get("type") or "finding").strip().lower()
+        fq = _question_text(finding.get("clarification_question"))
+        if fq:
+            add_tbd(fq, "2.7", source="finding", category=ftype, track_open=True)
+        elif ftype in {"conflict", "ambiguity", "missing_decision", "vague_term", "acceptance_gap"}:
+            issue = _question_text(finding.get("issue") or finding.get("title"))
+            if issue:
+                add_tbd(issue, "2.7", source="finding", category=ftype, track_open=True)
+    for item in plan_items.get("unresolved_tbd") or []:
+        if isinstance(item, dict):
+            text = _question_text(item.get("text") or item.get("question"))
+            if text:
+                add_tbd(text, "2.7", source="approved_plan", category="unresolved_tbd", track_open=True)
+        elif _text(item):
+            add_tbd(item, "2.7", source="approved_plan", category="unresolved_tbd", track_open=True)
+
+    # Client-confirmed answers are decisions. Dependencies/assumptions are
+    # PROPOSED until the owner confirms them; the two lists are kept separate.
+    decisions: list[dict[str, Any]] = []
+    assumptions: list[dict[str, Any]] = []
+    seen_decision: set[str] = set()
+    seen_assumption: set[str] = set()
+
+    def add_decision(text: str, source: str) -> None:
+        norm = text.lower()
+        if text and norm not in seen_decision:
+            seen_decision.add(norm)
+            decisions.append({"text": text, "status": "CLIENT_CONFIRMED", "source": source})
+
+    def add_assumption(text: str, source: str) -> None:
+        norm = text.lower()
+        if text and norm not in seen_assumption:
+            seen_assumption.add(norm)
+            assumptions.append({"text": text, "status": "PROPOSED", "source": source})
+
+    for answer in answers:
+        q, a = _text(answer.get("question")), _text(answer.get("answer"))
+        if a and not _deferred_answer(a):
+            add_decision(f"{q} -> {a}" if q else a, "client_answer")
+    for dep in snapshot.get("dependencies") or []:
+        if isinstance(dep, dict):
+            dep_text = _text(dep.get("explanation") or dep.get("to_decision") or dep.get("from_requirement"))
+        else:
+            dep_text = _text(dep)
+        if dep_text:
+            add_assumption(dep_text, "dependency_analysis")
+    for item in plan_items.get("assumptions_dependencies") or []:
+        if not isinstance(item, dict):
+            continue
+        item_text = _question_text(item.get("text") or item.get("statement") or "")
+        if not item_text:
+            continue
+        item_status = str(item.get("status") or "PROPOSED").strip().upper()
+        item_id = str(item.get("id") or "")
+        if item_status == "CLIENT_CONFIRMED":
+            # Only plan-level decisions (DEC-*) belong in the decisions list;
+            # PLAN-REQ-* entries are requirement echoes already handled above.
+            if item_id.startswith("DEC-") or not item.get("source_requirement_ids"):
+                answer_part = item_text.split("->", 1)[1] if "->" in item_text else item_text
+                if not _deferred_answer(answer_part):
+                    add_decision(item_text, "approved_plan")
+        elif item_status == "TBD":
+            add_tbd(item_text, "2.7", source="approved_plan", category="unresolved_tbd", track_open=True)
+        else:
+            add_assumption(item_text, "approved_plan")
 
     sections: list[dict[str, Any]] = []
 
@@ -172,9 +613,23 @@ def build_srs_content(
     add_section("1.3", "1.3", "1.3 Intended Audience and Reading Suggestions", "CONFIRMED", [
         {"type": "paragraph", "text": "This SRS is written for project owners and business stakeholders (Sections 1 and 2), developers and architects (Sections 3 and 4), testers and QA engineers (Section 4 and Appendix B), and operations/security reviewers (Section 5). Readers new to the project should read Section 1, then Section 2, then the feature requirements in Section 4. Appendix C lists every unresolved item and should be checked before implementation planning.", "status": "CONFIRMED"},
     ])
-    add_section("1.4", "1.4", "1.4 Product Scope", "CONFIRMED" if description else "TBD", [
-        {"type": "paragraph", "text": description or f"Scope description unavailable ({add_tbd('What is the project scope?', '1.4')}).", "status": "CONFIRMED" if description else "TBD"},
-    ])
+    scope_items = [{"text": _text(r.get("statement")), "status": "CONFIRMED"} for r in confirmed_features]
+    scope_blocks: list[dict[str, Any]] = []
+    if scope_items:
+        scope_blocks.append({"type": "list", "items": scope_items})
+    else:
+        scope_tid = add_tbd("What is the confirmed product scope?", "1.4")
+        scope_blocks.append({"type": "paragraph", "text": f"No product scope is confirmed in the approved baseline ({scope_tid}).", "status": "TBD"})
+    if exclusions_list:
+        scope_blocks.append({"type": "list", "items": [
+            {
+                "text": f"Out of scope (client exclusion): {e['statement']}"
+                + (f" [source: {', '.join(e['source_requirement_ids'])}]" if e["source_requirement_ids"] else ""),
+                "status": "NOT_APPLICABLE",
+            }
+            for e in exclusions_list
+        ]})
+    add_section("1.4", "1.4", "1.4 Product Scope", "CONFIRMED" if scope_items else "TBD", scope_blocks)
     add_section("1.5", "1.5", "1.5 References", "CONFIRMED", [
         {"type": "table", "headers": ["Reference", "Description"], "rows": [
             [f"Baseline v{baseline.version}", f"Approved project baseline ({baseline.id})"],
@@ -183,68 +638,102 @@ def build_srs_content(
     ])
 
     # 2 Overall description --------------------------------------------------
-    add_section("2.1", "2.1", "2.1 Product Perspective", "PROPOSED" if project_info.get("project_type") else "TBD", [
-        {"type": "paragraph", "text": f"{project_name} is a {_text(project_info.get('project_type')) or 'software'} project. {description}".strip(), "status": "PROPOSED" if project_info.get("project_type") else "TBD"},
-    ])
-    feature_reqs = [r for r in reqs if _text(r.get("statement")) and str(r.get("type")) in {"feature", "deliverable", "project_type"}]
-    add_section("2.2", "2.2", "2.2 Product Functions", "CONFIRMED" if feature_reqs else "TBD", [
-        {"type": "list", "items": [
-            {"text": f"{_text(r.get('statement'))} ({'confirmed' if r.get('status') == 'confirmed' and not r.get('conflict_flag') else 'TBD'})",
-             "status": "CONFIRMED" if r.get("status") == "confirmed" and not r.get("conflict_flag") else "TBD"}
-            for r in feature_reqs
-        ] or [{"text": f"No product functions are confirmed ({add_tbd('Which product functions are in scope?', '2.2')}).", "status": "TBD"}]},
-    ])
+    project_type_reqs = [r for r in confirmed_features if str(r.get("type") or "").strip().lower() == "project_type"]
+    if project_type_reqs:
+        type_text = _text(project_type_reqs[0].get("statement"))
+        add_section("2.1", "2.1", "2.1 Product Perspective", "CONFIRMED", [
+            {"type": "paragraph", "text": f"{project_name} is a {type_text} project, as confirmed in approved baseline v{baseline.version}.", "status": "CONFIRMED"},
+        ])
+    else:
+        perspective_tid = add_tbd("What type of product or system is being built?", "2.1")
+        add_section("2.1", "2.1", "2.1 Product Perspective", "TBD", [
+            {"type": "paragraph", "text": f"The product category and perspective are not confirmed ({perspective_tid}).", "status": "TBD"},
+        ])
+    product_blocks: list[dict[str, Any]] = []
+    if confirmed_features:
+        product_blocks.append({"type": "list", "items": [
+            {"text": _text(r.get("statement")), "status": "CONFIRMED"} for r in confirmed_features
+        ]})
+    else:
+        functions_tid = add_tbd("Which product functions are in scope?", "2.2")
+        product_blocks.append({"type": "paragraph", "text": f"No product functions are confirmed ({functions_tid}).", "status": "TBD"})
+    if unconfirmed_features:
+        product_blocks.append({"type": "list", "items": [
+            {"text": f"{req_tbd_map.get(id(r), 'TBD')}: {_text(r.get('statement'))} (unconfirmed; not in confirmed scope)", "status": "TBD"}
+            for r in unconfirmed_features
+        ]})
+    add_section("2.2", "2.2", "2.2 Product Functions", "CONFIRMED" if confirmed_features and not unconfirmed_features else "TBD", product_blocks)
     roles = snapshot.get("roles") or []
     role_rows = []
     for idx, role in enumerate(roles, 1):
         if isinstance(role, dict):
-            role_rows.append([_text(role.get("name")) or f"Role {idx}", _text(role.get("description") or role.get("responsibility") or "Confirmed in client brief"), "CLIENT_CONFIRMED"])
+            role_name = _text(role.get("name")) or f"Role {idx}"
+            role_desc = _text(role.get("description") or role.get("responsibility"))
+            role_confirmed = bool(role.get("quote")) or str(role.get("status") or "").strip().lower() in {"confirmed", "client_confirmed"}
+            if role_confirmed:
+                role_rows.append([role_name, role_desc or "Confirmed in client brief", "CLIENT_CONFIRMED"])
+            else:
+                role_rows.append([role_name, role_desc or "Mentioned in baseline; awaiting confirmation", "PROPOSED"])
         elif _text(role):
-            role_rows.append([_text(role), "Mentioned in client brief", "CLIENT_CONFIRMED"])
+            role_rows.append([_text(role), "Mentioned in baseline; awaiting confirmation", "PROPOSED"])
     if not role_rows:
         tid = add_tbd("Which user classes/personas must the system support?", "2.3")
         role_rows.append(["TBD", f"User classes are not confirmed ({tid}).", "TBD"])
-    add_section("2.3", "2.3", "2.3 User Classes and Characteristics", "CONFIRMED" if roles else "TBD", [
+    roles_section_status = (
+        "PROPOSED" if any(row[2] == "PROPOSED" for row in role_rows)
+        else ("CONFIRMED" if any(row[2] == "CLIENT_CONFIRMED" for row in role_rows) else "TBD")
+    )
+    add_section("2.3", "2.3", "2.3 User Classes and Characteristics", roles_section_status, [
         {"type": "table", "headers": ["User class", "Characteristics", "Status"], "rows": role_rows},
     ])
     add_section("2.4", "2.4", "2.4 Operating Environment", "TBD", [
         {"type": "paragraph", "text": f"Operating environment is not confirmed in the baseline ({add_tbd('Which browsers, devices, operating systems and hosting environments must be supported?', '2.4')}).", "status": "TBD"},
     ])
-    constraints = [r for r in reqs if str(r.get("type")) == "constraint" and _text(r.get("statement"))]
-    constraint_items = [
-        {"text": _text(r.get("statement")), "status": "CONFIRMED" if r.get("status") == "confirmed" and not r.get("conflict_flag") else "TBD"}
-        for r in constraints
-    ]
+    constraint_items = [{"text": _text(r.get("statement")), "status": "CONFIRMED"} for r in confirmed_constraints]
     if not constraint_items:
-        constraint_items.append({"text": f"No technical constraints are confirmed ({add_tbd('What technical or business constraints apply?', '2.5')}).", "status": "TBD"})
-    add_section("2.5", "2.5", "2.5 Design and Implementation Constraints", "CONFIRMED" if constraints else "TBD", [
+        constraint_tid = add_tbd("What technical or business constraints apply?", "2.5")
+        constraint_items.append({"text": f"No technical constraints are confirmed ({constraint_tid}).", "status": "TBD"})
+    for req in unconfirmed_constraints:
+        constraint_items.append({
+            "text": f"{_text(req.get('statement'))} (unconfirmed; {req_tbd_map.get(id(req), 'TBD')})",
+            "status": "TBD",
+        })
+    add_section("2.5", "2.5", "2.5 Design and Implementation Constraints", "CONFIRMED" if confirmed_constraints and not unconfirmed_constraints else "TBD", [
         {"type": "list", "items": constraint_items},
     ])
-    deps = snapshot.get("dependencies") or []
-    assumption_items = []
-    for idx, dep in enumerate(deps, 1):
-        if isinstance(dep, dict):
-            text = _text(dep.get("explanation") or dep.get("to_decision") or dep.get("from_requirement"))
-            if text:
-                assumption_items.append({"text": text, "status": "PROPOSED"})
-    for answer in answers:
-        q, a = _text(answer.get("question")), _text(answer.get("answer"))
-        if a:
-            assumption_items.append({"text": f"{q} -> {a}", "status": "CLIENT_CONFIRMED"})
-    if not assumption_items:
-        assumption_items.append({"text": f"No assumptions or dependencies are confirmed ({add_tbd('What assumptions and external dependencies does the project rely on?', '2.7')}).", "status": "TBD"})
     add_section("2.6", "2.6", "2.6 User Documentation", "TBD", [
         {"type": "paragraph", "text": f"User documentation deliverables are not confirmed ({add_tbd('What user documentation and training materials are required?', '2.6')}).", "status": "TBD"},
     ])
-    add_section("2.7", "2.7", "2.7 Assumptions and Dependencies", "CONFIRMED" if assumption_items and any(i["status"] != "TBD" for i in assumption_items) else "TBD", [
-        {"type": "list", "items": assumption_items},
-    ])
+    assumption_blocks: list[dict[str, Any]] = []
+    if decisions:
+        assumption_blocks.append({"type": "paragraph", "text": "Client-confirmed decisions (recorded answers from the approved baseline):", "status": "CLIENT_CONFIRMED"})
+        assumption_blocks.append({"type": "list", "items": [
+            {"text": d["text"], "status": "CLIENT_CONFIRMED"} for d in decisions
+        ]})
+    if assumptions:
+        assumption_blocks.append({"type": "paragraph", "text": "Assumptions and dependencies proposed by analysis or the team (PROPOSED; awaiting owner confirmation, not confirmed scope):", "status": "PROPOSED"})
+        assumption_blocks.append({"type": "list", "items": [
+            {"text": a["text"], "status": "PROPOSED"} for a in assumptions
+        ]})
+    open_items = [t for t in tbd_items if t["id"] in open_tbd_ids]
+    if open_items:
+        assumption_blocks.append({"type": "paragraph", "text": "Open or missing decisions (TBD; not confirmed scope):", "status": "TBD"})
+        assumption_blocks.append({"type": "list", "items": [
+            {"text": f"{t['id']}: {t['question']}", "status": "TBD"} for t in open_items
+        ]})
+    if not assumption_blocks:
+        assumption_tid = add_tbd("What assumptions and external dependencies does the project rely on?", "2.7")
+        assumption_blocks.append({"type": "paragraph", "text": f"No assumptions or dependencies are confirmed ({assumption_tid}).", "status": "TBD"})
+    assumptions_section_status = (
+        "TBD" if open_items else ("PROPOSED" if assumptions else ("CONFIRMED" if decisions else "TBD"))
+    )
+    add_section("2.7", "2.7", "2.7 Assumptions and Dependencies", assumptions_section_status, assumption_blocks)
 
     # 3 External interfaces --------------------------------------------------
     add_section("3.1", "3.1", "3.1 User Interfaces", "PROPOSED", [
         {"type": "paragraph", "text": "User-interface pages are derived from confirmed features and remain proposed until approved by the owner.", "status": "PROPOSED"},
         {"type": "list", "items": [
-            {"text": f"Screen for: {_text(r.get('statement'))}", "status": "PROPOSED"} for r in feature_reqs[:12]
+            {"text": f"Screen for: {_text(r.get('statement'))}", "status": "PROPOSED"} for r in confirmed_features[:12]
         ] or [{"text": "No UI requirements are confirmed.", "status": "TBD"}]},
     ])
     add_section("3.2", "3.2", "3.2 Hardware Interfaces", "TBD", [
@@ -261,16 +750,15 @@ def build_srs_content(
     functional_requirements: list[dict[str, Any]] = []
     feature_blocks: list[dict[str, Any]] = []
     counters: dict[str, int] = {}
-    acceptance_reqs = [r for r in reqs if str(r.get("type")) == "acceptance_criterion"]
-    for idx, req in enumerate(feature_reqs, 1):
+    acceptance_reqs = [r for r in reqs if str(r.get("type") or "") == "acceptance_criterion"]
+    for idx, req in enumerate(confirmed_features, 1):
         statement = _text(req.get("statement"))
         if not statement:
             continue
         category = _category(statement)
         counters[category] = counters.get(category, 0) + 1
         fr_id = f"FR-{category}-{counters[category]:03d}"
-        confirmed = req.get("status") == "confirmed" and not req.get("conflict_flag")
-        status = "CONFIRMED" if confirmed else "TBD"
+        status = "CONFIRMED"
         actor = _actor_from(statement)
         actor_value = actor or f"TBD ({add_tbd(f'Who is the primary actor for: {statement}?', f'4.{idx}')})"
         acceptance = _find_acceptance(req, acceptance_reqs)
@@ -278,13 +766,14 @@ def build_srs_content(
         trigger_value = f"User or system initiates: {statement}"
         input_value = f"Inputs required to perform: {statement}"
         output_value = f"Expected observable result of: {statement}"
-        pre_value = "None confirmed" if confirmed else "TBD"
+        pre_value = "None confirmed"
         post_value = f"Requirement '{statement}' is satisfied and evidenced"
         evidence = []
         if req.get("quote"):
             evidence.append({"quote": req.get("quote"), "start_char": req.get("start_char", -1), "end_char": req.get("end_char", -1)})
         fr = {
             "id": fr_id,
+            "statement": statement,
             "feature": statement,
             "title": statement,
             "description": statement,
@@ -298,7 +787,7 @@ def build_srs_content(
             "expected_behavior": f"The system shall support: {statement}.",
             "acceptance_criteria": acceptance_value,
             "status": status,
-            "approval_state": "APPROVED_BASELINE" if confirmed else "PENDING",
+            "approval_state": "APPROVED_BASELINE",
             "source_requirement_ids": [str(req.get("id") or f"REQ-{idx}")],
             "evidence": evidence,
             "section": f"4.{idx}",
@@ -335,34 +824,56 @@ def build_srs_content(
     if not feature_blocks:
         tid = add_tbd("Which system features and functional requirements are in scope?", "4")
         feature_blocks.append({"type": "paragraph", "text": f"No system features are confirmed in the baseline ({tid}).", "status": "TBD"})
-    add_section("4", "4", "4. System Features", "CONFIRMED" if functional_requirements else "TBD", feature_blocks)
+    if unconfirmed_features:
+        feature_blocks.append({
+            "type": "list",
+            "items": [
+                {"text": f"{req_tbd_map.get(id(r), 'TBD')}: {_text(r.get('statement'))} (unconfirmed requirement; not in confirmed scope)", "status": "TBD"}
+                for r in unconfirmed_features
+            ],
+        })
+    add_section("4", "4", "4. System Features", "CONFIRMED" if functional_requirements and not unconfirmed_features else "TBD", feature_blocks)
 
     # 5 Nonfunctional requirements ------------------------------------------
+    nfr_candidates = [
+        r for r in reqs
+        if str(r.get("type") or "").strip().lower() in nfr_types
+        and not _is_exclusion(r)
+        and _text(r.get("statement"))
+    ]
+
     def nfr_block(label: str, keywords: tuple[str, ...], sid: str, tbd_question: str) -> list[dict[str, Any]]:
         matched = []
-        for req in reqs:
-            statement = _text(req.get("statement")).lower()
-            if any(k in statement for k in keywords):
-                confirmed = req.get("status") == "confirmed" and not req.get("conflict_flag")
-                matched.append({
-                    "text": f"{_text(req.get('statement'))} ({'CONFIRMED' if confirmed else 'TBD'})",
-                    "status": "CONFIRMED" if confirmed else "TBD",
-                })
+        seen_statements: set[str] = set()
+        for req in nfr_candidates:
+            raw_statement = _text(req.get("statement"))
+            statement = raw_statement.lower()
+            if statement in seen_statements or not any(k in statement for k in keywords):
+                continue
+            seen_statements.add(statement)
+            confirmed = _is_confirmed(req)
+            matched.append({
+                "text": f"{raw_statement} ({'CONFIRMED' if confirmed else 'TBD'})",
+                "status": "CONFIRMED" if confirmed else "TBD",
+            })
         if not matched:
             tid = add_tbd(tbd_question, sid)
             matched.append({"text": f"No measured {label} target is confirmed ({tid}).", "status": "TBD"})
         return matched
 
-    nfr_perf = nfr_block("performance", ("fast", "performance", "speed", "latency", "load", "scalable", "responsive"), "5.1", "What measurable performance targets (latency, throughput, load) are required?")
+    nfr_perf = nfr_block("performance", ("fast", "performance", "speed", "latency", "load", "scalable", "responsive", "second", "millisecond", "throughput", "uptime", "response time"), "5.1", "What measurable performance targets (latency, throughput, load) are required?")
     nfr_safety = nfr_block("safety", ("safe", "safety", "privacy", "compliance", "backup", "recovery", "availability"), "5.2", "What safety, privacy, backup and recovery requirements apply?")
     nfr_security = nfr_block("security", ("secure", "security", "encrypt", "authentication", "authorization", "role", "access"), "5.3", "What measurable security requirements and access controls are required?")
     nfr_quality = nfr_block("quality", ("quality", "reliable", "maintainable", "accessible", "usability", "easy", "compatible"), "5.4", "What measurable software quality attributes are required?")
-    nfr_business = nfr_block("business rules", ("must", "shall", "only", "approval", "policy", "business rule"), "5.5", "Which business rules and approval policies must the system enforce?")
-    add_section("5.1", "5.1", "5.1 Performance Requirements", "CONFIRMED" if any(i["status"] == "CONFIRMED" for i in nfr_perf) else "TBD", [{"type": "list", "items": nfr_perf}])
-    add_section("5.2", "5.2", "5.2 Safety Requirements", "CONFIRMED" if any(i["status"] == "CONFIRMED" for i in nfr_safety) else "TBD", [{"type": "list", "items": nfr_safety}])
-    add_section("5.3", "5.3", "5.3 Security Requirements", "CONFIRMED" if any(i["status"] == "CONFIRMED" for i in nfr_security) else "TBD", [{"type": "list", "items": nfr_security}])
-    add_section("5.4", "5.4", "5.4 Software Quality Attributes", "CONFIRMED" if any(i["status"] == "CONFIRMED" for i in nfr_quality) else "TBD", [{"type": "list", "items": nfr_quality}])
-    add_section("5.5", "5.5", "5.5 Business Rules", "CONFIRMED" if any(i["status"] == "CONFIRMED" for i in nfr_business) else "TBD", [{"type": "list", "items": nfr_business}])
+    nfr_business = nfr_block("business rules", ("business rule", "policy", "approval", "approve", "only", "must not", "shall not", "cannot", "prohibited"), "5.5", "Which business rules and approval policies must the system enforce?")
+    def nfr_status(items: list[dict[str, Any]]) -> str:
+        return "CONFIRMED" if items and all(i["status"] == "CONFIRMED" for i in items) else "TBD"
+
+    add_section("5.1", "5.1", "5.1 Performance Requirements", nfr_status(nfr_perf), [{"type": "list", "items": nfr_perf}])
+    add_section("5.2", "5.2", "5.2 Safety Requirements", nfr_status(nfr_safety), [{"type": "list", "items": nfr_safety}])
+    add_section("5.3", "5.3", "5.3 Security Requirements", nfr_status(nfr_security), [{"type": "list", "items": nfr_security}])
+    add_section("5.4", "5.4", "5.4 Software Quality Attributes", nfr_status(nfr_quality), [{"type": "list", "items": nfr_quality}])
+    add_section("5.5", "5.5", "5.5 Business Rules", nfr_status(nfr_business), [{"type": "list", "items": nfr_business}])
 
     # 6 Other requirements ---------------------------------------------------
     add_section("6", "6", "6. Other Requirements", "TBD", [
@@ -394,7 +905,7 @@ def build_srs_content(
         {"type": "table", "headers": ["SRS ID", "Source requirement", "Status", "Section", "Evidence"], "rows": trace_rows or [["—", "—", "TBD", "—", "No functional requirements confirmed"]]},
     ])
     tbd_rows = [[t["id"], t["question"], t["section"], t["status"]] for t in tbd_items]
-    add_section("Appendix C", "Appendix C", "Appendix C: To Be Determined List", "CONFIRMED" if tbd_rows else "CONFIRMED", [
+    add_section("Appendix C", "Appendix C", "Appendix C: To Be Determined List", "TBD" if tbd_rows else "CONFIRMED", [
         {"type": "table", "headers": ["TBD ID", "Question / unresolved item", "Section", "Status"], "rows": tbd_rows or [["—", "No TBD items recorded", "—", "—"]]},
     ])
 
@@ -418,11 +929,15 @@ def build_srs_content(
             "status": "draft",
             "provider": provider,
             "model": model,
-            "generated_at": _now(),
+            "approved_by": baseline.approved_by,
+            "generated_at": today,
         },
         "sections": sections,
         "functional_requirements": functional_requirements,
         "tbd_list": tbd_items,
+        "exclusions": exclusions_list,
+        "decisions": decisions,
+        "assumptions": assumptions,
         "traceability": [
             {
                 "srs_requirement_id": fr["id"],
@@ -480,7 +995,38 @@ def validate_srs_content(content: dict[str, Any]) -> dict[str, Any]:
                 if sub.get("type") == "table" and not sub.get("rows"):
                     empty_tables.append(f"{s.get('id')}:{sub.get('headers')}")
     check("no_empty_tables", not empty_tables, f"empty: {empty_tables}" if empty_tables else "all tables contain rows")
-    check("unique_traceability_ids", len({t.get("srs_requirement_id") for t in content.get("traceability") or []}) == len(frs), "traceability rows match FRs")
+    trace_rows = [t for t in (content.get("traceability") or []) if isinstance(t, dict)]
+    trace_ids = [str(t.get("srs_requirement_id")) for t in trace_rows]
+    trace_ok = len(trace_ids) == len(frs) and set(trace_ids) == set(ids) and len(trace_ids) == len(set(trace_ids))
+    check("unique_traceability_ids", trace_ok, "traceability rows match FRs")
+
+    # Semantic contract checks (beyond structural completeness).
+    semantic = _semantic_findings(frs, content, tbd_ids)
+    check(
+        "functional_requirements_confirmed_in_scope",
+        not semantic["confirmed_in_scope"],
+        "; ".join(semantic["confirmed_in_scope"]) or "every FR is CONFIRMED and not an exclusion or unresolved item",
+    )
+    check(
+        "functional_requirements_actionable",
+        not semantic["actionable"],
+        "; ".join(semantic["actionable"]) or "every FR has non-vague behaviour with a 'shall' requirement",
+    )
+    check(
+        "functional_requirements_evidence_supported",
+        not semantic["evidence_supported"],
+        "; ".join(semantic["evidence_supported"]) or "every FR carries at least one exact source quote",
+    )
+    check(
+        "acceptance_criteria_testable_or_linked_tbd",
+        not semantic["acceptance_testable_or_tbd"],
+        "; ".join(semantic["acceptance_testable_or_tbd"]) or "every FR has a concrete acceptance criterion or a known TBD reference",
+    )
+    check(
+        "no_invented_vendors_thresholds_roles_or_compliance",
+        not semantic["invented_facts"],
+        "; ".join(semantic["invented_facts"]) or "FR text adds no provider, technology, threshold, privileged role or compliance claim absent from the evidence quotes",
+    )
 
     passed = sum(1 for c in checks if c["passed"])
     return {
@@ -490,7 +1036,12 @@ def validate_srs_content(content: dict[str, Any]) -> dict[str, Any]:
         "checks": checks,
         "tbd_count": len(tbd_ids),
         "functional_requirement_count": len(frs),
-        "note": "Structural completeness can be true while TBD items remain unresolved; TBDs are not confirmed scope.",
+        "semantic": {key: value for key, value in semantic.items()},
+        "note": (
+            "Structural and semantic checks can pass while TBD items remain unresolved; "
+            "TBDs are not confirmed scope. Semantic checks verify FR grounding, actionability, "
+            "testable criteria and absence of unstated suppliers, thresholds, privileged roles or compliance claims."
+        ),
     }
 
 
@@ -630,7 +1181,11 @@ def traceability(db: Session, project_id: str, srs_id: str) -> dict[str, Any]:
     rows = []
     for item in content.get("traceability") or []:
         entry = dict(item)
-        group = prompt_by_group.get(1)
+        # Only surface a prompt group when the traceability row explicitly
+        # records one. FRs are shared across prompt groups 4-7, so defaulting
+        # an unset value to Group 1 would misstate the mapping.
+        group_number = entry.get("prompt_group")
+        group = prompt_by_group.get(group_number) if isinstance(group_number, int) else None
         entry["prompt_group"] = group.group_number if group else None
         entry["prompt_group_id"] = group.id if group else None
         rows.append(entry)
@@ -825,9 +1380,10 @@ def render_srs_pdf(content: dict[str, Any]) -> bytes:
     heading("for", "cover_for_right")
     heading(project_name, "cover_project_right")
     story.append(Spacer(1, 22 * mm))
-    heading("Version 1.0 approved", "cover_meta_right")
+    doc_version = meta.get("version") or 1
+    doc_status = str(meta.get("status") or "draft").strip().lower()
+    heading(f"Version {doc_version}.0 {doc_status}", "cover_meta_right")
     heading(f"Prepared by {meta.get('approved_by') or 'project owner'}", "cover_meta_right")
-    heading("Team Calfus", "cover_meta_right")
     heading(str(meta.get("date") or ""), "cover_meta_right")
     story.append(PageBreak())
 

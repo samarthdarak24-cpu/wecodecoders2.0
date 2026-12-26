@@ -21,8 +21,24 @@ EQUIVALENCE_THRESHOLD = 0.9
 
 # Specific concepts first: "Product search" must not fall through to "search".
 CONCEPT_PATTERNS: tuple[tuple[str, str], ...] = (
+    ("payment_provider", r"\bpayment\s+(?:provider|gateway|service\s+provider)\b|\bwhich\s+payment\s+provider\b"),
+    ("delivery_timeline", r"\b\d+\s*(?:days?|weeks?|months?)\b"),
+    ("budget", r"\b(?:budget|cost|price|pricing)\b"),
+    ("customer_reviews", r"\b(?:customer|product|guest)\s+reviews?\b|\breview\s+(?:page|section|system|feature)\b"),
+    ("wishlist", r"\bwish\s?list\b"),
+    ("blog_section", r"\bblog\b"),
+    ("order_tracking", r"\border\s+track(?:ing)?\b|\btrack(?:ing)?\s+(?:the\s+|their\s+|your\s+)?orders?\b"),
+    ("order_management", r"\border\s+(?:management|history)\b"),
+    ("contact_page", r"\bcontact\s+(?:us\s+)?(?:page|form|section)\b|\bcontact\s+us\b"),
+    ("product_listings", r"\bproduct\s*(?:listings?|catalog(?:ue)?|pages?)\b"),
+    ("guest_checkout", r"\bguest\s+check\s?out\b"),
+    ("page_count", r"\b\d+\s+pages?\b"),
     ("ecommerce_website", r"\b(?:e-?commerce(?:\s+(?:website|platform|store|application|app))?|online\s+store|shopping\s+website|web\s+shop)\b"),
-    ("customer_accounts", r"\b(?:customer\s+accounts?|make\s+accounts?|register|sign[- ]?up|user\s+accounts?)\b"),
+    ("attendance_tracking", r"\b(?:upload(?:s|ing)?\s+attendance|mark(?:s|ing)?\s+attendance|attendance\s+(?:tracking|management|recording)|view\s+attendance)\b"),
+    ("exam_results", r"\b(?:exam\s+results?|view\s+(?:exam\s+)?results?|marks\s+and\s+results?)\b"),
+    ("timetable", r"\btime\s?table\b"),
+    ("fee_payment", r"\b(?:fees?|fee\s+payments?|pay\s+fees?|tuition\s+fees?)\b"),
+    ("customer_accounts", r"\b(?:customer\s+accounts?|make\s+accounts?|register|sign[- ]?up|user\s+accounts?|student\s+registration|customer\s+registration|user\s+registration)\b"),
     ("customer_login", r"\b(?:customer\s+login|customers?\s+can\s+log\s?in|log\s?in)\b"),
     ("product_search", r"\b(?:product\s+search|find\s+products?|search\s+for\s+items?|search\s+items?)\b"),
     ("product_browsing", r"\b(?:product\s+browsing|see\s+products?|browse\s+products?|browse\s+restaurants?)\b"),
@@ -66,22 +82,36 @@ def _clean(value: str) -> str:
 
 
 def concept_for(requirement: dict[str, Any]) -> str:
-    """Map one requirement to a stable semantic concept key."""
+    """Map one requirement to a stable semantic concept key.
+
+    Non-English text is mapped through the canonical lexicon first, so a Hindi
+    or Marathi requirement ("ऑर्डर ट्रैकिंग") aligns with the same concept as
+    its English baseline ("Order tracking") without translating the quote.
+    """
+    from app.services import lexicon
+
+    req_type = _clean(requirement.get("type", ""))
+    category = _clean(requirement.get("category", "feature")).replace(" ", "_")
+    if req_type == "date" or category == "timeline":
+        return "timeline"
+    if category == "budget":
+        return "budget"
     text = _clean(
-        f"{requirement.get('statement', '')} {requirement.get('quote') or ''}"
+        lexicon.canonicalize(
+            f"{requirement.get('statement', '')} {requirement.get('quote') or ''}"
+        )
     )
     for concept, pattern in CONCEPT_PATTERNS:
         if re.search(pattern, text, re.I):
             return concept
-    # Generic fallback: category plus content words from the statement.
-    statement = _clean(requirement.get("statement", ""))
-    statement = re.sub(r"\([^)]*\)", " ", statement)
-    words = [
-        word for word in re.findall(r"[a-z0-9]+", statement)
-        if word not in _STOP_WORDS and len(word) > 2
+    # Generic fallback: category plus content words from the canonical
+    # statement (canonical tokens map Hindi/Marathi words to English).
+    canonical_statement = lexicon.canonicalize(requirement.get("statement", ""))
+    tokens = [
+        token for token in lexicon.tokens(canonical_statement)
+        if token not in _STOP_WORDS and len(token) > 2
     ]
-    category = _clean(requirement.get("category", "feature")).replace(" ", "_")
-    return f"{category}:{'_'.join(sorted(set(words)))}" if words else category
+    return f"{category}:{'_'.join(sorted(set(tokens)))}" if tokens else category
 
 
 def _confirmed(analysis: dict[str, Any]) -> list[dict[str, Any]]:

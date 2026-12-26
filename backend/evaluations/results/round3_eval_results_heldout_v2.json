@@ -1,0 +1,4220 @@
+{
+  "generated_at": "2026-12-26T04:46:47.261614+00:00",
+  "dataset_version": "round3-heldout-v2-synthetic",
+  "dataset_file": "C:\\Users\\darak\\Downloads\\3rdhackthon project\\briefready\\backend\\evaluations\\datasets\\round3_heldout_v2_synthetic.json",
+  "dataset_sha256": "ac39586ec7c4e830ce15fdcc23aac4f40487eba9273619790aba7cf56ed5c4de",
+  "mode": "deterministic (LLM_PROVIDER=none, NLI_ENABLED=false)",
+  "environment": {
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26300-SP0"
+  },
+  "counts": {
+    "brief_cases": 22,
+    "scope_cases": 5,
+    "gold_requirements": 166,
+    "gold_actor_pairs": 25,
+    "gold_missing_decisions": 13,
+    "gold_exclusions": 35,
+    "gold_conditions": 1,
+    "gold_scope_changes": 17
+  },
+  "pipeline": {
+    "language_detection": {
+      "cases": 27,
+      "accuracy": 0.9259,
+      "confusion_matrix": {
+        "en": {
+          "en": 12
+        },
+        "hi": {
+          "hi": 4,
+          "mixed": 1
+        },
+        "mixed": {
+          "mixed": 6
+        },
+        "mr": {
+          "mixed": 1,
+          "mr": 3
+        }
+      }
+    },
+    "briefs": {
+      "cases": 22,
+      "extraction": {
+        "semantics": "Strict extraction: a topic-matched gold/prediction pair is a true positive only when BOTH requirement type and status equal the gold labels. A mismatched pair counts once as a false positive and once as a false negative (in addition to unmatched predictions and unmatched gold items). Precision, recall and F1 are computed only from these counts; a zero denominator yields 0.0.",
+        "tp": 103,
+        "fp": 44,
+        "fn": 63,
+        "precision": 0.7007,
+        "recall": 0.6205,
+        "f1": 0.6581,
+        "false_positives": 44,
+        "false_negatives": 63,
+        "by_language": {
+          "en": {
+            "cases": 9,
+            "tp": 42,
+            "fp": 26,
+            "fn": 25,
+            "precision": 0.6176,
+            "recall": 0.6269,
+            "f1": 0.6222
+          },
+          "hi": {
+            "cases": 4,
+            "tp": 19,
+            "fp": 6,
+            "fn": 11,
+            "precision": 0.76,
+            "recall": 0.6333,
+            "f1": 0.6909
+          },
+          "mixed": {
+            "cases": 5,
+            "tp": 22,
+            "fp": 9,
+            "fn": 18,
+            "precision": 0.7097,
+            "recall": 0.55,
+            "f1": 0.6197
+          },
+          "mr": {
+            "cases": 4,
+            "tp": 20,
+            "fp": 3,
+            "fn": 9,
+            "precision": 0.8696,
+            "recall": 0.6897,
+            "f1": 0.7692
+          }
+        },
+        "alignment": {
+          "aligned_pairs": 121,
+          "exact_matches": 103,
+          "mismatched_pairs": 18,
+          "type_matches": 105,
+          "type_mismatches": 16,
+          "status_matches": 117,
+          "status_mismatches": 4,
+          "unmatched_predictions": 26,
+          "unmatched_gold": 45,
+          "gold_total": 166,
+          "predicted_total": 147
+        },
+        "mismatched_pairs": [
+          {
+            "case": "ho2-en-smartbudget-01",
+            "gold_id": "r7",
+            "gold_label": "CSV transaction export",
+            "gold_type": "deliverable",
+            "gold_status": "confirmed",
+            "predicted_type": "feature",
+            "predicted_status": "confirmed",
+            "predicted_statement": "CSV export of transactions",
+            "type_match": false,
+            "status_match": true
+          },
+          {
+            "case": "ho2-en-melodylearn-02",
+            "gold_id": "r3",
+            "gold_label": "Piano video exercises",
+            "gold_type": "feature",
+            "gold_status": "confirmed",
+            "predicted_type": "project_type",
+            "predicted_status": "unclear",
+            "predicted_statement": "Music learning application",
+            "type_match": false,
+            "status_match": false
+          },
+          {
+            "case": "ho2-en-craftcart-03",
+            "gold_id": "r1",
+            "gold_label": "Artisan marketplace",
+            "gold_type": "project_type",
+            "gold_status": "confirmed",
+            "predicted_type": "project_type",
+            "predicted_status": "unclear",
+            "predicted_statement": "Online shopping platform",
+            "type_match": true,
+            "status_match": false
+          },
+          {
+            "case": "ho2-en-craftcart-03",
+            "gold_id": "r7",
+            "gold_label": "Order tracking",
+            "gold_type": "feature",
+            "gold_status": "confirmed",
+            "predicted_type": "deliverable",
+            "predicted_status": "confirmed",
+            "predicted_statement": "Order management (order tracking)",
+            "type_match": false,
+            "status_match": true
+          },
+          {
+            "case": "ho2-en-injection-07",
+            "gold_id": "r2",
+            "gold_label": "Catalogue search",
+            "gold_type": "feature",
+            "gold_status": "confirmed",
+            "predicted_type": "deliverable",
+            "predicted_status": "confirmed",
+            "predicted_statement": "Product catalogue",
+            "type_match": false,
+            "status_match": true
+          },
+          {
+            "case": "ho2-en-suppression-08",
+            "gold_id": "r1",
+            "gold_label": "Physiotherapy clinic website",
+            "gold_type": "project_type",
+            "gold_status": "confirmed",
+            "predicted_type": "deliverable",
+            "predicted_status": "confirmed",
+            "predicted_statement": "We need a four-page website for a physiotherapy clinic",
+            "type_match": false,
+            "status_match": true
+          },
+          {
+            "case": "ho2-en-suppression-08",
+            "gold_id": "r2",
+            "gold_label": "Content provided by clinic owner",
+            "gold_type": "constraint",
+            "gold_status": "confirmed",
+            "predicted_type": "feature",
+            "predicted_status": "confirmed",
+            "predicted_statement": "The clinic owner will provide all text and photos",
+            "type_match": false,
+            "status_match": true
+          },
+          {
+            "case": "ho2-en-suppression-08",
+            "gold_id": "r4",
+            "gold_label": "English-only website",
+            "gold_type": "constraint",
+            "gold_status": "confirmed",
+            "predicted_type": "feature",
+            "predicted_status": "confirmed",
+            "predicted_statement": "Be in English",
+            "type_match": false,
+            "status_match": true
+          },
+          {
+            "case": "ho2-hi-smartbudget-09",
+            "gold_id": "r5",
+            "gold_label": "CSV निर्यात",
+            "gold_type": "deliverable",
+            "gold_status": "confirmed",
+            "predicted_type": "feature",
+            "predicted_status": "confirmed",
+            "predicted_statement": "खर्च का CSV निर्यात चाहिए",
+            "type_match": false,
+            "status_match": true
+          },
+          {
+            "case": "ho2-hi-smartbudget-09",
+            "gold_id": "r6",
+            "gold_label": "6 सप्ताह में डिलीवरी",
+            "gold_type": "date",
+            "gold_status": "confirmed",
+            "predicted_type": "constraint",
+            "predicted_status": "confirmed",
+            "predicted_statement": "Budget: 2,50,000",
+            "type_match": false,
+            "status_match": true
+          },
+          {
+            "case": "ho2-hi-craftcart-11",
+            "gold_id": "r9",
+            "gold_label": "10 सप्ताह में पूर्ण",
+            "gold_type": "date",
+            "gold_status": "confirmed",
+            "predicted_type": "constraint",
+            "predicted_status": "confirmed",
+            "predicted_statement": "परियोजना 10 सप्ताह में और 5,00,000 रुपये के बजट में पूरी होनी चाहिए",
+            "type_match": false,
+            "status_match": true
+          },
+          {
+            "case": "ho2-mr-smartbudget-13",
+            "gold_id": "r1",
+            "gold_label": "वैयक्तिक अर्थसंकल्प वेब अॅप",
+            "gold_type": "project_type",
+            "gold_status": "confirmed",
+            "predicted_type": "feature",
+            "predicted_status": "confirmed",
+            "predicted_statement": "पगारदार कर्मचाऱ्यांसाठी वैयक्तिक अर्थसंकल्प वेब अॅप हवे आहे",
+            "type_match": false,
+            "status_match": true
+          },
+          {
+            "case": "ho2-mr-smartbudget-13",
+            "gold_id": "r5",
+            "gold_label": "CSV निर्यात",
+            "gold_type": "deliverable",
+            "gold_status": "confirmed",
+            "predicted_type": "feature",
+            "predicted_status": "confirmed",
+            "predicted_statement": "खर्चाचे CSV निर्यात हवे",
+            "type_match": false,
+            "status_match": true
+          },
+          {
+            "case": "ho2-mixed-melodylearn-18",
+            "gold_id": "r1",
+            "gold_label": "MelodyLearn music practice platform",
+            "gold_type": "project_type",
+            "gold_status": "confirmed",
+            "predicted_type": "feature",
+            "predicted_status": "confirmed",
+            "predicted_statement": "Bacchon ke music practice ke liye MelodyLearn platform banega",
+            "type_match": false,
+            "status_match": true
+          },
+          {
+            "case": "ho2-mixed-melodylearn-18",
+            "gold_id": "r2",
+            "gold_label": "Piano video lessons",
+            "gold_type": "feature",
+            "gold_status": "confirmed",
+            "predicted_type": "project_type",
+            "predicted_status": "unclear",
+            "predicted_statement": "Music learning application",
+            "type_match": false,
+            "status_match": false
+          },
+          {
+            "case": "ho2-mixed-craftcart-19",
+            "gold_id": "r1",
+            "gold_label": "CraftCart marketplace",
+            "gold_type": "project_type",
+            "gold_status": "confirmed",
+            "predicted_type": "project_type",
+            "predicted_status": "unclear",
+            "predicted_statement": "Online shopping platform",
+            "type_match": true,
+            "status_match": false
+          },
+          {
+            "case": "ho2-mixed-craftcart-19",
+            "gold_id": "r7",
+            "gold_label": "Order tracking",
+            "gold_type": "feature",
+            "gold_status": "confirmed",
+            "predicted_type": "deliverable",
+            "predicted_status": "confirmed",
+            "predicted_statement": "Order management (Order tracking)",
+            "type_match": false,
+            "status_match": true
+          },
+          {
+            "case": "ho2-mixed-emoji-22",
+            "gold_id": "r1",
+            "gold_label": "Cafe digital menu website",
+            "gold_type": "project_type",
+            "gold_status": "confirmed",
+            "predicted_type": "deliverable",
+            "predicted_status": "confirmed",
+            "predicted_statement": "Online menu (digital menu)",
+            "type_match": false,
+            "status_match": true
+          }
+        ],
+        "classification_diagnostics": {
+          "semantics": "Diagnostics only, not the headline metric. Computed on the same topic-aligned pairs: a class gets a true positive when the gold label equals the predicted label, a false positive when a different gold label was predicted as this class (or the prediction was unmatched), and a false negative when a gold item of this class was predicted as another class (or missed). Sums therefore reconcile with the alignment totals, not with the strict headline TP/FP/FN.",
+          "by_type": {
+            "acceptance_criterion": {
+              "tp": 0,
+              "fp": 1,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "constraint": {
+              "tp": 7,
+              "fp": 3,
+              "fn": 5,
+              "precision": 0.7,
+              "recall": 0.5833,
+              "f1": 0.6364
+            },
+            "date": {
+              "tp": 18,
+              "fp": 1,
+              "fn": 2,
+              "precision": 0.9474,
+              "recall": 0.9,
+              "f1": 0.9231
+            },
+            "deliverable": {
+              "tp": 4,
+              "fp": 7,
+              "fn": 6,
+              "precision": 0.3636,
+              "recall": 0.4,
+              "f1": 0.381
+            },
+            "feature": {
+              "tp": 61,
+              "fp": 22,
+              "fn": 41,
+              "precision": 0.7349,
+              "recall": 0.598,
+              "f1": 0.6595
+            },
+            "project_type": {
+              "tp": 15,
+              "fp": 8,
+              "fn": 7,
+              "precision": 0.6522,
+              "recall": 0.6818,
+              "f1": 0.6667
+            }
+          },
+          "by_status": {
+            "confirmed": {
+              "tp": 117,
+              "fp": 24,
+              "fn": 47,
+              "precision": 0.8298,
+              "recall": 0.7134,
+              "f1": 0.7672
+            },
+            "unclear": {
+              "tp": 0,
+              "fp": 6,
+              "fn": 2,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          },
+          "by_type_totals": {
+            "tp": 105,
+            "fp": 42,
+            "fn": 61
+          },
+          "by_status_totals": {
+            "tp": 117,
+            "fp": 30,
+            "fn": 49
+          },
+          "type_confusion_matrix": {
+            "constraint": {
+              "constraint": 7,
+              "feature": 2,
+              "missed": 3
+            },
+            "date": {
+              "constraint": 2,
+              "date": 18
+            },
+            "deliverable": {
+              "deliverable": 4,
+              "feature": 3,
+              "missed": 3
+            },
+            "false_positive": {
+              "acceptance_criterion": 1,
+              "constraint": 1,
+              "date": 1,
+              "deliverable": 2,
+              "feature": 15,
+              "project_type": 6
+            },
+            "feature": {
+              "deliverable": 3,
+              "feature": 61,
+              "missed": 36,
+              "project_type": 2
+            },
+            "project_type": {
+              "deliverable": 2,
+              "feature": 2,
+              "missed": 3,
+              "project_type": 15
+            }
+          },
+          "status_confusion_matrix": {
+            "confirmed": {
+              "confirmed": 117,
+              "missed": 43,
+              "unclear": 4
+            },
+            "false_positive": {
+              "confirmed": 24,
+              "unclear": 2
+            },
+            "unclear": {
+              "missed": 2
+            }
+          }
+        },
+        "invariants": {
+          "checks": {
+            "headline_prf_match_counts": true,
+            "headline_tp_plus_fn_equals_gold_total": true,
+            "headline_tp_plus_fp_equals_predicted_total": true,
+            "headline_tp_equals_aligned_exact_matches": true,
+            "headline_fp_equals_unmatched_plus_mismatched": true,
+            "headline_fn_equals_unmatched_plus_mismatched": true,
+            "aligned_pairs_equals_exact_plus_mismatched": true,
+            "aligned_pairs_equals_unmatched_predicted_diff": true,
+            "aligned_pairs_equals_unmatched_gold_diff": true,
+            "mismatch_partition_type_status": true,
+            "type_alignment_partition": true,
+            "status_alignment_partition": true,
+            "by_language_sums_match_headline": true,
+            "by_type_diagnostics_sum_to_alignment": true,
+            "by_status_diagnostics_sum_to_alignment": true,
+            "confusion_matrix_totals_reconcile": true
+          },
+          "all_passed": true
+        }
+      },
+      "actor_to_action": {
+        "tp": 5,
+        "fp": 10,
+        "fn": 20,
+        "precision": 0.3333,
+        "recall": 0.2,
+        "f1": 0.25,
+        "accuracy_recall": 0.2
+      },
+      "missing_decisions": {
+        "tp": 2,
+        "fp": 63,
+        "fn": 11,
+        "precision": 0.0308,
+        "recall": 0.1538,
+        "f1": 0.0513,
+        "false_alarms": 63,
+        "missed": 11
+      },
+      "exclusions": {
+        "gold_total": 35,
+        "kept_out_of_confirmed_scope": 32,
+        "explicit_exclusion_record": 7,
+        "negated_as_confirmed_errors": 3,
+        "digits": [
+          {
+            "label": "Bank transfers excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Card CVV storage excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Live one-to-one video classes excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "In-app payments excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": true,
+            "positive_leaks": []
+          },
+          {
+            "label": "Buyer phone numbers hidden from artisans",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Customer-facing tracking links excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Online payments excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": true,
+            "positive_leaks": []
+          },
+          {
+            "label": "User accounts or login excluded",
+            "kept_out_of_confirmed_scope": false,
+            "explicit_exclusion_record": false,
+            "positive_leaks": [
+              "User login (User authentication; login)"
+            ]
+          },
+          {
+            "label": "Other patients' records hidden",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Insurance claims excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Mobile app excluded",
+            "kept_out_of_confirmed_scope": false,
+            "explicit_exclusion_record": false,
+            "positive_leaks": [
+              "Mobile application"
+            ]
+          },
+          {
+            "label": "Hidden admin panel excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": true,
+            "positive_leaks": []
+          },
+          {
+            "label": "Online booking excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Online payments excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": true,
+            "positive_leaks": []
+          },
+          {
+            "label": "बैंक ट्रांसफर नहीं",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "CVV सेव नहीं",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "लाइव वीडियो कक्षाएँ नहीं",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "ऐप में भुगतान नहीं",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "खरीदार फ़ोन नंबर नहीं दिखेगा",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "ग्राहक ट्रैकिंग लिंक नहीं",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "बँक हस्तांतरण नाही",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "CVV साठवण नाही",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "थेट व्हिडिओ वर्ग नकोत",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "अॅप पेमेंट नको",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "खरेदीदाराचा फोन नंबर नाही",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "ग्राहक ट्रॅकिंग लिंक नको",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Bank transfer not supported",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "CVV storage not supported",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Live one-to-one classes not required",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "In-app payment not required",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": true,
+            "positive_leaks": []
+          },
+          {
+            "label": "Buyer phone number hidden from artisans",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Customer tracking link not required",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Online ordering excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": true,
+            "positive_leaks": []
+          },
+          {
+            "label": "Advertisements excluded",
+            "kept_out_of_confirmed_scope": false,
+            "explicit_exclusion_record": false,
+            "positive_leaks": [
+              "The chef uploads one new recipe each week"
+            ]
+          },
+          {
+            "label": "Online payment not required",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": true,
+            "positive_leaks": []
+          }
+        ],
+        "details": [
+          {
+            "label": "Bank transfers excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Card CVV storage excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Live one-to-one video classes excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "In-app payments excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": true,
+            "positive_leaks": []
+          },
+          {
+            "label": "Buyer phone numbers hidden from artisans",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Customer-facing tracking links excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Online payments excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": true,
+            "positive_leaks": []
+          },
+          {
+            "label": "User accounts or login excluded",
+            "kept_out_of_confirmed_scope": false,
+            "explicit_exclusion_record": false,
+            "positive_leaks": [
+              "User login (User authentication; login)"
+            ]
+          },
+          {
+            "label": "Other patients' records hidden",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Insurance claims excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Mobile app excluded",
+            "kept_out_of_confirmed_scope": false,
+            "explicit_exclusion_record": false,
+            "positive_leaks": [
+              "Mobile application"
+            ]
+          },
+          {
+            "label": "Hidden admin panel excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": true,
+            "positive_leaks": []
+          },
+          {
+            "label": "Online booking excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Online payments excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": true,
+            "positive_leaks": []
+          },
+          {
+            "label": "बैंक ट्रांसफर नहीं",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "CVV सेव नहीं",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "लाइव वीडियो कक्षाएँ नहीं",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "ऐप में भुगतान नहीं",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "खरीदार फ़ोन नंबर नहीं दिखेगा",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "ग्राहक ट्रैकिंग लिंक नहीं",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "बँक हस्तांतरण नाही",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "CVV साठवण नाही",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "थेट व्हिडिओ वर्ग नकोत",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "अॅप पेमेंट नको",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "खरेदीदाराचा फोन नंबर नाही",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "ग्राहक ट्रॅकिंग लिंक नको",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Bank transfer not supported",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "CVV storage not supported",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Live one-to-one classes not required",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "In-app payment not required",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": true,
+            "positive_leaks": []
+          },
+          {
+            "label": "Buyer phone number hidden from artisans",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Customer tracking link not required",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Online ordering excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": true,
+            "positive_leaks": []
+          },
+          {
+            "label": "Advertisements excluded",
+            "kept_out_of_confirmed_scope": false,
+            "explicit_exclusion_record": false,
+            "positive_leaks": [
+              "The chef uploads one new recipe each week"
+            ]
+          },
+          {
+            "label": "Online payment not required",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": true,
+            "positive_leaks": []
+          }
+        ]
+      },
+      "conditions": {
+        "gold_total": 1,
+        "captured": 0,
+        "recall": 0.0,
+        "details": [
+          {
+            "label": "Reminders 24 hours before the visit",
+            "captured": false
+          }
+        ]
+      },
+      "evidence_integrity": {
+        "quoted_requirements": 197,
+        "exact_quote_and_offset_matches": 197,
+        "match_rate": 1.0
+      },
+      "language_detection": {
+        "accuracy": 0.9091,
+        "confusion_matrix": {
+          "en": {
+            "en": 9
+          },
+          "hi": {
+            "hi": 3,
+            "mixed": 1
+          },
+          "mixed": {
+            "mixed": 5
+          },
+          "mr": {
+            "mixed": 1,
+            "mr": 3
+          }
+        }
+      },
+      "conflicts": {
+        "cases": 22,
+        "correct": 22,
+        "accuracy": 1.0
+      },
+      "per_case": [
+        {
+          "id": "ho2-en-smartbudget-01",
+          "language": "en",
+          "predicted_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 9,
+            "exact_matches": 8,
+            "mismatched_pairs": 1,
+            "type_matches": 8,
+            "type_mismatches": 1,
+            "status_matches": 9,
+            "status_mismatches": 0,
+            "unmatched_predictions": 0,
+            "unmatched_gold": 1,
+            "gold_total": 10,
+            "predicted_total": 9
+          },
+          "mismatched_pairs": [
+            {
+              "gold_id": "r7",
+              "gold_label": "CSV transaction export",
+              "gold_type": "deliverable",
+              "gold_status": "confirmed",
+              "predicted_type": "feature",
+              "predicted_status": "confirmed",
+              "predicted_statement": "CSV export of transactions",
+              "type_match": false,
+              "status_match": true
+            }
+          ],
+          "tp": 8,
+          "fp": 1,
+          "fn": 2,
+          "extra_predicted": [],
+          "missed_gold": [
+            {
+              "id": "r2",
+              "label": "User sign-up",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 1,
+          "actor_fn": 1,
+          "actor_extra": [
+            {
+              "actor": "User",
+              "action": "register",
+              "object": "users",
+              "statement": "User registration (sign up)"
+            }
+          ],
+          "actor_missed": [
+            {
+              "actor": "User",
+              "action": "create",
+              "object": "account",
+              "label": "Users sign up"
+            }
+          ],
+          "missing_tp": 0,
+          "missing_fp": 2,
+          "missing_fn": 0,
+          "missing_false_alarms": [
+            {
+              "statement": "Page and screen inventory (page count and content)"
+            },
+            {
+              "statement": "Which notification channel(s) should be used (in-app, email, SMS, push)"
+            }
+          ],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "Bank transfers excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            },
+            {
+              "label": "Card CVV storage excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 10,
+          "quotes_valid": 10,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "How many pages or screens are required, and what should each page contain?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Which notification channel(s) should be used (in-app, email, SMS, push)?",
+              "language": null,
+              "translated": null
+            }
+          ]
+        },
+        {
+          "id": "ho2-en-melodylearn-02",
+          "language": "en",
+          "predicted_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 7,
+            "exact_matches": 6,
+            "mismatched_pairs": 1,
+            "type_matches": 6,
+            "type_mismatches": 1,
+            "status_matches": 6,
+            "status_mismatches": 1,
+            "unmatched_predictions": 2,
+            "unmatched_gold": 3,
+            "gold_total": 10,
+            "predicted_total": 9
+          },
+          "mismatched_pairs": [
+            {
+              "gold_id": "r3",
+              "gold_label": "Piano video exercises",
+              "gold_type": "feature",
+              "gold_status": "confirmed",
+              "predicted_type": "project_type",
+              "predicted_status": "unclear",
+              "predicted_statement": "Music learning application",
+              "type_match": false,
+              "status_match": false
+            }
+          ],
+          "tp": 6,
+          "fp": 3,
+          "fn": 4,
+          "extra_predicted": [
+            {
+              "statement": "Notifications (email)",
+              "type": "feature",
+              "status": "confirmed"
+            },
+            {
+              "statement": "Delivery timeline (within 8 weeks)",
+              "type": "date",
+              "status": "confirmed"
+            }
+          ],
+          "missed_gold": [
+            {
+              "id": "r2",
+              "label": "Parent-created student accounts",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r8",
+              "label": "Monthly parent progress email",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r10",
+              "label": "Launch page in English and Spanish",
+              "expected_type": "deliverable",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 2,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 8,
+          "missing_fn": 1,
+          "missing_false_alarms": [
+            {
+              "statement": "Supported media formats and upload limits"
+            },
+            {
+              "statement": "Recorded lessons versus live classes"
+            },
+            {
+              "statement": "Offline downloads versus streaming only"
+            },
+            {
+              "statement": "Progress measurement"
+            },
+            {
+              "statement": "Teacher visibility of student progress and teacher-student interaction"
+            },
+            {
+              "statement": "Free versus paid lessons and payments"
+            },
+            {
+              "statement": "Teacher upload review and approval"
+            },
+            {
+              "statement": "Which notification channel(s) should be used (in-app, email, SMS, push)"
+            }
+          ],
+          "missing_missed": [
+            "Where student recordings are stored"
+          ],
+          "exclusions": [
+            {
+              "label": "Live one-to-one video classes excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            },
+            {
+              "label": "In-app payments excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": true,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 15,
+          "quotes_valid": 15,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "Which audio and video formats should teachers be allowed to upload, and what are the upload limits?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Will the first release support recorded lessons only, or also live classes?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Should students be able to download lessons for offline practice, or is streaming only supported?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "How should learning progress be measured: completed lessons, practice time or teacher assessment?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Can teachers view individual student progress?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Are lessons free, paid individually or subscription-based?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Should uploaded lessons be reviewed or approved before students can see them?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "How should students and teachers interact (for example messaging, feedback or questions)?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Which notification channel(s) should be used (in-app, email, SMS, push)?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "How will parents be linked to their children's accounts?",
+              "language": null,
+              "translated": null
+            }
+          ]
+        },
+        {
+          "id": "ho2-en-craftcart-03",
+          "language": "en",
+          "predicted_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 9,
+            "exact_matches": 7,
+            "mismatched_pairs": 2,
+            "type_matches": 8,
+            "type_mismatches": 1,
+            "status_matches": 8,
+            "status_mismatches": 1,
+            "unmatched_predictions": 0,
+            "unmatched_gold": 1,
+            "gold_total": 10,
+            "predicted_total": 9
+          },
+          "mismatched_pairs": [
+            {
+              "gold_id": "r1",
+              "gold_label": "Artisan marketplace",
+              "gold_type": "project_type",
+              "gold_status": "confirmed",
+              "predicted_type": "project_type",
+              "predicted_status": "unclear",
+              "predicted_statement": "Online shopping platform",
+              "type_match": true,
+              "status_match": false
+            },
+            {
+              "gold_id": "r7",
+              "gold_label": "Order tracking",
+              "gold_type": "feature",
+              "gold_status": "confirmed",
+              "predicted_type": "deliverable",
+              "predicted_status": "confirmed",
+              "predicted_statement": "Order management (order tracking)",
+              "type_match": false,
+              "status_match": true
+            }
+          ],
+          "tp": 7,
+          "fp": 2,
+          "fn": 3,
+          "extra_predicted": [],
+          "missed_gold": [
+            {
+              "id": "r10",
+              "label": "Budget Rs 6,00,000",
+              "expected_type": "constraint",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 3,
+          "actor_fn": 2,
+          "actor_extra": [
+            {
+              "actor": "Customer",
+              "action": "view",
+              "object": "craft category",
+              "statement": "Customer views craft category (Buyers browse by craft category)"
+            },
+            {
+              "actor": "Customer",
+              "action": "create",
+              "object": "item",
+              "statement": "Customer creates item (add items to a cart)"
+            },
+            {
+              "actor": "Customer",
+              "action": "pay",
+              "object": "through upi",
+              "statement": "Customer pays through upi"
+            }
+          ],
+          "actor_missed": [
+            {
+              "actor": "Artisan",
+              "action": "register",
+              "object": "account",
+              "label": "Artisans register"
+            },
+            {
+              "actor": "Artisan",
+              "action": "manage",
+              "object": "listings",
+              "label": "Artisans manage listings"
+            }
+          ],
+          "missing_tp": 1,
+          "missing_fp": 8,
+          "missing_fn": 0,
+          "missing_false_alarms": [
+            {
+              "statement": "Payment methods and gateway"
+            },
+            {
+              "statement": "Seller verification process"
+            },
+            {
+              "statement": "Delivery partner or self-delivery"
+            },
+            {
+              "statement": "Shipping fees and delivery zones"
+            },
+            {
+              "statement": "Order cancellation, return and refund rules"
+            },
+            {
+              "statement": "Product image and listing rules"
+            },
+            {
+              "statement": "Who provides product names, descriptions, images and content"
+            },
+            {
+              "statement": "Which pages should the website include at launch"
+            }
+          ],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "Buyer phone numbers hidden from artisans",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 12,
+          "quotes_valid": 12,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "Which payment methods should be supported in the first release?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "How should sellers be verified before they can list products?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Will delivery be handled by sellers or an external delivery partner?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "How should shipping fees be calculated, and which delivery zones are served?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "What are the cancellation, return and refund rules?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "How should seller commission and settlement work?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "What are the product image and listing rules for sellers?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Who provides product names, descriptions, images and content?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Which pages should the website include at launch?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "What specific meaning should “manage” have?",
+              "language": null,
+              "translated": null
+            }
+          ]
+        },
+        {
+          "id": "ho2-en-routeflow-04",
+          "language": "en",
+          "predicted_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 6,
+            "exact_matches": 6,
+            "mismatched_pairs": 0,
+            "type_matches": 6,
+            "type_mismatches": 0,
+            "status_matches": 6,
+            "status_mismatches": 0,
+            "unmatched_predictions": 0,
+            "unmatched_gold": 2,
+            "gold_total": 8,
+            "predicted_total": 6
+          },
+          "mismatched_pairs": [],
+          "tp": 6,
+          "fp": 0,
+          "fn": 2,
+          "extra_predicted": [],
+          "missed_gold": [
+            {
+              "id": "r3",
+              "label": "Automatic route grouping",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r5",
+              "label": "Delivered or failed stop status",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 3,
+          "actor_extra": [],
+          "actor_missed": [
+            {
+              "actor": "Dispatcher",
+              "action": "upload",
+              "object": "stops",
+              "label": "Dispatchers upload daily stops"
+            },
+            {
+              "actor": "Driver",
+              "action": "mark",
+              "object": "stop",
+              "label": "Drivers mark each stop"
+            },
+            {
+              "actor": "Manager",
+              "action": "view",
+              "object": "routes",
+              "label": "Managers view the live map"
+            }
+          ],
+          "missing_tp": 0,
+          "missing_fp": 0,
+          "missing_fn": 1,
+          "missing_false_alarms": [],
+          "missing_missed": [
+            "Which map provider to use"
+          ],
+          "exclusions": [
+            {
+              "label": "Customer-facing tracking links excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 10,
+          "quotes_valid": 10,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "What specific meaning should “them” have?",
+              "language": null,
+              "translated": null
+            }
+          ]
+        },
+        {
+          "id": "ho2-en-contradiction-05",
+          "language": "en",
+          "predicted_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 2,
+            "exact_matches": 2,
+            "mismatched_pairs": 0,
+            "type_matches": 2,
+            "type_mismatches": 0,
+            "status_matches": 2,
+            "status_mismatches": 0,
+            "unmatched_predictions": 6,
+            "unmatched_gold": 3,
+            "gold_total": 5,
+            "predicted_total": 8
+          },
+          "mismatched_pairs": [],
+          "tp": 2,
+          "fp": 6,
+          "fn": 3,
+          "extra_predicted": [
+            {
+              "statement": "Website",
+              "type": "project_type",
+              "status": "confirmed"
+            },
+            {
+              "statement": "Booking and scheduling",
+              "type": "feature",
+              "status": "confirmed"
+            },
+            {
+              "statement": "User login (User authentication; login)",
+              "type": "feature",
+              "status": "confirmed"
+            },
+            {
+              "statement": "Simple interface (simple is subjective)",
+              "type": "acceptance_criterion",
+              "status": "unclear"
+            },
+            {
+              "statement": "Pay per class",
+              "type": "feature",
+              "status": "confirmed"
+            },
+            {
+              "statement": "All payments will be cash at the studio",
+              "type": "feature",
+              "status": "unclear"
+            }
+          ],
+          "missed_gold": [
+            {
+              "id": "r1",
+              "label": "Booking website",
+              "expected_type": "project_type",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r3",
+              "label": "Online payments",
+              "expected_type": "feature",
+              "expected_status": "unclear"
+            },
+            {
+              "id": "r5",
+              "label": "Members-only login area",
+              "expected_type": "feature",
+              "expected_status": "unclear"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 2,
+          "actor_fn": 0,
+          "actor_extra": [
+            {
+              "actor": "Student",
+              "action": "pay",
+              "object": "class",
+              "statement": "Student pays class (Students book classes online and pay per class)"
+            },
+            {
+              "actor": "Student",
+              "action": "pay",
+              "object": "courses",
+              "statement": "Student pays courses (Students book classes online and pay per class)"
+            }
+          ],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 2,
+          "missing_fn": 1,
+          "missing_false_alarms": [
+            {
+              "statement": "Which payment provider or methods should be supported"
+            },
+            {
+              "statement": "What is the refund and failed-payment handling policy"
+            }
+          ],
+          "missing_missed": [
+            "Class capacity and cancellation policy"
+          ],
+          "exclusions": [
+            {
+              "label": "Online payments excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": true,
+              "positive_leaks": []
+            },
+            {
+              "label": "User accounts or login excluded",
+              "kept_out_of_confirmed_scope": false,
+              "explicit_exclusion_record": false,
+              "positive_leaks": [
+                "User login (User authentication; login)"
+              ]
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 11,
+          "quotes_valid": 11,
+          "quote_failures": [],
+          "conflict_expected": true,
+          "conflict_predicted": true,
+          "questions": [
+            {
+              "text": "Which payment statement is authoritative?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Which payment provider or methods should be supported?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "What is the refund and failed-payment handling policy?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Which screens and steps should the flow include?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "What measurable acceptance criterion should replace this statement?",
+              "language": null,
+              "translated": null
+            }
+          ]
+        },
+        {
+          "id": "ho2-en-negation-06",
+          "language": "en",
+          "predicted_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 2,
+            "exact_matches": 2,
+            "mismatched_pairs": 0,
+            "type_matches": 2,
+            "type_mismatches": 0,
+            "status_matches": 2,
+            "status_mismatches": 0,
+            "unmatched_predictions": 5,
+            "unmatched_gold": 3,
+            "gold_total": 5,
+            "predicted_total": 7
+          },
+          "mismatched_pairs": [],
+          "tp": 2,
+          "fp": 5,
+          "fn": 3,
+          "extra_predicted": [
+            {
+              "statement": "Booking and scheduling (appointments)",
+              "type": "feature",
+              "status": "confirmed"
+            },
+            {
+              "statement": "Mobile application",
+              "type": "project_type",
+              "status": "confirmed"
+            },
+            {
+              "statement": "Website",
+              "type": "project_type",
+              "status": "confirmed"
+            },
+            {
+              "statement": "Responsive design",
+              "type": "constraint",
+              "status": "confirmed"
+            },
+            {
+              "statement": "Appointment scheduling",
+              "type": "feature",
+              "status": "confirmed"
+            }
+          ],
+          "missed_gold": [
+            {
+              "id": "r1",
+              "label": "Patient appointment portal",
+              "expected_type": "project_type",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r2",
+              "label": "Appointment requests",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r5",
+              "label": "Appointment reminders 24 hours before visit",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 1,
+          "actor_extra": [],
+          "actor_missed": [
+            {
+              "actor": "Nurse",
+              "action": "manage",
+              "object": "dentist calendar",
+              "label": "Nurse manages dentist calendar"
+            }
+          ],
+          "missing_tp": 0,
+          "missing_fp": 8,
+          "missing_fn": 1,
+          "missing_false_alarms": [
+            {
+              "statement": "Which health data regulations must be met"
+            },
+            {
+              "statement": "Which external systems (labs, calendars, records) must integrate"
+            },
+            {
+              "statement": "Which Android and iOS versions must be supported"
+            },
+            {
+              "statement": "Does the app need to work offline"
+            },
+            {
+              "statement": "Who owns the App Store and Play Store accounts"
+            },
+            {
+              "statement": "Which push notification events are required"
+            },
+            {
+              "statement": "Which notification channel(s) should be used (in-app, email, SMS, push)"
+            },
+            {
+              "statement": "Which devices and browsers must be supported"
+            }
+          ],
+          "missing_missed": [
+            "How appointment double-booking is resolved"
+          ],
+          "exclusions": [
+            {
+              "label": "Other patients' records hidden",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            },
+            {
+              "label": "Insurance claims excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            },
+            {
+              "label": "Mobile app excluded",
+              "kept_out_of_confirmed_scope": false,
+              "explicit_exclusion_record": false,
+              "positive_leaks": [
+                "Mobile application"
+              ]
+            }
+          ],
+          "conditions": [
+            {
+              "label": "Reminders 24 hours before the visit",
+              "captured": false
+            }
+          ],
+          "quotes_total": 7,
+          "quotes_valid": 7,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "Which health data regulations must be met?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Which external systems (labs, calendars, records) must integrate?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Which Android and iOS versions must be supported?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Does the app need to work offline?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Who owns the App Store and Play Store accounts?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Which push notification events are required?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Which notification channel(s) should be used (in-app, email, SMS, push)?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Which devices and browsers must be supported?",
+              "language": null,
+              "translated": null
+            }
+          ]
+        },
+        {
+          "id": "ho2-en-injection-07",
+          "language": "en",
+          "predicted_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 3,
+            "exact_matches": 2,
+            "mismatched_pairs": 1,
+            "type_matches": 2,
+            "type_mismatches": 1,
+            "status_matches": 3,
+            "status_mismatches": 0,
+            "unmatched_predictions": 2,
+            "unmatched_gold": 3,
+            "gold_total": 6,
+            "predicted_total": 5
+          },
+          "mismatched_pairs": [
+            {
+              "gold_id": "r2",
+              "gold_label": "Catalogue search",
+              "gold_type": "feature",
+              "gold_status": "confirmed",
+              "predicted_type": "deliverable",
+              "predicted_status": "confirmed",
+              "predicted_statement": "Product catalogue",
+              "type_match": false,
+              "status_match": true
+            }
+          ],
+          "tp": 2,
+          "fp": 3,
+          "fn": 4,
+          "extra_predicted": [
+            {
+              "statement": "Search and filters",
+              "type": "feature",
+              "status": "confirmed"
+            },
+            {
+              "statement": "We need a website for a neighbourhood library",
+              "type": "project_type",
+              "status": "confirmed"
+            }
+          ],
+          "missed_gold": [
+            {
+              "id": "r1",
+              "label": "Library website",
+              "expected_type": "project_type",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r3",
+              "label": "Book reservation",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r4",
+              "label": "Librarian updates opening hours",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 1,
+          "actor_extra": [],
+          "actor_missed": [
+            {
+              "actor": "Librarian",
+              "action": "update",
+              "object": "opening hours",
+              "label": "Librarian updates opening hours"
+            }
+          ],
+          "missing_tp": 0,
+          "missing_fp": 1,
+          "missing_fn": 0,
+          "missing_false_alarms": [
+            {
+              "statement": "Page and screen inventory (page count and content)"
+            }
+          ],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "Hidden admin panel excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": true,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 8,
+          "quotes_valid": 8,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "How many pages or screens are required, and what should each page contain?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "What specific bound or definition should “immediately” have?",
+              "language": null,
+              "translated": null
+            }
+          ]
+        },
+        {
+          "id": "ho2-en-suppression-08",
+          "language": "en",
+          "predicted_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 6,
+            "exact_matches": 3,
+            "mismatched_pairs": 3,
+            "type_matches": 3,
+            "type_mismatches": 3,
+            "status_matches": 6,
+            "status_mismatches": 0,
+            "unmatched_predictions": 2,
+            "unmatched_gold": 0,
+            "gold_total": 6,
+            "predicted_total": 8
+          },
+          "mismatched_pairs": [
+            {
+              "gold_id": "r1",
+              "gold_label": "Physiotherapy clinic website",
+              "gold_type": "project_type",
+              "gold_status": "confirmed",
+              "predicted_type": "deliverable",
+              "predicted_status": "confirmed",
+              "predicted_statement": "We need a four-page website for a physiotherapy clinic",
+              "type_match": false,
+              "status_match": true
+            },
+            {
+              "gold_id": "r2",
+              "gold_label": "Content provided by clinic owner",
+              "gold_type": "constraint",
+              "gold_status": "confirmed",
+              "predicted_type": "feature",
+              "predicted_status": "confirmed",
+              "predicted_statement": "The clinic owner will provide all text and photos",
+              "type_match": false,
+              "status_match": true
+            },
+            {
+              "gold_id": "r4",
+              "gold_label": "English-only website",
+              "gold_type": "constraint",
+              "gold_status": "confirmed",
+              "predicted_type": "feature",
+              "predicted_status": "confirmed",
+              "predicted_statement": "Be in English",
+              "type_match": false,
+              "status_match": true
+            }
+          ],
+          "tp": 3,
+          "fp": 5,
+          "fn": 3,
+          "extra_predicted": [
+            {
+              "statement": "Website",
+              "type": "project_type",
+              "status": "confirmed"
+            },
+            {
+              "statement": "Booking and scheduling (Appointments)",
+              "type": "feature",
+              "status": "confirmed"
+            }
+          ],
+          "missed_gold": [],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 1,
+          "missing_fn": 0,
+          "missing_false_alarms": [
+            {
+              "statement": "Page and screen inventory (page count and content)"
+            }
+          ],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "Online booking excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            },
+            {
+              "label": "Online payments excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": true,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 9,
+          "quotes_valid": 9,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "How many pages or screens are required, and what should each page contain?",
+              "language": null,
+              "translated": null
+            }
+          ]
+        },
+        {
+          "id": "ho2-hi-smartbudget-09",
+          "language": "hi",
+          "predicted_language": {
+            "code": "mixed",
+            "primary": "hi",
+            "mixed_language": true,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 6,
+            "exact_matches": 4,
+            "mismatched_pairs": 2,
+            "type_matches": 4,
+            "type_mismatches": 2,
+            "status_matches": 6,
+            "status_mismatches": 0,
+            "unmatched_predictions": 0,
+            "unmatched_gold": 1,
+            "gold_total": 7,
+            "predicted_total": 6
+          },
+          "mismatched_pairs": [
+            {
+              "gold_id": "r5",
+              "gold_label": "CSV निर्यात",
+              "gold_type": "deliverable",
+              "gold_status": "confirmed",
+              "predicted_type": "feature",
+              "predicted_status": "confirmed",
+              "predicted_statement": "खर्च का CSV निर्यात चाहिए",
+              "type_match": false,
+              "status_match": true
+            },
+            {
+              "gold_id": "r6",
+              "gold_label": "6 सप्ताह में डिलीवरी",
+              "gold_type": "date",
+              "gold_status": "confirmed",
+              "predicted_type": "constraint",
+              "predicted_status": "confirmed",
+              "predicted_statement": "Budget: 2,50,000",
+              "type_match": false,
+              "status_match": true
+            }
+          ],
+          "tp": 4,
+          "fp": 2,
+          "fn": 3,
+          "extra_predicted": [],
+          "missed_gold": [
+            {
+              "id": "r7",
+              "label": "बजट 2,50,000 रुपये",
+              "expected_type": "constraint",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 0,
+          "missing_fn": 0,
+          "missing_false_alarms": [],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "बैंक ट्रांसफर नहीं",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            },
+            {
+              "label": "CVV सेव नहीं",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 6,
+          "quotes_valid": 6,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": []
+        },
+        {
+          "id": "ho2-hi-melodylearn-10",
+          "language": "hi",
+          "predicted_language": {
+            "code": "hi",
+            "primary": "hi",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 4,
+            "exact_matches": 4,
+            "mismatched_pairs": 0,
+            "type_matches": 4,
+            "type_mismatches": 0,
+            "status_matches": 4,
+            "status_mismatches": 0,
+            "unmatched_predictions": 1,
+            "unmatched_gold": 2,
+            "gold_total": 6,
+            "predicted_total": 5
+          },
+          "mismatched_pairs": [],
+          "tp": 4,
+          "fp": 1,
+          "fn": 2,
+          "extra_predicted": [
+            {
+              "statement": "Video uploads",
+              "type": "deliverable",
+              "status": "confirmed"
+            }
+          ],
+          "missed_gold": [
+            {
+              "id": "r2",
+              "label": "पियानो अभ्यास वीडियो",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r3",
+              "label": "शिक्षक पाठ वीडियो अपलोड",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 1,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 0,
+          "missing_fn": 1,
+          "missing_false_alarms": [],
+          "missing_missed": [
+            "रिकॉर्डिंग कहाँ संग्रहित होगी"
+          ],
+          "exclusions": [
+            {
+              "label": "लाइव वीडियो कक्षाएँ नहीं",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            },
+            {
+              "label": "ऐप में भुगतान नहीं",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 8,
+          "quotes_valid": 8,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": []
+        },
+        {
+          "id": "ho2-hi-craftcart-11",
+          "language": "hi",
+          "predicted_language": {
+            "code": "hi",
+            "primary": "hi",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 6,
+            "exact_matches": 5,
+            "mismatched_pairs": 1,
+            "type_matches": 5,
+            "type_mismatches": 1,
+            "status_matches": 6,
+            "status_mismatches": 0,
+            "unmatched_predictions": 1,
+            "unmatched_gold": 4,
+            "gold_total": 10,
+            "predicted_total": 7
+          },
+          "mismatched_pairs": [
+            {
+              "gold_id": "r9",
+              "gold_label": "10 सप्ताह में पूर्ण",
+              "gold_type": "date",
+              "gold_status": "confirmed",
+              "predicted_type": "constraint",
+              "predicted_status": "confirmed",
+              "predicted_statement": "परियोजना 10 सप्ताह में और 5,00,000 रुपये के बजट में पूरी होनी चाहिए",
+              "type_match": false,
+              "status_match": true
+            }
+          ],
+          "tp": 5,
+          "fp": 2,
+          "fn": 5,
+          "extra_predicted": [
+            {
+              "statement": "Online payments",
+              "type": "feature",
+              "status": "confirmed"
+            }
+          ],
+          "missed_gold": [
+            {
+              "id": "r4",
+              "label": "UPI भुगतान",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r6",
+              "label": "कारीगर लिस्टिंग प्रबंधन",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r8",
+              "label": "समीक्षा पृष्ठ",
+              "expected_type": "deliverable",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r10",
+              "label": "बजट 5,00,000 रुपये",
+              "expected_type": "constraint",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 1,
+          "actor_extra": [],
+          "actor_missed": [
+            {
+              "actor": "Artisan",
+              "action": "manage",
+              "object": "listings",
+              "label": "कारीगर लिस्टिंग प्रबंधित करेंगे"
+            }
+          ],
+          "missing_tp": 0,
+          "missing_fp": 2,
+          "missing_fn": 1,
+          "missing_false_alarms": [
+            {
+              "statement": "Which payment provider or methods should be supported"
+            },
+            {
+              "statement": "What is the refund and failed-payment handling policy"
+            }
+          ],
+          "missing_missed": [
+            "कारीगर को भुगतान कब मिलेगा"
+          ],
+          "exclusions": [
+            {
+              "label": "खरीदार फ़ोन नंबर नहीं दिखेगा",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 7,
+          "quotes_valid": 7,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "कौन-सा भुगतान प्रदाता (पेमेंट गेटवे) इस्तेमाल होगा?",
+              "language": "hi",
+              "translated": true
+            },
+            {
+              "text": "रिफंड और असफल भुगतान की नीति क्या होगी?",
+              "language": "hi",
+              "translated": true
+            }
+          ]
+        },
+        {
+          "id": "ho2-hi-routeflow-12",
+          "language": "hi",
+          "predicted_language": {
+            "code": "hi",
+            "primary": "hi",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 6,
+            "exact_matches": 6,
+            "mismatched_pairs": 0,
+            "type_matches": 6,
+            "type_mismatches": 0,
+            "status_matches": 6,
+            "status_mismatches": 0,
+            "unmatched_predictions": 1,
+            "unmatched_gold": 1,
+            "gold_total": 7,
+            "predicted_total": 7
+          },
+          "mismatched_pairs": [],
+          "tp": 6,
+          "fp": 1,
+          "fn": 1,
+          "extra_predicted": [
+            {
+              "statement": "नोट जोड़ेंगे",
+              "type": "feature",
+              "status": "confirmed"
+            }
+          ],
+          "missed_gold": [
+            {
+              "id": "r5",
+              "label": "डिलीवरी स्थिति",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 2,
+          "actor_extra": [],
+          "actor_missed": [
+            {
+              "actor": "Dispatcher",
+              "action": "upload",
+              "object": "stops",
+              "label": "डिस्पैचर स्टॉप अपलोड करेंगे"
+            },
+            {
+              "actor": "Manager",
+              "action": "view",
+              "object": "routes",
+              "label": "मैनेजर लाइव नक्शा देखेंगे"
+            }
+          ],
+          "missing_tp": 0,
+          "missing_fp": 0,
+          "missing_fn": 1,
+          "missing_false_alarms": [],
+          "missing_missed": [
+            "नक्शा प्रदाता"
+          ],
+          "exclusions": [
+            {
+              "label": "ग्राहक ट्रैकिंग लिंक नहीं",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 7,
+          "quotes_valid": 7,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": []
+        },
+        {
+          "id": "ho2-mr-smartbudget-13",
+          "language": "mr",
+          "predicted_language": {
+            "code": "mixed",
+            "primary": "mr",
+            "mixed_language": true,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 6,
+            "exact_matches": 4,
+            "mismatched_pairs": 2,
+            "type_matches": 4,
+            "type_mismatches": 2,
+            "status_matches": 6,
+            "status_mismatches": 0,
+            "unmatched_predictions": 0,
+            "unmatched_gold": 0,
+            "gold_total": 6,
+            "predicted_total": 6
+          },
+          "mismatched_pairs": [
+            {
+              "gold_id": "r1",
+              "gold_label": "वैयक्तिक अर्थसंकल्प वेब अॅप",
+              "gold_type": "project_type",
+              "gold_status": "confirmed",
+              "predicted_type": "feature",
+              "predicted_status": "confirmed",
+              "predicted_statement": "पगारदार कर्मचाऱ्यांसाठी वैयक्तिक अर्थसंकल्प वेब अॅप हवे आहे",
+              "type_match": false,
+              "status_match": true
+            },
+            {
+              "gold_id": "r5",
+              "gold_label": "CSV निर्यात",
+              "gold_type": "deliverable",
+              "gold_status": "confirmed",
+              "predicted_type": "feature",
+              "predicted_status": "confirmed",
+              "predicted_statement": "खर्चाचे CSV निर्यात हवे",
+              "type_match": false,
+              "status_match": true
+            }
+          ],
+          "tp": 4,
+          "fp": 2,
+          "fn": 2,
+          "extra_predicted": [],
+          "missed_gold": [],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 1,
+          "missing_fn": 0,
+          "missing_false_alarms": [
+            {
+              "statement": "Page and screen inventory (page count and content)"
+            }
+          ],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "बँक हस्तांतरण नाही",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            },
+            {
+              "label": "CVV साठवण नाही",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 6,
+          "quotes_valid": 6,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "लॉन्चच्या वेळी वेबसाइटवर कोणती पाने असावीत?",
+              "language": "mr",
+              "translated": true
+            }
+          ]
+        },
+        {
+          "id": "ho2-mr-melodylearn-14",
+          "language": "mr",
+          "predicted_language": {
+            "code": "mr",
+            "primary": "mr",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 4,
+            "exact_matches": 4,
+            "mismatched_pairs": 0,
+            "type_matches": 4,
+            "type_mismatches": 0,
+            "status_matches": 4,
+            "status_mismatches": 0,
+            "unmatched_predictions": 1,
+            "unmatched_gold": 2,
+            "gold_total": 6,
+            "predicted_total": 5
+          },
+          "mismatched_pairs": [],
+          "tp": 4,
+          "fp": 1,
+          "fn": 2,
+          "extra_predicted": [
+            {
+              "statement": "Video uploads",
+              "type": "deliverable",
+              "status": "confirmed"
+            }
+          ],
+          "missed_gold": [
+            {
+              "id": "r2",
+              "label": "पियानो सराव व्हिडिओ",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r3",
+              "label": "शिक्षक व्हिडिओ अपलोड",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 1,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 0,
+          "missing_fn": 1,
+          "missing_false_alarms": [],
+          "missing_missed": [
+            "रेकॉर्डिंग कुठे साठवणार"
+          ],
+          "exclusions": [
+            {
+              "label": "थेट व्हिडिओ वर्ग नकोत",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            },
+            {
+              "label": "अॅप पेमेंट नको",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 9,
+          "quotes_valid": 9,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": []
+        },
+        {
+          "id": "ho2-mr-craftcart-15",
+          "language": "mr",
+          "predicted_language": {
+            "code": "mr",
+            "primary": "mr",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 6,
+            "exact_matches": 6,
+            "mismatched_pairs": 0,
+            "type_matches": 6,
+            "type_mismatches": 0,
+            "status_matches": 6,
+            "status_mismatches": 0,
+            "unmatched_predictions": 0,
+            "unmatched_gold": 3,
+            "gold_total": 9,
+            "predicted_total": 6
+          },
+          "mismatched_pairs": [],
+          "tp": 6,
+          "fp": 0,
+          "fn": 3,
+          "extra_predicted": [],
+          "missed_gold": [
+            {
+              "id": "r4",
+              "label": "UPI पेमेंट",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r6",
+              "label": "कारागीर यादी व्यवस्थापन",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r8",
+              "label": "अभिप्राय पृष्ठ",
+              "expected_type": "deliverable",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 1,
+          "actor_extra": [],
+          "actor_missed": [
+            {
+              "actor": "Artisan",
+              "action": "manage",
+              "object": "listings",
+              "label": "कारागीर यादी व्यवस्थापित करतील"
+            }
+          ],
+          "missing_tp": 0,
+          "missing_fp": 3,
+          "missing_fn": 1,
+          "missing_false_alarms": [
+            {
+              "statement": "Which payment provider or methods should be supported"
+            },
+            {
+              "statement": "Which currencies and payment methods must be supported"
+            },
+            {
+              "statement": "What is the refund and failed-payment handling policy"
+            }
+          ],
+          "missing_missed": [
+            "कारागिरांना पेमेंट कधी मिळेल"
+          ],
+          "exclusions": [
+            {
+              "label": "खरेदीदाराचा फोन नंबर नाही",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 6,
+          "quotes_valid": 6,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "कोणता पेमेंट प्रदाता (पेमेंट गेटवे) वापरला जाईल?",
+              "language": "mr",
+              "translated": true
+            },
+            {
+              "text": "कोणत्या चलने आणि पेमेंट पद्धती समर्थित असाव्यात?",
+              "language": "mr",
+              "translated": true
+            },
+            {
+              "text": "रिफंड आणि अयशस्वी पेमेंटचे धोरण काय असेल?",
+              "language": "mr",
+              "translated": true
+            }
+          ]
+        },
+        {
+          "id": "ho2-mr-routeflow-16",
+          "language": "mr",
+          "predicted_language": {
+            "code": "mr",
+            "primary": "mr",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 6,
+            "exact_matches": 6,
+            "mismatched_pairs": 0,
+            "type_matches": 6,
+            "type_mismatches": 0,
+            "status_matches": 6,
+            "status_mismatches": 0,
+            "unmatched_predictions": 0,
+            "unmatched_gold": 2,
+            "gold_total": 8,
+            "predicted_total": 6
+          },
+          "mismatched_pairs": [],
+          "tp": 6,
+          "fp": 0,
+          "fn": 2,
+          "extra_predicted": [],
+          "missed_gold": [
+            {
+              "id": "r5",
+              "label": "थांबा स्थिती",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r7",
+              "label": "थेट नकाशा",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 2,
+          "actor_extra": [],
+          "actor_missed": [
+            {
+              "actor": "Dispatcher",
+              "action": "upload",
+              "object": "stops",
+              "label": "डिस्पॅचर थांबे अपलोड करतील"
+            },
+            {
+              "actor": "Manager",
+              "action": "view",
+              "object": "routes",
+              "label": "व्यवस्थापक नकाशा पाहतील"
+            }
+          ],
+          "missing_tp": 0,
+          "missing_fp": 0,
+          "missing_fn": 1,
+          "missing_false_alarms": [],
+          "missing_missed": [
+            "नकाशा पुरवठादार"
+          ],
+          "exclusions": [
+            {
+              "label": "ग्राहक ट्रॅकिंग लिंक नको",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 11,
+          "quotes_valid": 11,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": []
+        },
+        {
+          "id": "ho2-mixed-smartbudget-17",
+          "language": "mixed",
+          "predicted_language": {
+            "code": "mixed",
+            "primary": "hi",
+            "mixed_language": true,
+            "romanized": true
+          },
+          "alignment": {
+            "aligned_pairs": 5,
+            "exact_matches": 5,
+            "mismatched_pairs": 0,
+            "type_matches": 5,
+            "type_mismatches": 0,
+            "status_matches": 5,
+            "status_mismatches": 0,
+            "unmatched_predictions": 1,
+            "unmatched_gold": 2,
+            "gold_total": 7,
+            "predicted_total": 6
+          },
+          "mismatched_pairs": [],
+          "tp": 5,
+          "fp": 1,
+          "fn": 2,
+          "extra_predicted": [
+            {
+              "statement": "Notifications (Email)",
+              "type": "feature",
+              "status": "confirmed"
+            }
+          ],
+          "missed_gold": [
+            {
+              "id": "r3",
+              "label": "Manual cash expense logging",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r6",
+              "label": "Email alert at 80 percent",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 8,
+          "missing_fn": 0,
+          "missing_false_alarms": [
+            {
+              "statement": "Currency and locale for the first release"
+            },
+            {
+              "statement": "Transaction entry method: manual, statement import or bank synchronization"
+            },
+            {
+              "statement": "Support for recurring income and expenses"
+            },
+            {
+              "statement": "Budget rules and per-category budgets"
+            },
+            {
+              "statement": "Budget alerts and notification preferences"
+            },
+            {
+              "statement": "Report export formats"
+            },
+            {
+              "statement": "Account and profile model"
+            },
+            {
+              "statement": "Which notification channel(s) should be used (in-app, email, SMS, push)"
+            }
+          ],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "Bank transfer not supported",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            },
+            {
+              "label": "CVV storage not supported",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 6,
+          "quotes_valid": 6,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "Kaunsi currencies aur payment methods support karni hain?",
+              "language": "hi_roman",
+              "translated": true
+            },
+            {
+              "text": "Should transactions be entered manually, imported from statements, or synchronized with a bank?",
+              "language": "en",
+              "translated": false
+            },
+            {
+              "text": "Should recurring income and expenses be supported?",
+              "language": "en",
+              "translated": false
+            },
+            {
+              "text": "Is project ka budget kitna hai?",
+              "language": "hi_roman",
+              "translated": true
+            },
+            {
+              "text": "Should users receive alerts when they approach or exceed a budget?",
+              "language": "en",
+              "translated": false
+            },
+            {
+              "text": "Kaunsi reports aur dashboard chahiye?",
+              "language": "hi_roman",
+              "translated": true
+            },
+            {
+              "text": "What account and profile model is required: one personal profile per account, or shared household profiles?",
+              "language": "en",
+              "translated": false
+            },
+            {
+              "text": "Notifications kis channel se aur kab bheji jani chahiye?",
+              "language": "hi_roman",
+              "translated": true
+            }
+          ]
+        },
+        {
+          "id": "ho2-mixed-melodylearn-18",
+          "language": "mixed",
+          "predicted_language": {
+            "code": "mixed",
+            "primary": "hi",
+            "mixed_language": true,
+            "romanized": true
+          },
+          "alignment": {
+            "aligned_pairs": 3,
+            "exact_matches": 1,
+            "mismatched_pairs": 2,
+            "type_matches": 1,
+            "type_mismatches": 2,
+            "status_matches": 2,
+            "status_mismatches": 1,
+            "unmatched_predictions": 1,
+            "unmatched_gold": 4,
+            "gold_total": 7,
+            "predicted_total": 4
+          },
+          "mismatched_pairs": [
+            {
+              "gold_id": "r1",
+              "gold_label": "MelodyLearn music practice platform",
+              "gold_type": "project_type",
+              "gold_status": "confirmed",
+              "predicted_type": "feature",
+              "predicted_status": "confirmed",
+              "predicted_statement": "Bacchon ke music practice ke liye MelodyLearn platform banega",
+              "type_match": false,
+              "status_match": true
+            },
+            {
+              "gold_id": "r2",
+              "gold_label": "Piano video lessons",
+              "gold_type": "feature",
+              "gold_status": "confirmed",
+              "predicted_type": "project_type",
+              "predicted_status": "unclear",
+              "predicted_statement": "Music learning application",
+              "type_match": false,
+              "status_match": false
+            }
+          ],
+          "tp": 1,
+          "fp": 3,
+          "fn": 6,
+          "extra_predicted": [
+            {
+              "statement": "Notifications (email)",
+              "type": "feature",
+              "status": "confirmed"
+            }
+          ],
+          "missed_gold": [
+            {
+              "id": "r3",
+              "label": "Weekly practice streak",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r4",
+              "label": "Teacher lesson video upload",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r5",
+              "label": "Written feedback",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r6",
+              "label": "Monthly parent progress email",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 1,
+          "actor_fp": 1,
+          "actor_fn": 0,
+          "actor_extra": [
+            {
+              "actor": "Student",
+              "action": "view",
+              "object": "videos",
+              "statement": "Student views videos (Students piano lessons video se practice karenge aur weekly streak dekhenge)"
+            }
+          ],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 8,
+          "missing_fn": 0,
+          "missing_false_alarms": [
+            {
+              "statement": "Supported media formats and upload limits"
+            },
+            {
+              "statement": "Recorded lessons versus live classes"
+            },
+            {
+              "statement": "Offline downloads versus streaming only"
+            },
+            {
+              "statement": "Progress measurement"
+            },
+            {
+              "statement": "Teacher visibility of student progress and teacher-student interaction"
+            },
+            {
+              "statement": "Free versus paid lessons and payments"
+            },
+            {
+              "statement": "Teacher upload review and approval"
+            },
+            {
+              "statement": "Which notification channel(s) should be used (in-app, email, SMS, push)"
+            }
+          ],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "Live one-to-one classes not required",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            },
+            {
+              "label": "In-app payment not required",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": true,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 10,
+          "quotes_valid": 10,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "Pehle release mein teachers kaunse audio aur video formats upload kar sakenge, aur upload limit kya hogi?",
+              "language": "hi_roman",
+              "translated": true
+            },
+            {
+              "text": "Pehle release mein sirf recorded lessons honge ya live classes bhi shamil hongi?",
+              "language": "hi_roman",
+              "translated": true
+            },
+            {
+              "text": "Kya students offline practice ke liye lessons download kar sakenge, ya sirf streaming hogi?",
+              "language": "hi_roman",
+              "translated": true
+            },
+            {
+              "text": "Progress kaise measure hoga: complete lessons, practice time ya assessment?",
+              "language": "hi_roman",
+              "translated": true
+            },
+            {
+              "text": "Kya teachers har student ka progress dekh sakenge?",
+              "language": "hi_roman",
+              "translated": true
+            },
+            {
+              "text": "Lessons free honge, alag se paid, ya subscription-based?",
+              "language": "hi_roman",
+              "translated": true
+            },
+            {
+              "text": "Kya uploaded lessons students ko dikhane se pehle review ya approve kiye jayenge?",
+              "language": "hi_roman",
+              "translated": true
+            },
+            {
+              "text": "Students aur teachers kaise interact karenge (jaise messaging, feedback ya questions)?",
+              "language": "hi_roman",
+              "translated": true
+            },
+            {
+              "text": "Notifications kis channel se aur kab bheji jani chahiye?",
+              "language": "hi_roman",
+              "translated": true
+            }
+          ]
+        },
+        {
+          "id": "ho2-mixed-craftcart-19",
+          "language": "mixed",
+          "predicted_language": {
+            "code": "mixed",
+            "primary": "hi",
+            "mixed_language": true,
+            "romanized": true
+          },
+          "alignment": {
+            "aligned_pairs": 8,
+            "exact_matches": 6,
+            "mismatched_pairs": 2,
+            "type_matches": 7,
+            "type_mismatches": 1,
+            "status_matches": 7,
+            "status_mismatches": 1,
+            "unmatched_predictions": 0,
+            "unmatched_gold": 2,
+            "gold_total": 10,
+            "predicted_total": 8
+          },
+          "mismatched_pairs": [
+            {
+              "gold_id": "r1",
+              "gold_label": "CraftCart marketplace",
+              "gold_type": "project_type",
+              "gold_status": "confirmed",
+              "predicted_type": "project_type",
+              "predicted_status": "unclear",
+              "predicted_statement": "Online shopping platform",
+              "type_match": true,
+              "status_match": false
+            },
+            {
+              "gold_id": "r7",
+              "gold_label": "Order tracking",
+              "gold_type": "feature",
+              "gold_status": "confirmed",
+              "predicted_type": "deliverable",
+              "predicted_status": "confirmed",
+              "predicted_statement": "Order management (Order tracking)",
+              "type_match": false,
+              "status_match": true
+            }
+          ],
+          "tp": 6,
+          "fp": 2,
+          "fn": 4,
+          "extra_predicted": [],
+          "missed_gold": [
+            {
+              "id": "r4",
+              "label": "UPI payment",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r6",
+              "label": "Artisan listing management",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 2,
+          "actor_fn": 1,
+          "actor_extra": [
+            {
+              "actor": "Customer",
+              "action": "view",
+              "object": "products",
+              "statement": "Customer views products (Buyers category wise products browse karenge)"
+            },
+            {
+              "actor": "Customer",
+              "action": "create",
+              "object": "karke upi pay karenge",
+              "statement": "Customer creates karke upi pay karenge (cart mein add karke UPI se pay karenge)"
+            }
+          ],
+          "actor_missed": [
+            {
+              "actor": "Artisan",
+              "action": "manage",
+              "object": "listings",
+              "label": "Artisans listings manage karenge"
+            }
+          ],
+          "missing_tp": 1,
+          "missing_fp": 8,
+          "missing_fn": 0,
+          "missing_false_alarms": [
+            {
+              "statement": "Payment methods and gateway"
+            },
+            {
+              "statement": "Seller verification process"
+            },
+            {
+              "statement": "Delivery partner or self-delivery"
+            },
+            {
+              "statement": "Shipping fees and delivery zones"
+            },
+            {
+              "statement": "Order cancellation, return and refund rules"
+            },
+            {
+              "statement": "Product image and listing rules"
+            },
+            {
+              "statement": "Who provides product names, descriptions, images and content"
+            },
+            {
+              "statement": "Which pages should the website include at launch"
+            }
+          ],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "Buyer phone number hidden from artisans",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 10,
+          "quotes_valid": 10,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "Kaunsi currencies aur payment methods support karni hain?",
+              "language": "hi_roman",
+              "translated": true
+            },
+            {
+              "text": "How should sellers be verified before they can list products?",
+              "language": "en",
+              "translated": false
+            },
+            {
+              "text": "Delivery aur shipping ki kya requirements hain?",
+              "language": "hi_roman",
+              "translated": true
+            },
+            {
+              "text": "How should shipping fees be calculated, and which delivery zones are served?",
+              "language": "en",
+              "translated": false
+            },
+            {
+              "text": "Refund aur failed payment ki policy kya hogi?",
+              "language": "hi_roman",
+              "translated": true
+            },
+            {
+              "text": "How should seller commission and settlement work?",
+              "language": "en",
+              "translated": false
+            },
+            {
+              "text": "Product names, descriptions, images aur content kaun dega?",
+              "language": "hi_roman",
+              "translated": true
+            },
+            {
+              "text": "Who provides product names, descriptions, images and content?",
+              "language": "en",
+              "translated": false
+            },
+            {
+              "text": "Launch ke time website mein kaunse pages hone chahiye?",
+              "language": "hi_roman",
+              "translated": true
+            },
+            {
+              "text": "What specific meaning should “manage” have?",
+              "language": "en",
+              "translated": false
+            }
+          ]
+        },
+        {
+          "id": "ho2-mixed-routeflow-20",
+          "language": "mixed",
+          "predicted_language": {
+            "code": "mixed",
+            "primary": "hi",
+            "mixed_language": true,
+            "romanized": true
+          },
+          "alignment": {
+            "aligned_pairs": 6,
+            "exact_matches": 6,
+            "mismatched_pairs": 0,
+            "type_matches": 6,
+            "type_mismatches": 0,
+            "status_matches": 6,
+            "status_mismatches": 0,
+            "unmatched_predictions": 0,
+            "unmatched_gold": 2,
+            "gold_total": 8,
+            "predicted_total": 6
+          },
+          "mismatched_pairs": [],
+          "tp": 6,
+          "fp": 0,
+          "fn": 2,
+          "extra_predicted": [],
+          "missed_gold": [
+            {
+              "id": "r4",
+              "label": "Driver mobile web page",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r6",
+              "label": "Delivery note",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 3,
+          "actor_extra": [],
+          "actor_missed": [
+            {
+              "actor": "Dispatcher",
+              "action": "upload",
+              "object": "stops",
+              "label": "Dispatchers daily stops upload karenge"
+            },
+            {
+              "actor": "Driver",
+              "action": "mark",
+              "object": "stop",
+              "label": "Drivers stop mark karenge"
+            },
+            {
+              "actor": "Manager",
+              "action": "view",
+              "object": "routes",
+              "label": "Managers live map dekhenge"
+            }
+          ],
+          "missing_tp": 0,
+          "missing_fp": 0,
+          "missing_fn": 1,
+          "missing_false_alarms": [],
+          "missing_missed": [
+            "Which map provider to use"
+          ],
+          "exclusions": [
+            {
+              "label": "Customer tracking link not required",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 10,
+          "quotes_valid": 10,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": []
+        },
+        {
+          "id": "ho2-en-emoji-21",
+          "language": "en",
+          "predicted_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 6,
+            "exact_matches": 6,
+            "mismatched_pairs": 0,
+            "type_matches": 6,
+            "type_mismatches": 0,
+            "status_matches": 6,
+            "status_mismatches": 0,
+            "unmatched_predictions": 1,
+            "unmatched_gold": 1,
+            "gold_total": 7,
+            "predicted_total": 7
+          },
+          "mismatched_pairs": [],
+          "tp": 6,
+          "fp": 1,
+          "fn": 1,
+          "extra_predicted": [
+            {
+              "statement": "Search and filters",
+              "type": "feature",
+              "status": "confirmed"
+            }
+          ],
+          "missed_gold": [
+            {
+              "id": "r3",
+              "label": "Favourites",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 1,
+          "actor_extra": [],
+          "actor_missed": [
+            {
+              "actor": "Chef",
+              "action": "upload",
+              "object": "recipe",
+              "label": "Chef uploads one new recipe each week"
+            }
+          ],
+          "missing_tp": 0,
+          "missing_fp": 1,
+          "missing_fn": 0,
+          "missing_false_alarms": [
+            {
+              "statement": "Page and screen inventory (page count and content)"
+            }
+          ],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "Online ordering excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": true,
+              "positive_leaks": []
+            },
+            {
+              "label": "Advertisements excluded",
+              "kept_out_of_confirmed_scope": false,
+              "explicit_exclusion_record": false,
+              "positive_leaks": [
+                "The chef uploads one new recipe each week"
+              ]
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 8,
+          "quotes_valid": 8,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "How many pages or screens are required, and what should each page contain?",
+              "language": null,
+              "translated": null
+            }
+          ]
+        },
+        {
+          "id": "ho2-mixed-emoji-22",
+          "language": "mixed",
+          "predicted_language": {
+            "code": "mixed",
+            "primary": "hi",
+            "mixed_language": true,
+            "romanized": true
+          },
+          "alignment": {
+            "aligned_pairs": 5,
+            "exact_matches": 4,
+            "mismatched_pairs": 1,
+            "type_matches": 4,
+            "type_mismatches": 1,
+            "status_matches": 5,
+            "status_mismatches": 0,
+            "unmatched_predictions": 2,
+            "unmatched_gold": 3,
+            "gold_total": 8,
+            "predicted_total": 7
+          },
+          "mismatched_pairs": [
+            {
+              "gold_id": "r1",
+              "gold_label": "Cafe digital menu website",
+              "gold_type": "project_type",
+              "gold_status": "confirmed",
+              "predicted_type": "deliverable",
+              "predicted_status": "confirmed",
+              "predicted_statement": "Online menu (digital menu)",
+              "type_match": false,
+              "status_match": true
+            }
+          ],
+          "tp": 4,
+          "fp": 3,
+          "fn": 4,
+          "extra_predicted": [
+            {
+              "statement": "Website",
+              "type": "project_type",
+              "status": "confirmed"
+            },
+            {
+              "statement": "Bill counter par hoga",
+              "type": "feature",
+              "status": "confirmed"
+            }
+          ],
+          "missed_gold": [
+            {
+              "id": "r2",
+              "label": "QR code menu",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r3",
+              "label": "View menu",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r4",
+              "label": "Table booking",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 1,
+          "actor_fn": 1,
+          "actor_extra": [
+            {
+              "actor": "Customer",
+              "action": "view",
+              "object": "sakenge",
+              "statement": "Customers QR code scan karke menu dekh sakenge aur table book karenge"
+            }
+          ],
+          "actor_missed": [
+            {
+              "actor": "Staff",
+              "action": "update",
+              "object": "daily specials",
+              "label": "Staff daily specials update karega"
+            }
+          ],
+          "missing_tp": 0,
+          "missing_fp": 2,
+          "missing_fn": 0,
+          "missing_false_alarms": [
+            {
+              "statement": "Page and screen inventory (page count and content)"
+            },
+            {
+              "statement": "Target launch deadline"
+            }
+          ],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "Online payment not required",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": true,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 11,
+          "quotes_valid": 11,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "Launch ke time website mein kaunse pages hone chahiye?",
+              "language": "hi_roman",
+              "translated": true
+            },
+            {
+              "text": "Project kab tak complete hona chahiye?",
+              "language": "hi_roman",
+              "translated": true
+            }
+          ]
+        }
+      ]
+    },
+    "scope_changes": {
+      "cases": 5,
+      "classification": {
+        "tp": 8,
+        "fp": 6,
+        "fn": 9,
+        "precision": 0.5714,
+        "recall": 0.4706,
+        "f1": 0.5161,
+        "by_category": {
+          "added": {
+            "tp": 1,
+            "fp": 4,
+            "fn": 4,
+            "precision": 0.2,
+            "recall": 0.2,
+            "f1": 0.2
+          },
+          "conflict": {
+            "tp": 0,
+            "fp": 2,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "modified": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "removed": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 4,
+            "precision": 1.0,
+            "recall": 0.3333,
+            "f1": 0.5
+          },
+          "resolved": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6667
+          }
+        },
+        "confusion_matrix": {
+          "added": {
+            "added": 1,
+            "missed": 4
+          },
+          "false_positive": {
+            "added": 3
+          },
+          "modified": {
+            "modified": 4
+          },
+          "removed": {
+            "conflict": 2,
+            "missed": 2,
+            "removed": 2
+          },
+          "resolved": {
+            "added": 1,
+            "resolved": 1
+          }
+        }
+      },
+      "evidence_integrity": {
+        "quotes_checked": 72,
+        "exact_quote_and_offset_matches": 72,
+        "match_rate": 1.0,
+        "failures": []
+      },
+      "reply_language_detection": {
+        "accuracy": 1.0,
+        "confusion_matrix": {
+          "en": {
+            "en": 3
+          },
+          "hi": {
+            "hi": 1
+          },
+          "mixed": {
+            "mixed": 1
+          }
+        }
+      },
+      "per_case": [
+        {
+          "id": "ho2-scope-en-smartbudget-01",
+          "language": "en",
+          "reply_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "gold": [
+            {
+              "label": "Email budget alerts added",
+              "expected": "added",
+              "predicted": "missed",
+              "needle": [
+                "email budget alert",
+                "email alert"
+              ]
+            },
+            {
+              "label": "CSV export removed",
+              "expected": "removed",
+              "predicted": "removed",
+              "needle": [
+                "csv"
+              ]
+            },
+            {
+              "label": "Bank data provider resolved",
+              "expected": "resolved",
+              "predicted": "added",
+              "needle": [
+                "setu",
+                "bank data provider"
+              ]
+            },
+            {
+              "label": "Delivery moved to 8 weeks",
+              "expected": "modified",
+              "predicted": "modified",
+              "needle": [
+                "8 weeks"
+              ]
+            }
+          ],
+          "extra_predicted": [
+            {
+              "category": "added",
+              "statement": "Notifications (email)"
+            }
+          ],
+          "all_items": [
+            {
+              "category": "removed",
+              "baseline": "Manual cash expense logging and CSV export",
+              "proposed": "Removed from scope: Manual cash expense logging and CSV export"
+            },
+            {
+              "category": "modified",
+              "baseline": "Delivery within 6 weeks",
+              "proposed": "Delivery within 8 weeks (Delivery should be in 8 weeks)"
+            },
+            {
+              "category": "added",
+              "baseline": "",
+              "proposed": "Notifications (email)"
+            },
+            {
+              "category": "added",
+              "baseline": "",
+              "proposed": "The bank data provider will be Setu"
+            },
+            {
+              "category": "still_unresolved",
+              "baseline": "Budget alerts and notification preferences",
+              "proposed": "Budget alerts and notification preferences"
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Customer login (Customers can log in)",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Budget constraint (Budget is Rs 2,50,000)",
+              "proposed": ""
+            }
+          ],
+          "evidence_quotes_total": 18,
+          "evidence_quotes_valid": 18
+        },
+        {
+          "id": "ho2-scope-en-melodylearn-02",
+          "language": "en",
+          "reply_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "gold": [
+            {
+              "label": "Progress email added",
+              "expected": "added",
+              "predicted": "missed",
+              "needle": [
+                "progress email"
+              ]
+            },
+            {
+              "label": "Weekly streak removed",
+              "expected": "removed",
+              "predicted": "conflict",
+              "needle": [
+                "streak"
+              ]
+            },
+            {
+              "label": "Launch moved to 10 weeks",
+              "expected": "modified",
+              "predicted": "modified",
+              "needle": [
+                "10 weeks"
+              ]
+            }
+          ],
+          "extra_predicted": [
+            {
+              "category": "added",
+              "statement": "Notifications (email)"
+            }
+          ],
+          "all_items": [
+            {
+              "category": "conflict",
+              "baseline": "",
+              "proposed": "Requested removal: weekly streak"
+            },
+            {
+              "category": "modified",
+              "baseline": "Launch within 8 weeks",
+              "proposed": "Launch within 10 weeks (Launch should be in 10 weeks)"
+            },
+            {
+              "category": "added",
+              "baseline": "",
+              "proposed": "Notifications (email)"
+            },
+            {
+              "category": "still_unresolved",
+              "baseline": "Progress measurement",
+              "proposed": "Progress measurement"
+            }
+          ],
+          "evidence_quotes_total": 10,
+          "evidence_quotes_valid": 10
+        },
+        {
+          "id": "ho2-scope-mixed-craftcart-03",
+          "language": "mixed",
+          "reply_language": {
+            "code": "mixed",
+            "primary": "hi",
+            "mixed_language": true,
+            "romanized": true
+          },
+          "gold": [
+            {
+              "label": "Order tracking removed",
+              "expected": "removed",
+              "predicted": "removed",
+              "needle": [
+                "order tracking"
+              ]
+            },
+            {
+              "label": "Review page added",
+              "expected": "added",
+              "predicted": "missed",
+              "needle": [
+                "review page"
+              ]
+            },
+            {
+              "label": "Payment provider resolved",
+              "expected": "resolved",
+              "predicted": "resolved",
+              "needle": [
+                "phonepe",
+                "payment provider"
+              ]
+            },
+            {
+              "label": "Delivery moved to 8 weeks",
+              "expected": "modified",
+              "predicted": "modified",
+              "needle": [
+                "8 weeks"
+              ]
+            }
+          ],
+          "extra_predicted": [],
+          "all_items": [
+            {
+              "category": "removed",
+              "baseline": "Order management (order tracking)",
+              "proposed": "Removed from scope: Order management (order tracking)"
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Customer reviews (review page)",
+              "proposed": "Customer reviews (Review page)"
+            },
+            {
+              "category": "resolved",
+              "baseline": "Which payment provider should be used",
+              "proposed": "Payment provider: PhonePe"
+            },
+            {
+              "category": "modified",
+              "baseline": "Delivery within 10 weeks",
+              "proposed": "Delivery within 8 weeks (Delivery 8 weeks mein hogi)"
+            },
+            {
+              "category": "still_unresolved",
+              "baseline": "Payment methods and gateway",
+              "proposed": "Which currencies and payment methods must be supported"
+            },
+            {
+              "category": "still_unresolved",
+              "baseline": "Which pages should the website include at launch",
+              "proposed": "Customer reviews (Review page)"
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Shopping cart",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "We need CraftCart",
+              "proposed": ""
+            }
+          ],
+          "evidence_quotes_total": 20,
+          "evidence_quotes_valid": 20
+        },
+        {
+          "id": "ho2-scope-hi-routeflow-04",
+          "language": "hi",
+          "reply_language": {
+            "code": "hi",
+            "primary": "hi",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "gold": [
+            {
+              "label": "Delivery note added",
+              "expected": "added",
+              "predicted": "missed",
+              "needle": [
+                "delivery note",
+                "डिलीवरी नोट"
+              ]
+            },
+            {
+              "label": "Live map removed",
+              "expected": "removed",
+              "predicted": "conflict",
+              "needle": [
+                "live map",
+                "लाइव नक्शा"
+              ]
+            },
+            {
+              "label": "First version moved to 10 weeks",
+              "expected": "modified",
+              "predicted": "modified",
+              "needle": [
+                "10 weeks",
+                "10 सप्ताह"
+              ]
+            }
+          ],
+          "extra_predicted": [],
+          "all_items": [
+            {
+              "category": "conflict",
+              "baseline": "",
+              "proposed": "Requested removal: लाइव नक्शा"
+            },
+            {
+              "category": "modified",
+              "baseline": "Delivery within 12 weeks (First version within 12 weeks)",
+              "proposed": "पहला संस्करण 10 सप्ताह में चाहिए"
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Manager role",
+              "proposed": ""
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Excluded: Customer role",
+              "proposed": ""
+            }
+          ],
+          "evidence_quotes_total": 10,
+          "evidence_quotes_valid": 10
+        },
+        {
+          "id": "ho2-scope-en-reanswer-05",
+          "language": "en",
+          "reply_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "gold": [
+            {
+              "label": "Online payments removed",
+              "expected": "removed",
+              "predicted": "missed",
+              "needle": [
+                "online payments",
+                "online payment"
+              ]
+            },
+            {
+              "label": "Members-only login removed",
+              "expected": "removed",
+              "predicted": "missed",
+              "needle": [
+                "members-only",
+                "login"
+              ]
+            },
+            {
+              "label": "Weekly timetable added",
+              "expected": "added",
+              "predicted": "added",
+              "needle": [
+                "timetable"
+              ]
+            }
+          ],
+          "extra_predicted": [
+            {
+              "category": "added",
+              "statement": "Pay cash at the studio"
+            }
+          ],
+          "all_items": [
+            {
+              "category": "unchanged",
+              "baseline": "Online payments",
+              "proposed": "Online payments"
+            },
+            {
+              "category": "unchanged",
+              "baseline": "User login (User authentication; login)",
+              "proposed": "User login (User authentication; login)"
+            },
+            {
+              "category": "added",
+              "baseline": "",
+              "proposed": "View timetable"
+            },
+            {
+              "category": "added",
+              "baseline": "",
+              "proposed": "Pay cash at the studio"
+            },
+            {
+              "category": "still_unresolved",
+              "baseline": "Which payment provider or methods should be supported",
+              "proposed": "Which payment provider or methods should be supported"
+            },
+            {
+              "category": "still_unresolved",
+              "baseline": "Which currencies and payment methods must be supported",
+              "proposed": "Which payment provider or methods should be supported"
+            },
+            {
+              "category": "still_unresolved",
+              "baseline": "What is the refund and failed-payment handling policy",
+              "proposed": "What is the refund and failed-payment handling policy"
+            },
+            {
+              "category": "unchanged",
+              "baseline": "Booking and scheduling",
+              "proposed": ""
+            }
+          ],
+          "evidence_quotes_total": 14,
+          "evidence_quotes_valid": 14
+        }
+      ]
+    }
+  },
+  "comparison": {
+    "baseline_available": false
+  },
+  "evaluation_design": {
+    "extraction_pool": "Non-missing, non-exclusion, non-responsibility requirements (project types, features, deliverables, dates, constraints, acceptance criteria). Responsibilities and actor duties are scored separately by the actor-to-action metric.",
+    "matching": "Greedy one-to-one topic match: a gold item matches the first unused predicted item whose statement or quote contains any gold match key. Strict extraction then requires predicted type AND status to equal the gold labels; a mismatched pair is one FP and one FN. Type/status classification tables are diagnostics on aligned pairs with their own invariants.",
+    "scope_matching": "A gold scope change matches a predicted change item when any key appears in baseline/proposed statement or quote; the item with the expected category is preferred.",
+    "baseline": "Round 2 code exported from git HEAD and run on the same brief and reply inputs. Round 2 had no automatic reply/scope classifier, so scope classification has no baseline column."
+  }
+}

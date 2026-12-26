@@ -35,6 +35,7 @@ FEATURE_RULES: list[tuple[str, str, str, str]] = [
     (r"(?P<quote>\b(?:e[- ]?commerce(?:\s+(?:website|store|platform|application|app|site))?|online\s+(?:store|shop(?:ping)?(?:\s+website)?)|shopping\s+website|web\s+shop)\b)", "ecommerce", "E-commerce website", "project_type"),
     (r"\bportfolio(?:\s+website)?\b", "portfolio", "Portfolio website", "project_type"),
     (r"(?P<quote>\bfood\s+delivery\s+(?:website|application|app|platform)\b)", "food_delivery", "Food delivery website", "project_type"),
+    (r"(?P<quote>\b(?:restaurant|bakery|cafe|cloud\s+kitchen)\s+(?:website|web\s+app|web\s+application|site)\b)", "food_delivery", "Restaurant website", "project_type"),
     (r"(?P<quote>\b(?:mobile\s+banking\s+(?:application|app)|banking\s+(?:application|app))\b)", "fintech", "Mobile banking application", "project_type"),
     (r"(?P<quote>\bcollege\s+management\s+(?:application|app|system|software)\b)", "education", "College management application", "project_type"),
     (r"(?P<quote>\bnotes?\s+(?:application|app)\b)", "productivity", "Notes application", "project_type"),
@@ -48,7 +49,7 @@ FEATURE_RULES: list[tuple[str, str, str, str]] = [
     (r"\b(?:patient\s+management|medical\s+appointment|telemedicine|health\s+records?)\b", "healthcare", "Healthcare platform", "project_type"),
     (r"\b(?:fintech|banking\s+platform|payment\s+platform|ledger)\b", "fintech", "Fintech platform", "project_type"),
     # --- Platform / delivery constraints ----------------------------------
-    (r"\b(?:work|works|working|compatible|compatibility)\s+(?:well\s+)?on\s+(?:desktop|mobile)\b|\bdesktop\s+and\s+mobile\b", "platform_coverage", "Desktop and mobile compatibility", "constraint"),
+    (r"\b(?:work|works|working)\s+(?:well\s+)?on\s+desktop\b|\bcompatible\s+with\s+(?:desktop|mobile)\b|\bdesktop\s+and\s+mobile\b", "platform_coverage", "Desktop and mobile compatibility", "constraint"),
     (r"\b(?:responsive)\b", "platform", "Responsive design", "constraint"),
     # --- Accounts / authentication ----------------------------------------
     (r"(?P<quote>\b(?:customers?|users?|people)\s+(?:must\s+(?:be\s+able\s+to\s+)?|should\s+(?:be\s+able\s+to\s+)?|can\s+)?register\b)", "user_auth", "Customer accounts", "feature"),
@@ -69,7 +70,8 @@ FEATURE_RULES: list[tuple[str, str, str, str]] = [
     (r"(?P<quote>\bfind\s+(?:products?|items?)\b)", "search", "Product search", "feature"),
     (r"(?P<quote>\bsearch\s+for\s+(?:items?|products?|properties|listings?)\b|\bsearch\s+(?:items?|products?|properties)\b)", "search", "Product search", "feature"),
     (r"(?P<quote>\bbrowse\s+restaurants?\b)", "catalog", "Restaurant browsing", "feature"),
-    (r"(?P<quote>\b(?:see|view|browse|look\s+at)\s+(?:the\s+)?(?:products?|items?|goods|restaurants?|properties|listings?)\b)", "catalog", "Product browsing", "feature"),
+    (r"(?P<quote>\b(?:see|view|browse|look\s+at)\s+(?:the\s+)?(?:products?|items?|goods|restaurants?|properties|listings?)\b(?!\s+(?:details?|info(?:rmation)?)\b))", "catalog", "Product browsing", "feature"),
+    (r"(?P<quote>\b(?:see|view)\s+(?:the\s+)?(?:product\s+)?details?\b)", "catalog", "Product detail view", "feature"),
     (r"\b(?:product\s+listings?|product\s+catalogue|product\s+catalog|catalogues?|catalogs?|product\s+pages?)\b", "catalog", "Product catalogue", "deliverable"),
     (r"\b(?:restaurant\s+listings?|restaurant\s+menu|menu\s+listings?)\b", "catalog", "Restaurant listings", "deliverable"),
     (r"\b(?:search|filtering|filters)\b", "search", "Search and filters", "feature"),
@@ -77,24 +79,27 @@ FEATURE_RULES: list[tuple[str, str, str, str]] = [
     (r"(?P<quote>\badd\s+(?:products?|items?)\s+(?:in|to)\s+(?:the\s+)?(?:shopping\s+)?cart\b|\badd\s+to\s+cart\b)", "cart", "Add to cart", "feature"),
     (r"\b(?:shopping\s+cart|cart|basket)\b", "cart", "Shopping cart", "feature"),
     (r"(?P<quote>\b(?:checkout|check[\s-]?out)\b|\b(?:complete|make|place)\s+(?:a\s+|the\s+|their\s+)?purchases?\b|\bpurchase\s+products?\b|\bbuy\s+(?:things?|products?|items?|goods)\b|\bpurchase\b|\bbuy\b)", "orders", "Checkout and purchases", "feature"),
-    (r"(?P<quote>\bpay\s+online\b|\bonline\s+payments?\b|\bpayments?\b(?!\s+networks?)|\bpay\s+(?:by|with)\s+(?:card|credit|debit|upi|wallet)\b)", "payments", "Online payments", "feature"),
+    (r"(?P<quote>\bpay\s+online\b|\bonline\s+payments?\b|\bpayments?\b(?!\s+(?:networks?|providers?|gateways?))|\bpay\s+(?:by|with)\s+(?:card|credit|debit|upi|wallet)\b)", "payments", "Online payments", "feature"),
     (r"(?P<quote>\bplace\s+(?:an?\s+)?orders?\b|\border\s+placement\b)", "orders", "Order placement", "feature"),
     (r"\b(?:order\s+tracking|order\s+history|invoice)\b", "orders", "Order management", "deliverable"),
     (r"\b(?:order\s+tracking|track\s+order|live\s+tracking)\b", "orders", "Order tracking", "feature"),
     # --- Education / attendance -------------------------------------------
+    (r"(?P<quote>\bmark\s+(?:the\s+)?attendance\b)", "attendance", "Attendance tracking", "feature"),
     (r"(?P<quote>\bupload\s+attendance(?:\s+for\s+each\s+class)?\b)", "attendance", "Uploads attendance for each class", "feature"),
-    (r"(?P<quote>\b(?:view|check|see)\s+(?:their\s+|the\s+)?attendance\b)", "attendance", "View attendance", "feature"),
+    (r"(?P<quote>\b(?:view|check|see)\s+(?:their\s+|the\s+)?attendance(?:\s+through\s+(?:a|the)?\s*public\s+roll[- ]number\s+page)?\b)", "attendance", "View attendance", "feature"),
     (r"(?P<quote>\b(?:view|check|see)\s+(?:their\s+|the\s+)?(?:exam\s+)?results?\b)", "education", "View exam results", "feature"),
     (r"(?P<quote>\bexam\s+results?\b)", "education", "View exam results", "feature"),
     (r"(?P<quote>\b(?:view|check|see)\s+(?:their\s+|the\s+)?timetable\b)", "education", "View timetable", "feature"),
     (r"(?P<quote>\btimetable\b)", "education", "View timetable", "feature"),
+    (r"(?P<quote>\bfacial[- ]recognition\b)", "privacy", "Facial recognition", "feature"),
+    (r"(?P<quote>\bGPS\s+tracking\b|\bGPS\b)", "privacy", "GPS tracking", "feature"),
     # --- Static website pages ---------------------------------------------
     (r"(?P<quote>\bhome\s?page\b)", "deliverable", "Home page", "deliverable"),
     (r"(?P<quote>\babout\s+page\b)", "deliverable", "About page", "deliverable"),
     (r"(?P<quote>\b(?:project\s+)?gallery\b)", "deliverable", "Project gallery", "deliverable"),
     (r"(?P<quote>\bcontact\s+form\b)", "deliverable", "Contact form", "deliverable"),
     (r"\b(?:upload\s+(?:videos?|learning\s+documents?)|video\s+uploads?)\b", "education", "Video uploads", "deliverable"),
-    (r"\b(?:upload|file\s+upload|attachment)\b", "uploads", "File uploads", "feature"),
+    (r"\b(?:file\s+uploads?|upload\s+(?:files?|documents?|photos?|images?)|attachments?)\b", "uploads", "File uploads", "feature"),
     # --- Notifications / conditions ---------------------------------------
     (r"(?P<quote>\bnotifications?\s+(?:when|if|whenever|once)\s+[^.!?\n]+)", "notifications", "Conditional notifications", "feature"),
     (r"\b(?:email|notification|notifications|sms|alert)\b", "notifications", "Notifications", "feature"),
@@ -133,11 +138,28 @@ FEATURE_RULES: list[tuple[str, str, str, str]] = [
     (r"\b(?:rate\s+limit(?:ing)?|throttling)\b", "api", "Rate limiting", "constraint"),
     (r"\b(?:subscription\s+billing|billing\s+system|recurring\s+billing|pricing\s+plans?)\b", "saas", "Subscription billing", "feature"),
     (r"\b(?:inventory\s+management|payroll|human\s+resources|procurement)\b", "erp", "Enterprise module", "feature"),
+    # --- Round 3: reply / scope-change features ---------------------------
+    (r"(?P<quote>\bpayment\s+(?:provider|gateway)\s*(?:will\s+be|is|:|=)?\s*(?P<provider>Razorpay|Stripe|PayPal|PhonePe|Paytm|PayU|Cashfree|Instamojo)\b)", "payments", "Payment provider: {provider}", "feature"),
+    (r"(?P<quote>\b(?:use|integrate|choose|select)\s+(?P<provider2>Razorpay|Stripe|PayPal|PhonePe|Paytm|PayU|Cashfree|Instamojo)\b(?:\s+(?:as|for)\s+(?:the\s+)?(?:payment|payments|payment\s+provider|payment\s+gateway))?)", "payments", "Payment provider: {provider2}", "feature"),
+    (r"(?P<quote>\b(?:customer|product|guest|client)\s+reviews?(?:\s+(?:page|section|system|feature))?\b|\breview\s+(?:page|section|system|feature)\b)", "engagement", "Customer reviews", "deliverable"),
+    (r"(?P<quote>\bwish\s?list\b)", "engagement", "Wishlist", "feature"),
+    (r"(?P<quote>\bblog(?:\s+(?:section|page))?\b)", "engagement", "Blog section", "deliverable"),
+    (r"(?P<quote>\bguest\s+check\s?out\b)", "orders", "Guest checkout", "feature"),
+    (r"(?P<quote>\bcontact\s+(?:us\s+)?page\b)", "deliverable", "Contact page", "deliverable"),
+    (r"(?P<quote>\b(?P<number>\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+pages?\b)", "deliverable", "{number} pages", "deliverable"),
+    (r"(?P<quote>\b(?:change|move|shift|update|set)\s+(?:the\s+)?(?:launch|delivery|release|go[- ]live|deadline|timeline|target)\b[^.!?\n]{0,40}?\bto\s+(?P<month>January|February|March|April|May|June|July|August|September|October|November|December)\b)", "timeline", "Launch target: {month}", "date"),
+    (r"(?P<quote>\bwhen\s+[^.!?\n]{3,80}?,\s*[^.!?\n]{0,80}?\b(?:notify|notifies|inform|informs|alert|alerts|send|sends|email|emails|message|messages)\b[^.!?\n]{0,80})", "notifications", "Conditional notifications", "feature"),
+    # --- Round 3: restaurant/booking phrasing, conditions and alerts --------
+    (r"(?P<quote>\b(?:online|digital)\s+menu\b|\b(?:browse|view|see)\s+(?:the\s+|our\s+|your\s+)?(?:online\s+)?menu\b|\bmenu\s+(?:page|listings?)\b)", "catalog", "Online menu", "deliverable"),
+    (r"(?P<quote>\b(?:book|reserve)\s+(?:a\s+|your\s+|the\s+)?table\b|\btable\s+(?:booking|reservation)s?\b)", "booking", "Table booking", "feature"),
+    (r"(?P<quote>\b(?:online\s+ordering|order\s+online|online\s+orders?|place\s+(?:an?\s+)?orders?\s+online)\b)", "orders", "Online ordering", "feature"),
+    (r"(?P<quote>\b(?:[A-Za-z]+\s+){0,4}(?:alert|alerts|notification|notifications|notify|notifies|message|messages)\b(?:\s+[A-Za-z]+){0,8}?\s+(?:if|when|whenever|once)\s+[^.!?\n]+)", "notifications", "Conditional notifications", "feature"),
+    (r"(?P<quote>\b(?:available|works?|working|enabled|allowed|possible|accepted)\s+only\s+(?:if|when)\s+[^.!?;\n]+)", "condition", "Conditional availability", "constraint"),
 ]
 
 CONSTRAINT_RULES: list[tuple[str, str, str, str]] = [
     (r"\b(?:within|in|by|under)\s+\d+\s*(?:days?|weeks?|months?)\b", "timeline", "Delivery timeline", "date"),
-    (r"\b(?:budget|cost)\s+(?:is|of|under|around)?\s*[\$Â£â‚¬,1-9]?\s*\d+", "budget", "Budget constraint", "constraint"),
+    (r"\b(?:budget|cost)\s*(?:is|of|under|around|:)?\s*(?:₹|rs\.?|inr|\$|€|£)?\s*\d[\d,]*(?:\.\d+)?(?:\s*(?:lakhs?|crores?|k|thousand))?", "budget", "Budget constraint", "constraint"),
     (r"\b(?:must|should|has to|need to)\s+be\s+(?:secure|encrypted|gdpr|hipaa)\b", "compliance", "Security requirement", "constraint"),
 ]
 
@@ -158,7 +180,8 @@ _CANONICAL_RULES: tuple[tuple[re.Pattern[str], str, str | None], ...] = (
     (re.compile(r"\b(?:log\s*-?\s*in|login|sign\s*-?\s*in)\b", re.I), "login", None),
     (re.compile(r"\bview\s+the\s+product\s+catalogue\b|\bproduct\s+catalogue\b", re.I), "Product browsing", None),
     (re.compile(r"\bcourse\s+notes?\b", re.I), "Course notes", None),
-    (re.compile(r"\bbrowse\s+products?\b|\bview\s+(?:the\s+)?products?\b", re.I), "Product browsing", None),
+    (re.compile(r"\bview\s+(?:the\s+)?product\s+details?\b", re.I), "Product detail view", None),
+    (re.compile(r"\bbrowse\s+products?\b|\bview\s+(?:the\s+)?products?\b(?!\s+(?:details?|info(?:rmation)?)\b)", re.I), "Product browsing", None),
     (re.compile(r"\bsearch\s+(?:for\s+)?(?:products?|items?)\b|\bproduct\s+search\b", re.I), "Product search", None),
     (re.compile(r"\bbrowse\s+restaurants?\b", re.I), "Restaurant browsing", None),
     (re.compile(r"\b(?:view|see|explore)\s+(?:the\s+)?menus?\b", re.I), "Menu viewing", None),
@@ -241,7 +264,8 @@ COUNTERS: dict[str, int] = {}
 
 _MONTHS = r"(?:January|February|March|April|May|June|July|August|September|October|November|December)"
 DATE_RULE = re.compile(
-    rf"(?P<quote>\b(?:\d{{1,2}}\s+{_MONTHS}\s+\d{{4}}|{_MONTHS}\s+\d{{1,2}},?\s+\d{{4}})\b)"
+    # The year is optional ("Launch by 15 March" is an explicit date too).
+    rf"(?P<quote>\b(?:\d{{1,2}}\s+{_MONTHS}(?:\s+\d{{4}})?|{_MONTHS}\s+\d{{1,2}}(?:,?\s+\d{{4}})?)\b)"
 )
 CHANGED_DEADLINE_RULE = re.compile(
     r"(?P<quote>\b(?:the\s+)?(?:delivery\s+|project\s+|final\s+)?(?:deadline|timeline|delivery|release|launch|mvp|demo)\b"
@@ -250,7 +274,13 @@ CHANGED_DEADLINE_RULE = re.compile(
 )
 NUMERIC_DEADLINE_RULE = re.compile(
     r"(?P<quote>(?:ready|delivered?|deliver(?:y)?|launch(?:ed)?|release(?:d)?|demo|mvp|first\s+(?:release|demo|version)|completed?)\b"
-    r"[^.!?\n]{0,45}?\b(?:within|in|by|under)\s+\d+\s*(?:days?|weeks?|months?)\b)",
+    r"[^.!?\n]{0,45}?\b(?:(?:within|in|by|under)\s+\d+\s*(?:days?|weeks?|months?)|\d+\s*(?:days?|weeks?|months?)\s+(?:from|after)\s+(?:approval|today|now|kickoff|start|sign[- ]?off))\b)",
+    re.I,
+)
+VAGUE_DEADLINE_RULE = re.compile(
+    r"(?P<quote>\b(?:before|by|until|around|near)\s+(?:the\s+)?(?:next|upcoming|coming)\s+"
+    r"(?:(?:semester|term|academic\s+year)(?:\s+(?:assessment|exam(?:ination)?s?|deadline|evaluation))?"
+    r"|(?:assessment|exam(?:ination)?s?|deadline))\b)",
     re.I,
 )
 DATE_PHRASE = re.compile(
@@ -270,6 +300,9 @@ ROLE_PATTERNS: list[tuple[str, str, str]] = [
     ("instructor", r"\binstructors?\b", "Instructor"),
     ("learner", r"\blearners?\b", "Learner"),
     ("employee", r"\bemployees?\b", "Employee"),
+    ("seller", r"\bsellers?\b", "Seller"),
+    ("dispatcher", r"\bdispatchers?\b", "Dispatcher"),
+    ("driver", r"\bdrivers?\b", "Driver"),
 ]
 ROLE_SUBJECT = re.compile(
     r"^\s*(?:the\s+)?(students?|teachers?|admins?|administrators?|parents?|customers?|users?|managers?|staff)\b",
@@ -338,16 +371,46 @@ def _strip_leading_noise(value: str) -> str:
         current = nxt
 
 
+_CANONICAL_PUNCT = ".,;:!?()[]{}<>\"'`~@#$%^&*+=|\\/“”‘’…।"
+
+
 def _canonical_phrase(value: str) -> str:
-    text = re.sub(r"[^a-z0-9\s]+", " ", (value or "").lower()).strip()
-    text = _strip_leading_noise(text)
-    tokens = [
-        token[:-1]
-        if len(token) > 3 and token.endswith("s") and not token.endswith("ss")
-        else token
-        for token in text.split()
-    ]
-    return " ".join(tokens)
+    raw = value or ""
+    if raw.isascii():
+        text = re.sub(r"[^a-z0-9\s]+", " ", raw.lower()).strip()
+        text = _strip_leading_noise(text)
+        tokens = [
+            token[:-1]
+            if len(token) > 3 and token.endswith("s") and not token.endswith("ss")
+            else token
+            for token in text.split()
+        ]
+        return " ".join(tokens)
+    # Hindi / Marathi / mixed quotes are compared through the transparent
+    # English canonical reading (lexicon). Words the lexicon does not know are
+    # kept verbatim instead of being stripped: otherwise every sentence that
+    # merely contains a mapped word such as "डिलिव्हरी" would collapse to
+    # "delivery" and be mistaken for a duplicate of a different requirement.
+    from app.services import lexicon
+
+    mapped = lexicon.canonicalize(raw)
+    tokens: list[str] = []
+    for chunk in mapped.lower().split():
+        if chunk.isascii():
+            for token in re.sub(r"[^a-z0-9\s]+", " ", chunk).split():
+                if len(token) > 3 and token.endswith("s") and not token.endswith("ss"):
+                    token = token[:-1]
+                tokens.append(token)
+        else:
+            piece = chunk.strip(_CANONICAL_PUNCT)
+            if piece:
+                tokens.append(piece)
+    result = " ".join(tokens).strip()
+    if not result and raw.strip():
+        # Unknown non-ASCII wording: keep the raw characters so two different
+        # quotes never collapse to the same empty canonical form.
+        return re.sub(r"\s+", " ", raw.strip().lower())
+    return result
 
 
 def _phrases_match(left: str, right: str) -> bool:
@@ -534,6 +597,12 @@ def _statement_for(category: str, template: str, match: re.Match[str], text: str
         if simul:
             phrase += f" {simul}"
         return phrase
+    if "{" in template:
+        values = {key: (value or "") for key, value in groupdict.items()}
+        try:
+            return template.format(**values)
+        except (KeyError, IndexError, ValueError):
+            return template
     return template
 
 
@@ -571,17 +640,28 @@ def _canonicalise_requirement(req: dict[str, Any], segment_text: str) -> None:
     lowered_context = context.lower()
 
     def apply(label: str, status_override: str | None = None) -> None:
+        if status_override:
+            req["status"] = status_override
+        # Already canonical (e.g. "Product browsing (browse products)") - keep it
+        # instead of wrapping the same label in a second pair of parentheses.
+        if legacy.lower() == label.lower() or legacy.lower().startswith(label.lower() + " ("):
+            return
         aliases: list[str] = []
-        if legacy and legacy.lower() != label.lower():
-            aliases.append(legacy)
-        if quote and quote.lower() not in label.lower() and quote.lower() not in " ".join(aliases).lower():
+        if legacy:
+            # Flatten "Base (quote)" so renaming does not nest parentheses.
+            nested = re.match(r"^(.*?)\s*\(([^()]*)\)\s*$", legacy)
+            if nested and nested.group(1).strip():
+                aliases.extend([nested.group(1).strip(), nested.group(2).strip()])
+            else:
+                aliases.append(legacy)
+        if quote and quote.lower() not in label.lower() and not any(
+            quote.lower() in alias.lower() for alias in aliases
+        ):
             aliases.append(quote)
         display = f"{label} ({'; '.join(aliases)})" if aliases else label
         req["statement"] = display
         req["text"] = display
         req["label"] = label
-        if status_override:
-            req["status"] = status_override
 
     # Project-type quotes are often generic ("web application", "mobile app").
     # Use the containing sentence to keep the specific project meaning.
@@ -594,6 +674,9 @@ def _canonicalise_requirement(req: dict[str, Any], segment_text: str) -> None:
             return
         if re.search(r"\blearning\s+management\b", context, re.I) and re.search(r"\bcolleges?\b", context, re.I):
             apply("College learning management platform")
+            return
+        if re.search(r"\bonline\s+shopping\s+platform\b", context, re.I):
+            apply("Online shopping platform")
             return
         if re.search(r"\bonline\s+shopping\b", context, re.I):
             apply("E-commerce website")
@@ -790,7 +873,17 @@ def _extract_deadlines(raw_text: str, segments: list[dict[str, Any]]) -> list[di
                 continue
             quote = match.group("quote").strip()
             duration_match = re.search(r"\b(?:within|in|by|under)\s+(\d+\s*(?:days?|weeks?|months?))\b", quote, re.I)
-            duration = f"within {duration_match.group(1)}" if duration_match else quote
+            from_anchor = re.search(
+                r"\b(\d+\s*(?:days?|weeks?|months?))\s+(?:from|after)\s+(?:approval|today|now|kickoff|start|sign[- ]?off)\b",
+                quote,
+                re.I,
+            )
+            if from_anchor:
+                duration = f"within {from_anchor.group(1)}"
+            elif duration_match:
+                duration = f"within {duration_match.group(1)}"
+            else:
+                duration = quote
             lowered = quote.lower()
             if "first release" in lowered:
                 statement = f"First release {duration}"
@@ -798,6 +891,8 @@ def _extract_deadlines(raw_text: str, segments: list[dict[str, Any]]) -> list[di
                 statement = f"First demo {duration}"
             elif "mvp" in lowered:
                 statement = f"MVP {duration}"
+            elif "launch" in lowered:
+                statement = f"Launch {duration}"
             else:
                 statement = f"Delivery {duration}"
             evidence = make_evidence(raw_text, segment, quote)
@@ -812,6 +907,20 @@ def _extract_deadlines(raw_text: str, segments: list[dict[str, Any]]) -> list[di
                 duration = f"within {duration_match.group(1)}" if duration_match else quote
                 evidence = make_evidence(raw_text, segment, quote)
                 results.append(_requirement("timeline", f"Delivery {duration}", "date", quote, evidence, priority="must"))
+        for match in VAGUE_DEADLINE_RULE.finditer(text):
+            quote = match.group("quote").strip()
+            evidence = make_evidence(raw_text, segment, quote)
+            req = _requirement(
+                "timeline",
+                f"Deadline {quote}",
+                "date",
+                quote,
+                evidence,
+                priority="must",
+                status="unclear",
+            )
+            req["reason"] = "Relative milestone only; exact calendar date not stated."
+            results.append(req)
     return results
 
 
@@ -868,6 +977,9 @@ def extract_requirements(
         categories.add(req["category"])
 
     # 3. Capabilities, constraints and conditions.
+    timeline_segments = {
+        _segment_id_of(req) for req in requirements if req.get("category") == "timeline"
+    }
     for segment in segments:
         text = segment["text"]
         subject_role = _segment_subject_role(text)
@@ -885,7 +997,12 @@ def extract_requirements(
             if match:
                 matched_here.append((category, label, pattern, req_type))
 
-        if not matched_here and DIRECTIVE.search(text) and len(text) > 8:
+        if (
+            not matched_here
+            and segment["id"] not in timeline_segments
+            and DIRECTIVE.search(text)
+            and len(text) > 8
+        ):
             matched_here.append(("general", "Stated requirement", r".+", "feature"))
             categories.add("general")
 
@@ -902,6 +1019,8 @@ def extract_requirements(
                 pass
             elif label == "Conditional notifications":
                 statement = quote[:1].upper() + quote[1:]
+            elif label == "Conditional availability":
+                statement = "Condition: " + quote[:1].upper() + quote[1:]
             elif category == "responsibility" and label in {"Client provides product images and descriptions", "Development team implements stated scope"}:
                 # Legacy compound patterns: defer to the atomic responsibility
                 # extractor when it already covered this segment.
@@ -913,6 +1032,9 @@ def extract_requirements(
             req = _requirement(category, statement, req_type, quote, evidence, priority)
             if category == "design_quality":
                 req["status"] = "unclear"
+            condition_match = re.search(r"\b(?:if|when|whenever|once)\s+([^.!?;\n]+)", quote, re.I)
+            if condition_match and (category == "condition" or label == "Conditional notifications"):
+                req["condition"] = condition_match.group(1).strip(" .,!?")
             requirements.append(req)
             categories.add(category)
 
@@ -939,7 +1061,112 @@ def extract_requirements(
             kept_quotes.append((quote, segment_id))
         kept.append((index, req))
     kept.sort(key=lambda pair: pair[0])
-    return [req for _, req in kept], categories
+    result = [req for _, req in kept]
+    result = _consolidate_notifications(result, segments)
+    result = _attach_conditional_availability(result, segments)
+    return result, categories
+
+
+_NOTIFICATION_CHANNEL_RE = re.compile(r"\b(sms|email|e-mail|push|whatsapp|in[- ]app|voice|call)\b", re.I)
+
+
+def _consolidate_notifications(
+    requirements: list[dict[str, Any]], segments: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Keep one notification requirement per source sentence.
+
+    The same sentence ("Parents should receive an SMS alert if a student is
+    absent") can match both the atomic SMS rule and the conditional-notification
+    rule. Prefer the conditional clause when present (it preserves the trigger),
+    else the variant naming an explicit channel, and drop the echo. Two
+    differently named channels ("email and SMS") are kept separate.
+    """
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for req in requirements:
+        if (
+            req.get("status") == "confirmed"
+            and req.get("category") == "notifications"
+            and not req.get("exclusion")
+        ):
+            groups.setdefault(_segment_id_of(req), []).append(req)
+    drop_ids: set[int] = set()
+    for group in groups.values():
+        if len(group) < 2:
+            continue
+        explicit_channels: set[str] = set()
+        for req in group:
+            blob = f"{req.get('statement') or ''} {req.get('quote') or ''}"
+            explicit_channels.update(m.lower() for m in _NOTIFICATION_CHANNEL_RE.findall(blob))
+        if len(explicit_channels) > 1:
+            continue
+
+        def _score(req: dict[str, Any]) -> tuple[int, int]:
+            blob = f"{req.get('statement') or ''} {req.get('quote') or ''}"
+            score = 0
+            if req.get("condition"):
+                score += 4
+            if _NOTIFICATION_CHANNEL_RE.search(blob):
+                score += 2
+            if len((req.get("quote") or "").split()) >= 4:
+                score += 1
+            return (score, len(req.get("quote") or ""))
+
+        keep = max(group, key=_score)
+        for req in group:
+            if req is not keep:
+                drop_ids.add(id(req))
+    return [req for req in requirements if id(req) not in drop_ids]
+
+
+_CONDITION_SPLIT_RE = re.compile(r"\b(?:only\s+)?(?:if|when|whenever)\s+([^.!?;\n]+)", re.I)
+
+
+def _attach_conditional_availability(
+    requirements: list[dict[str, Any]], segments: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Attach "available only if ..." to the capability in the same sentence.
+
+    The clause "Online ordering should be available only if the kitchen is open"
+    states one conditional capability, not two requirements: keep the capability
+    (Online ordering) carrying ``condition = "the kitchen is open"``.
+    """
+    seg_text = {str(s.get("id")): (s.get("text") or "") for s in segments}
+    drop_ids: set[int] = set()
+    for req in list(requirements):
+        stmt = req.get("statement") or ""
+        if not stmt.lower().startswith("condition:"):
+            continue
+        quote = req.get("quote") or ""
+        match = _CONDITION_SPLIT_RE.search(quote)
+        if match is None:
+            continue
+        condition = match.group(1).strip(" .,!?")
+        seg_id = _segment_id_of(req)
+        if not seg_text.get(seg_id):
+            continue
+        cond_start = req.get("start_char")
+        candidates: list[dict[str, Any]] = []
+        for other in requirements:
+            if other is req or other.get("status") != "confirmed" or other.get("exclusion"):
+                continue
+            if _segment_id_of(other) != seg_id:
+                continue
+            other_stmt = (other.get("statement") or "").strip().lower()
+            if other_stmt.startswith(("condition:", "available only")):
+                continue
+            start = other.get("start_char")
+            if isinstance(cond_start, int) and isinstance(start, int) and start > cond_start:
+                continue
+            candidates.append(other)
+        if not candidates:
+            continue
+        target = max(candidates, key=lambda item: len(item.get("quote") or ""))
+        if not target.get("condition"):
+            target["condition"] = condition
+            if condition and condition.lower() not in (target.get("statement") or "").lower():
+                pass
+        drop_ids.add(id(req))
+    return [req for req in requirements if id(req) not in drop_ids]
 
 
 def extract_roles(
@@ -993,7 +1220,7 @@ def extract_roles(
 
 def extract_with_llm(raw_text: str, segments: list[dict[str, Any]], db: Any = None) -> list[dict[str, Any]] | None:
     """LLM proposals are accepted only when their quote is found in the source."""
-    from app.services.llm_gateway import extract
+    from app.services.llm_gateway import extract, note_fallback
 
     proposals = extract(raw_text, db=db)
     if not proposals:
@@ -1028,7 +1255,13 @@ def extract_with_llm(raw_text: str, segments: list[dict[str, Any]], db: Any = No
             confidence=item.get("confidence", 0.8),
         )
         results.append(req)
-    return results or None
+    if not results:
+        # Proposals came back but none was grounded in a verified source slice
+        # or all were filtered as injection-like; deterministic rules remain
+        # the published source.
+        note_fallback("ungrounded_or_filtered")
+        return None
+    return results
 
 
 def merge_requirements(

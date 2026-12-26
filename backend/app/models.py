@@ -24,6 +24,12 @@ class Request(Base):
     prompt_version: Mapped[str] = mapped_column(String(20), default="")
     created_at: Mapped[str] = mapped_column(String(40), default=_now)
     updated_at: Mapped[str] = mapped_column(String(40), default=_now)
+    # Round 3: every request belongs to a workspace and records its creator.
+    workspace_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    created_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    # User-confirmed domain override (empty = use detected domain).
+    domain_override: Mapped[str] = mapped_column(String(60), default="")
+    domain_confirmed: Mapped[bool] = mapped_column(Boolean, default=False)
 
     segments: Mapped[list["Segment"]] = relationship(back_populates="request", cascade="all, delete-orphan")
     requirements: Mapped[list["Requirement"]] = relationship(back_populates="request", cascade="all, delete-orphan")
@@ -149,6 +155,14 @@ class Brief(Base):
     sections_json: Mapped[str] = mapped_column(Text, default="{}")
     approved: Mapped[bool] = mapped_column(Boolean, default=False)
     updated_at: Mapped[str] = mapped_column(String(40), default=_now)
+    # Round 3: immutable approval metadata + lineage for scope-change versions.
+    workspace_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    approved_by: Mapped[str] = mapped_column(String(160), default="")
+    approved_by_user_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    approved_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    parent_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    source: Mapped[str] = mapped_column(String(30), default="analysis")
+    change_set_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
 
     request: Mapped[Request] = relationship(back_populates="briefs")
 
@@ -270,6 +284,8 @@ class Project(Base):
     description: Mapped[str] = mapped_column(Text, default="")
     project_type: Mapped[str] = mapped_column(String(120), default="software")
     lifecycle_status: Mapped[str] = mapped_column(String(40), default="requirements")
+    workspace_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    created_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
     created_at: Mapped[str] = mapped_column(String(40), default=_now)
     updated_at: Mapped[str] = mapped_column(String(40), default=_now)
 
@@ -485,3 +501,231 @@ class PreviewSession(Base):
     started_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
     stopped_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
     last_health: Mapped[str] = mapped_column(String(40), default="")
+
+
+# ---------------------------------------------------------------------------
+# Round 3: identity, secure collaborative workspaces, scope change governance
+# and tamper-evident audit events. Additive tables; Round 2 rows are preserved.
+# ---------------------------------------------------------------------------
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(160), default="")
+    password_hash: Mapped[str] = mapped_column(String(255), default="")
+    status: Mapped[str] = mapped_column(String(20), default="active")  # active | disabled
+    created_at: Mapped[str] = mapped_column(String(40), default=_now)
+    updated_at: Mapped[str] = mapped_column(String(40), default=_now)
+    last_login_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
+
+
+class UserSession(Base):
+    """Server-managed session. Only the SHA-256 digest of the cookie token is stored."""
+
+    __tablename__ = "user_sessions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    token_digest: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    csrf_token: Mapped[str] = mapped_column(String(80), default="")
+    created_at: Mapped[str] = mapped_column(String(40), default=_now)
+    expires_at: Mapped[str] = mapped_column(String(40), index=True)
+    last_seen_at: Mapped[str] = mapped_column(String(40), default=_now)
+    revoked_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    ip_address: Mapped[str] = mapped_column(String(80), default="")
+    user_agent: Mapped[str] = mapped_column(String(300), default="")
+
+
+class Workspace(Base):
+    __tablename__ = "workspaces"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    name: Mapped[str] = mapped_column(String(200), default="Workspace")
+    slug: Mapped[str] = mapped_column(String(160), default="")
+    owner_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"), index=True)
+    settings_json: Mapped[str] = mapped_column(Text, default="{}")
+    created_at: Mapped[str] = mapped_column(String(40), default=_now)
+    updated_at: Mapped[str] = mapped_column(String(40), default=_now)
+
+
+class WorkspaceMembership(Base):
+    __tablename__ = "workspace_memberships"
+    __table_args__ = (UniqueConstraint("workspace_id", "user_id", name="uq_membership_workspace_user"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    # owner | admin | editor | reviewer | viewer
+    role: Mapped[str] = mapped_column(String(20), default="viewer")
+    status: Mapped[str] = mapped_column(String(20), default="active")
+    invited_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    invited_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    accepted_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    created_at: Mapped[str] = mapped_column(String(40), default=_now)
+    updated_at: Mapped[str] = mapped_column(String(40), default=_now)
+
+
+class WorkspaceInvitation(Base):
+    """Single-use, expiring invitation. Only the SHA-256 digest of the token is stored."""
+
+    __tablename__ = "workspace_invitations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"), index=True)
+    email: Mapped[str] = mapped_column(String(255), index=True)
+    role: Mapped[str] = mapped_column(String(20), default="viewer")
+    token_digest: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    invited_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    expires_at: Mapped[str] = mapped_column(String(40))
+    accepted_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    accepted_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    revoked_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    revoked_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="pending")  # pending | accepted | revoked | expired
+    created_at: Mapped[str] = mapped_column(String(40), default=_now)
+
+
+class ProjectAccess(Base):
+    """Optional project-level override of a workspace member's role/permissions."""
+
+    __tablename__ = "project_access"
+    __table_args__ = (UniqueConstraint("project_id", "user_id", name="uq_project_access_project_user"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"), index=True)
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    # Optional role override within this project (never "owner").
+    role: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # Extra granted permissions for this project, e.g. ["approve_changes", "edit"].
+    permissions_json: Mapped[str] = mapped_column(Text, default="[]")
+    # True blocks this member from the project entirely (owner can never be blocked).
+    denied: Mapped[bool] = mapped_column(Boolean, default=False)
+    updated_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    created_at: Mapped[str] = mapped_column(String(40), default=_now)
+    updated_at: Mapped[str] = mapped_column(String(40), default=_now)
+
+
+class SourceMessage(Base):
+    """Immutable client message. The initial request and every later reply are stored here."""
+
+    __tablename__ = "source_messages"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    project_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    request_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    sequence: Mapped[int] = mapped_column(Integer, default=1)
+    kind: Mapped[str] = mapped_column(String(30), default="initial_request")  # initial_request | client_reply
+    body: Mapped[str] = mapped_column(Text, default="")
+    author_label: Mapped[str] = mapped_column(String(120), default="Client")
+    created_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    created_at: Mapped[str] = mapped_column(String(40), default=_now)
+
+
+class ScopeChangeSet(Base):
+    """A proposal comparing one new client reply with the last approved baseline."""
+
+    __tablename__ = "scope_change_sets"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(String(36), index=True)
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
+    request_id: Mapped[str] = mapped_column(String(36), index=True)
+    source_reply_id: Mapped[str] = mapped_column(ForeignKey("source_messages.id", ondelete="RESTRICT"))
+    baseline_brief_id: Mapped[str] = mapped_column(String(36), default="")
+    baseline_version: Mapped[int] = mapped_column(Integer, default=0)
+    baseline_snapshot_json: Mapped[str] = mapped_column(Text, default="{}")
+    # proposed | reviewing | approved | rejected | superseded
+    status: Mapped[str] = mapped_column(String(20), default="proposed")
+    summary_json: Mapped[str] = mapped_column(Text, default="{}")
+    analysis_json: Mapped[str] = mapped_column(Text, default="{}")
+    engine: Mapped[str] = mapped_column(String(80), default="deterministic")
+    created_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    created_at: Mapped[str] = mapped_column(String(40), default=_now)
+    updated_at: Mapped[str] = mapped_column(String(40), default=_now)
+    decided_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    decided_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    decision_reason: Mapped[str] = mapped_column(Text, default="")
+    result_brief_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    result_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    parent_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class ScopeChangeItem(Base):
+    """One classified difference between the approved baseline and the new reply."""
+
+    __tablename__ = "scope_change_items"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(String(36), index=True)
+    change_set_id: Mapped[str] = mapped_column(ForeignKey("scope_change_sets.id", ondelete="CASCADE"), index=True)
+    order_index: Mapped[int] = mapped_column(Integer, default=0)
+    # added | removed | modified | unchanged | resolved | still_unresolved | conflict
+    category: Mapped[str] = mapped_column(String(24), default="added")
+    area: Mapped[str] = mapped_column(String(40), default="scope")  # scope | decision
+    baseline_requirement_id: Mapped[str] = mapped_column(String(40), default="")
+    baseline_statement: Mapped[str] = mapped_column(Text, default="")
+    baseline_status: Mapped[str] = mapped_column(String(20), default="")
+    baseline_type: Mapped[str] = mapped_column(String(40), default="")
+    baseline_quote: Mapped[str] = mapped_column(Text, default="")
+    baseline_start_char: Mapped[int] = mapped_column(Integer, default=-1)
+    baseline_end_char: Mapped[int] = mapped_column(Integer, default=-1)
+    proposed_statement: Mapped[str] = mapped_column(Text, default="")
+    proposed_type: Mapped[str] = mapped_column(String(40), default="")
+    proposed_status: Mapped[str] = mapped_column(String(20), default="")
+    proposed_quote: Mapped[str] = mapped_column(Text, default="")
+    proposed_start_char: Mapped[int] = mapped_column(Integer, default=-1)
+    proposed_end_char: Mapped[int] = mapped_column(Integer, default=-1)
+    rationale: Mapped[str] = mapped_column(Text, default="")
+    impact_json: Mapped[str] = mapped_column(Text, default="{}")
+    evidence_json: Mapped[str] = mapped_column(Text, default="[]")
+    confidence: Mapped[float] = mapped_column(Float, default=0.0)
+    decision: Mapped[str] = mapped_column(String(20), default="pending")  # pending | accepted | rejected | not_required
+    decided_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    decided_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    decision_reason: Mapped[str] = mapped_column(Text, default="")
+    resulting_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    baseline_json: Mapped[str] = mapped_column(Text, default="{}")
+    proposed_json: Mapped[str] = mapped_column(Text, default="{}")
+
+
+class ScopeChangeDecision(Base):
+    """Immutable decision log for scope change items."""
+
+    __tablename__ = "scope_change_decisions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(String(36), index=True)
+    project_id: Mapped[str] = mapped_column(String(36), index=True)
+    change_set_id: Mapped[str] = mapped_column(String(36), index=True)
+    item_id: Mapped[str] = mapped_column(String(36), index=True)
+    reviewer_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    reviewer_label: Mapped[str] = mapped_column(String(160), default="")
+    decision: Mapped[str] = mapped_column(String(20), default="accepted")
+    reason: Mapped[str] = mapped_column(Text, default="")
+    resulting_version_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    created_at: Mapped[str] = mapped_column(String(40), default=_now)
+
+
+class AuditEvent(Base):
+    """Hash-chained audit event: actor, workspace, project, action, target, timestamp."""
+
+    __tablename__ = "audit_events"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(String(36), index=True)
+    project_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    seq: Mapped[int] = mapped_column(Integer, default=0)
+    actor_user_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    actor_label: Mapped[str] = mapped_column(String(160), default="system")
+    action: Mapped[str] = mapped_column(String(80))
+    target_type: Mapped[str] = mapped_column(String(60), default="")
+    target_id: Mapped[str] = mapped_column(String(80), default="")
+    detail_json: Mapped[str] = mapped_column(Text, default="{}")
+    created_at: Mapped[str] = mapped_column(String(40), default=_now)
+    prev_hash: Mapped[str] = mapped_column(String(64), default="")
+    event_hash: Mapped[str] = mapped_column(String(64), default="")

@@ -1,0 +1,858 @@
+{
+  "run_id": "BR-UI-20261225T182727Z",
+  "started_at": "2026-12-25T18:27:27.714Z",
+  "base_url": "http://localhost:3000",
+  "api_url": "/api (same-origin proxied to backend upstream)",
+  "backend_upstream_url": "http://127.0.0.1:8000",
+  "browser": "Google Chrome via Playwright (headless)",
+  "viewports": {
+    "desktop": "1440x1000",
+    "mobile_wide": "390x844",
+    "mobile_narrow": "360x800"
+  },
+  "command": "node scripts/e2e_browser_verification.mjs",
+  "tests": [
+    {
+      "id": "UI-AUTH-01",
+      "title": "Clean browser context shows the sign-in screen with labelled controls and demo roles",
+      "status": "PASS",
+      "duration_ms": 3040,
+      "evidence": {
+        "title": "BriefReady — Evidence-first scope intelligence",
+        "demo_roles": 5
+      }
+    },
+    {
+      "id": "UI-AUTH-02",
+      "title": "Demo owner sign-in establishes a server session and shows the workspace",
+      "status": "PASS",
+      "duration_ms": 957,
+      "evidence": {
+        "workspace": "BriefReady Demo Workspace",
+        "role": "owner"
+      }
+    },
+    {
+      "id": "UI-INTAKE-01",
+      "title": "New request form guards empty input and preserves the exact Synthetic SmartBudget brief with a live character count",
+      "status": "PASS",
+      "duration_ms": 732,
+      "evidence": {
+        "chars": 381,
+        "client": "Asha (client)"
+      }
+    },
+    {
+      "id": "UI-ANALYZE-01",
+      "title": "Analyze request calls the real backend and opens the saved analysis view",
+      "status": "PASS",
+      "duration_ms": 1154,
+      "evidence": {
+        "request_id": "5f3a94ccb0c54abe9389e7e26039cd62",
+        "counts": {
+          "confirmed": 12,
+          "unclear": 3,
+          "missing": 9
+        }
+      }
+    },
+    {
+      "id": "UI-REVIEW-01",
+      "title": "Requirement cards expose quote, offsets, evidence status and semantic support",
+      "status": "PASS",
+      "duration_ms": 393,
+      "evidence": {
+        "detail_excerpt": "Description: Simple interface (simple is subjective) Type / category: acceptance_criterion / design_quality Evidence: quote_found=true · offsets 332–338 · client_brief · segment s4 Validation: supported via deterministic"
+      }
+    },
+    {
+      "id": "UI-REVIEW-02",
+      "title": "Client Brief tab shows the preserved original message and inline evidence",
+      "status": "PASS",
+      "duration_ms": 229,
+      "evidence": {
+        "original_preserved": true
+      }
+    },
+    {
+      "id": "UI-FINDINGS-01",
+      "title": "Findings panel renders Risk Radar, Firewall, Conflicts, Dependencies, Questions and QA from the analysis",
+      "status": "PASS",
+      "duration_ms": 1355,
+      "evidence": {
+        "tabs_seen": [
+          "Risk Radar",
+          "Conflicts",
+          "Firewall",
+          "Dependencies",
+          "Questions",
+          "Ask BriefReady",
+          "QA",
+          "Changes",
+          "Comments"
+        ],
+        "radar_labels": 4
+      }
+    },
+    {
+      "id": "UI-FINDINGS-02",
+      "title": "Clarifying answer is saved through the API and survives a full page reload",
+      "status": "PASS",
+      "duration_ms": 2365,
+      "evidence": {
+        "questionCount": 14,
+        "saved_answer": "Salaried employees who budget monthly on their phones.",
+        "persisted_values": [
+          "Salaried employees who budget monthly on their phones."
+        ]
+      }
+    },
+    {
+      "id": "UI-BRIEF-01",
+      "title": "Scope Brief editor saves a Tiptap edit and reloads the saved text",
+      "status": "PASS",
+      "duration_ms": 2605,
+      "evidence": {
+        "persisted_note": "Synthetic browser verification note: approval reviewed on a clean local test workspace."
+      }
+    },
+    {
+      "id": "UI-BRIEF-02",
+      "title": "Approve action freezes a baseline version that the scope ledger can compare against",
+      "status": "PASS",
+      "duration_ms": 549,
+      "evidence": {
+        "version": 3,
+        "approved": true
+      }
+    },
+    {
+      "id": "UI-SCOPE-01",
+      "title": "Client reply is stored once and compared against the approved baseline without changing it",
+      "status": "PASS",
+      "duration_ms": 869,
+      "evidence": {
+        "change_set_id": "c074fa005aa04281a099dd3a2681e248",
+        "baseline_version": 3,
+        "status": "proposed",
+        "categories": [
+          "removed",
+          "resolved",
+          "unchanged",
+          "added",
+          "still_unresolved",
+          "unchanged",
+          "unchanged",
+          "unchanged",
+          "unchanged",
+          "unchanged",
+          "unchanged",
+          "unchanged",
+          "unchanged",
+          "unchanged",
+          "unchanged",
+          "unchanged",
+          "unchanged",
+          "unchanged"
+        ],
+        "items": [
+          {
+            "category": "removed",
+            "decision": "pending",
+            "change_type": "REMOVED"
+          },
+          {
+            "category": "resolved",
+            "decision": "pending",
+            "change_type": "RESOLVED"
+          },
+          {
+            "category": "unchanged",
+            "decision": "not_required",
+            "change_type": "UNCHANGED"
+          },
+          {
+            "category": "added",
+            "decision": "pending",
+            "change_type": "ADDED"
+          },
+          {
+            "category": "still_unresolved",
+            "decision": "not_required",
+            "change_type": "UNRESOLVED"
+          },
+          {
+            "category": "unchanged",
+            "decision": "not_required",
+            "change_type": "UNCHANGED"
+          },
+          {
+            "category": "unchanged",
+            "decision": "not_required",
+            "change_type": "UNCHANGED"
+          },
+          {
+            "category": "unchanged",
+            "decision": "not_required",
+            "change_type": "UNCHANGED"
+          },
+          {
+            "category": "unchanged",
+            "decision": "not_required",
+            "change_type": "UNCHANGED"
+          },
+          {
+            "category": "unchanged",
+            "decision": "not_required",
+            "change_type": "UNCHANGED"
+          },
+          {
+            "category": "unchanged",
+            "decision": "not_required",
+            "change_type": "UNCHANGED"
+          },
+          {
+            "category": "unchanged",
+            "decision": "not_required",
+            "change_type": "UNCHANGED"
+          },
+          {
+            "category": "unchanged",
+            "decision": "not_required",
+            "change_type": "UNCHANGED"
+          },
+          {
+            "category": "unchanged",
+            "decision": "not_required",
+            "change_type": "UNCHANGED"
+          },
+          {
+            "category": "unchanged",
+            "decision": "not_required",
+            "change_type": "UNCHANGED"
+          },
+          {
+            "category": "unchanged",
+            "decision": "not_required",
+            "change_type": "UNCHANGED"
+          },
+          {
+            "category": "unchanged",
+            "decision": "not_required",
+            "change_type": "UNCHANGED"
+          },
+          {
+            "category": "unchanged",
+            "decision": "not_required",
+            "change_type": "UNCHANGED"
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI-SCOPE-02",
+      "title": "Human review accepts pending changes, finalizes a new immutable brief version and shows it in the brief editor",
+      "status": "PASS",
+      "duration_ms": 873,
+      "evidence": {
+        "finalized_status": "approved",
+        "result_version": 4,
+        "result_brief_id": "728458cb592b494dbbf709d30471eb23",
+        "confirmed_scope_excerpt": "Target audience: salaried employees “salaried employees” Personal finance application “personal finance application” Record income “record their income” Record daily expenses “daily expenses” Organize spending into categories “organize spen"
+      }
+    },
+    {
+      "id": "UI-TEAM-01",
+      "title": "Workspace/team panel exposes members, invitations, project access and a populated audit trail",
+      "status": "PASS",
+      "duration_ms": 636,
+      "evidence": {
+        "member_rows": 0,
+        "audit_events": 51,
+        "actions": [
+          "login",
+          "request_created",
+          "analysis_run",
+          "brief_recomposed_from_answers",
+          "question_answered",
+          "brief_edited",
+          "brief_approved",
+          "scope_change_created",
+          "scope_change_item_decided",
+          "scope_change_finalized"
+        ]
+      }
+    },
+    {
+      "id": "UI-STUDIO-01",
+      "title": "Plan Mode creates a session, persists an answer, generates a status-labelled plan and freezes an approved baseline",
+      "status": "PASS",
+      "duration_ms": 2750,
+      "evidence": {
+        "plan_answer": "Salaried employees and the workspace owner.",
+        "status_counts_in_page": {
+          "client_confirmed": 29,
+          "team_proposed": 36,
+          "tbd": 73
+        }
+      }
+    },
+    {
+      "id": "UI-STUDIO-02",
+      "title": "SRS Studio generates from the approved baseline, passes structural validation, approves immutably and exports a PDF",
+      "status": "PASS",
+      "duration_ms": 3784,
+      "evidence": {
+        "srs_version": 1,
+        "sections": 29,
+        "functional_requirements": 9,
+        "tbd_items": 53,
+        "validation": {
+          "passed": true,
+          "checks_total": 9,
+          "checks_passed": 9,
+          "checks": [
+            {
+              "name": "all_template_sections_present",
+              "passed": true,
+              "detail": "all required sections present"
+            },
+            {
+              "name": "functional_requirement_ids_unique",
+              "passed": true,
+              "detail": "9 requirements, 9 unique"
+            },
+            {
+              "name": "functional_requirements_have_source",
+              "passed": true,
+              "detail": "every FR links to a source requirement"
+            },
+            {
+              "name": "functional_requirements_have_acceptance",
+              "passed": true,
+              "detail": "every FR has acceptance criteria or a TBD reference"
+            },
+            {
+              "name": "every_tbd_cross_referenced_in_appendix_c",
+              "passed": true,
+              "detail": "53 TBDs, 53 in Appendix C"
+            },
+            {
+              "name": "tbd_references_in_body",
+              "passed": true,
+              "detail": "53 TBD ids referenced in body"
+            },
+            {
+              "name": "no_accidental_placeholders",
+              "passed": true,
+              "detail": "no placeholder tokens"
+            },
+            {
+              "name": "no_empty_tables",
+              "passed": true,
+              "detail": "all tables contain rows"
+            },
+            {
+              "name": "unique_traceability_ids",
+              "passed": true,
+              "detail": "traceability rows match FRs"
+            }
+          ],
+          "tbd_count": 53,
+          "functional_requirement_count": 9,
+          "note": "Structural completeness can be true while TBD items remain unresolved; TBDs are not confirmed scope."
+        },
+        "pdf_bytes": 31338
+      }
+    },
+    {
+      "id": "UI-STUDIO-03",
+      "title": "Prompt Studio generates seven ordered groups from the approved SRS, selects Group 4 and approves immutably",
+      "status": "PASS",
+      "duration_ms": 1048,
+      "evidence": {
+        "groups": 7,
+        "group4_chars": 12332,
+        "group4_excerpt": "# Group 4: Frontend Development ## 1. Role Senior frontend engineer ## 2. Project context Project: SmartBudget Browser Verification (software) Approved baseline: v1 · SRS: v1 I want to build a personal finance application for salaried emplo"
+      }
+    },
+    {
+      "id": "UI-STUDIO-04",
+      "title": "App Builder creates a plan, requires explicit approval, reaches READY with persisted events and starts/stops a real local preview",
+      "status": "PASS",
+      "duration_ms": 12218,
+      "evidence": {
+        "build_id": "29d9830a81ef4114862a91e36a161c1b",
+        "plan_pages": 9,
+        "plan_blockers": 53,
+        "preview_title": "SmartBudget Browser Verification",
+        "preview_features": 9,
+        "sse": {
+          "status": 200,
+          "content_type": "text/event-stream; charset=utf-8",
+          "chunks": 21,
+          "first_chunk_ms": 22,
+          "has_build_event": true,
+          "has_done_event": true,
+          "sample": "retry: 1000\n\nid: 1\nevent: build\ndata: {\"id\": \"9de4a0f61da24a8ea7c85bbbcd7853c5\", \"job_id\": \"29d9830a81ef4114862a91e36a161c1b\", \"seq\": 1, \"ph"
+        }
+      }
+    },
+    {
+      "id": "UI-STUDIO-05",
+      "title": "Requirement tests run with honest manual/NOT_AUTOMATED rows, ZIP exports, and a generated file edit is versioned",
+      "status": "PASS",
+      "duration_ms": 6452,
+      "evidence": {
+        "test_run": {
+          "id": "1fcba3defc3d45afb29423a504ebc044",
+          "status": "PASSED",
+          "passed": 6,
+          "failed": 0,
+          "skipped": 6,
+          "test_cases": 12,
+          "traceability_rows": 9
+        },
+        "zip": {
+          "id": "29d9830a81ef4114862a91e36a161c1b",
+          "file_count": 12,
+          "bytes": 9440,
+          "download_bytes": null
+        },
+        "file_edit": {
+          "path": "README.md",
+          "version_after_save": 2
+        }
+      }
+    },
+    {
+      "id": "UI-STUDIO-06",
+      "title": "AI Providers panel renders server-side provider settings without exposing credentials, and Test Reports shows the persisted run",
+      "status": "PASS",
+      "duration_ms": 596,
+      "evidence": {
+        "providers_visible": [
+          {
+            "provider": "ollama",
+            "configured": true,
+            "key_masked": ""
+          },
+          {
+            "provider": "openai",
+            "configured": false,
+            "key_masked": ""
+          },
+          {
+            "provider": "xai",
+            "configured": false,
+            "key_masked": ""
+          },
+          {
+            "provider": "gemini",
+            "configured": false,
+            "key_masked": ""
+          }
+        ],
+        "test_report_has_not_automated": true
+      }
+    },
+    {
+      "id": "UI-MOBILE-01",
+      "title": "390px viewport: guided home, request navigation, analysis tabs and scope ledger are usable without horizontal overflow",
+      "status": "PASS",
+      "duration_ms": 1808,
+      "evidence": {
+        "homeDims": {
+          "innerWidth": 390,
+          "docScrollWidth": 390,
+          "bodyScrollWidth": 390,
+          "docClientWidth": 390,
+          "offenders": []
+        },
+        "listDims": {
+          "innerWidth": 390,
+          "docScrollWidth": 390,
+          "bodyScrollWidth": 390,
+          "docClientWidth": 390,
+          "offenders": []
+        },
+        "analysisDims": {
+          "innerWidth": 390,
+          "docScrollWidth": 390,
+          "bodyScrollWidth": 390,
+          "docClientWidth": 390,
+          "offenders": []
+        },
+        "scopeDims": {
+          "innerWidth": 390,
+          "docScrollWidth": 390,
+          "bodyScrollWidth": 390,
+          "docClientWidth": 390,
+          "offenders": []
+        },
+        "tabsAt390": [
+          {
+            "text": "Client Brief",
+            "left": 58,
+            "right": 89,
+            "main_left": 33,
+            "main_right": 357,
+            "unclipped": true
+          },
+          {
+            "text": "Requirements24",
+            "left": 109,
+            "right": 211,
+            "main_left": 33,
+            "main_right": 357,
+            "unclipped": true
+          },
+          {
+            "text": "Scope Brief",
+            "left": 231,
+            "right": 264,
+            "main_left": 33,
+            "main_right": 357,
+            "unclipped": true
+          },
+          {
+            "text": "Scope Changes",
+            "left": 284,
+            "right": 332,
+            "main_left": 33,
+            "main_right": 357,
+            "unclipped": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI-MOBILE-02",
+      "title": "360px viewport: home and analysis review remain readable with no horizontal page overflow",
+      "status": "PASS",
+      "duration_ms": 1031,
+      "evidence": {
+        "analysisDims": {
+          "innerWidth": 360,
+          "docScrollWidth": 360,
+          "bodyScrollWidth": 360,
+          "docClientWidth": 360,
+          "offenders": []
+        },
+        "homeDims": {
+          "innerWidth": 360,
+          "docScrollWidth": 360,
+          "bodyScrollWidth": 360,
+          "docClientWidth": 360,
+          "offenders": []
+        },
+        "tabsAt360": [
+          {
+            "text": "Client Brief",
+            "left": 58,
+            "right": 89,
+            "main_left": 33,
+            "main_right": 327,
+            "unclipped": true
+          },
+          {
+            "text": "Requirements24",
+            "left": 109,
+            "right": 211,
+            "main_left": 33,
+            "main_right": 327,
+            "unclipped": true
+          },
+          {
+            "text": "Scope Brief",
+            "left": 231,
+            "right": 264,
+            "main_left": 33,
+            "main_right": 327,
+            "unclipped": true
+          },
+          {
+            "text": "Scope Changes",
+            "left": 284,
+            "right": 330,
+            "main_left": 33,
+            "main_right": 327,
+            "unclipped": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "UI-MOBILE-03",
+      "title": "390px and 360px viewports: Project Studio opens on the project, its tab strip is scrollable and primary Plan/SRS tabs switch without page overflow",
+      "status": "PASS",
+      "duration_ms": 1452,
+      "evidence": {
+        "dims390": {
+          "innerWidth": 390,
+          "docScrollWidth": 390,
+          "bodyScrollWidth": 390,
+          "docClientWidth": 390,
+          "offenders": []
+        },
+        "dims360": {
+          "innerWidth": 360,
+          "docScrollWidth": 360,
+          "bodyScrollWidth": 360,
+          "docClientWidth": 360,
+          "offenders": []
+        },
+        "tabNav390": {
+          "left": 12,
+          "right": 378,
+          "clientWidth": 364,
+          "scrollWidth": 712,
+          "overflowX": "auto"
+        }
+      }
+    },
+    {
+      "id": "UI-GUIDED-01",
+      "title": "Guided home sample shortcut fills the brief, analyses through the real API and deep-links to Studio Plan Mode with an auto-started session",
+      "status": "PASS",
+      "duration_ms": 2944,
+      "evidence": {
+        "request_id": "8c35b424dec34eb38c697a9e9d81f8db",
+        "sample_chars": 209,
+        "deep_link_path": "/studio?tab=plan&project=8c35b424dec34eb38c697a9e9d81f8db&autostart=1",
+        "sessions": 1,
+        "first_session_status": "active"
+      }
+    },
+    {
+      "id": "UI-RUNTIME-01",
+      "title": "No unexpected browser page errors, console errors or failed network requests during verified flows",
+      "status": "PASS",
+      "duration_ms": 0,
+      "evidence": {
+        "page_errors": 0,
+        "console_errors": 0,
+        "failed_requests": 0
+      }
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "artifacts/e2e/screenshots/01_signin_desktop.png",
+      "phase": "auth"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/02_home_owner_desktop.png",
+      "phase": "auth"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/03_new_request_filled.png",
+      "phase": "intake-review"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/04_review_requirements_desktop.png",
+      "phase": "intake-review"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/05_requirement_evidence_details.png",
+      "phase": "intake-review"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/06_client_brief_source_desktop.png",
+      "phase": "intake-review"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/07_findings_radar.png",
+      "phase": "intake-review"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/08_findings_questions_answered.png",
+      "phase": "intake-review"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/09_findings_firewall.png",
+      "phase": "intake-review"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/10_answer_persisted_after_reload.png",
+      "phase": "intake-review"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/11_scope_brief_editor.png",
+      "phase": "brief"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/12_brief_persisted_after_reload.png",
+      "phase": "brief"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/13_brief_approved_baseline.png",
+      "phase": "brief"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/14_scope_ledger_proposed.png",
+      "phase": "scope-ledger"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/15_scope_ledger_finalized.png",
+      "phase": "scope-ledger"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/16_brief_after_scope_finalize.png",
+      "phase": "scope-ledger"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/17_team_audit_trail.png",
+      "phase": "team-audit"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/18_studio_plan_generated.png",
+      "phase": "studio"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/19_studio_baseline_approved.png",
+      "phase": "studio"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/20_studio_srs_approved.png",
+      "phase": "studio"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/21_studio_prompts_approved.png",
+      "phase": "studio"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/22_studio_build_ready.png",
+      "phase": "studio"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/23_studio_preview_running.png",
+      "phase": "studio"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/24_studio_tests_passed.png",
+      "phase": "studio"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/25_studio_file_edit.png",
+      "phase": "studio"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/26_studio_providers.png",
+      "phase": "studio"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/27_studio_test_reports.png",
+      "phase": "studio"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/28_home_mobile_390.png",
+      "phase": "mobile"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/29_requests_mobile_390.png",
+      "phase": "mobile"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/30_analysis_tabs_mobile_390.png",
+      "phase": "mobile"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/31_analysis_mobile_390.png",
+      "phase": "mobile"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/32_scope_mobile_390.png",
+      "phase": "mobile"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/33_analysis_mobile_360.png",
+      "phase": "mobile"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/34_home_mobile_360.png",
+      "phase": "mobile"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/35_studio_mobile_390.png",
+      "phase": "mobile"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/36_studio_srs_mobile_390.png",
+      "phase": "mobile"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/37_studio_mobile_360.png",
+      "phase": "mobile"
+    },
+    {
+      "file": "artifacts/e2e/screenshots/38_guided_home_autostart_studio.png",
+      "phase": "guided-home"
+    }
+  ],
+  "downloads": [
+    {
+      "name": "SRS PDF",
+      "file": "artifacts/e2e/downloads/browser_srs_export.pdf",
+      "bytes": 31338,
+      "sha256_raw": "bca09d8f5325ae3e301633114470753c18a62bd7b380be81dba6aeb3238b1977"
+    },
+    {
+      "name": "Generated project ZIP",
+      "file": "artifacts/e2e/downloads/browser_generated_project.zip",
+      "bytes": 9440,
+      "sha256_raw": "4368537010f8831b64163ec41cf1213d1e91ae6150185833ea2d31c6d3a3f621"
+    }
+  ],
+  "console_errors": [
+    {
+      "phase": "auth",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    }
+  ],
+  "page_errors": [],
+  "failed_requests": [],
+  "proxy_checks": {
+    "pdf": {
+      "proxy_status": 200,
+      "direct_status": 200,
+      "proxy_bytes": 31338,
+      "direct_bytes": 31338,
+      "local_bytes": 31338,
+      "proxy_sha256_raw": "bca09d8f5325ae3e301633114470753c18a62bd7b380be81dba6aeb3238b1977",
+      "direct_sha256_raw": "c4c2cdab9a1e5ee3a9c0fbdec9b5e47fbc8b2670e681f5bed67ebf4b83f37e5f",
+      "local_sha256_raw": "86b0a1c34a52a1fa417a0e4af1441da862b0922b6ed8b8083694b489f89adbac",
+      "proxy_sha256_normalized": "a0f2dfd403f665fe478e79aae248cd6d46d86d6416310a25fddb9637bb573b8f",
+      "direct_sha256_normalized": "a0f2dfd403f665fe478e79aae248cd6d46d86d6416310a25fddb9637bb573b8f",
+      "local_sha256_normalized": "a0f2dfd403f665fe478e79aae248cd6d46d86d6416310a25fddb9637bb573b8f",
+      "normalization": "PDF /CreationDate, /ModDate and trailer /ID (generated per render) replaced before hashing; all other bytes must match exactly",
+      "identical": true
+    },
+    "sse": {
+      "status": 200,
+      "content_type": "text/event-stream; charset=utf-8",
+      "chunks": 21,
+      "first_chunk_ms": 22,
+      "has_build_event": true,
+      "has_done_event": true,
+      "sample": "retry: 1000\n\nid: 1\nevent: build\ndata: {\"id\": \"9de4a0f61da24a8ea7c85bbbcd7853c5\", \"job_id\": \"29d9830a81ef4114862a91e36a161c1b\", \"seq\": 1, \"ph"
+    },
+    "zip": {
+      "proxy_status": 200,
+      "direct_status": 200,
+      "proxy_bytes": 9440,
+      "direct_bytes": 9440,
+      "local_bytes": 9440,
+      "proxy_sha256_raw": "4368537010f8831b64163ec41cf1213d1e91ae6150185833ea2d31c6d3a3f621",
+      "direct_sha256_raw": "4368537010f8831b64163ec41cf1213d1e91ae6150185833ea2d31c6d3a3f621",
+      "local_sha256_raw": "4368537010f8831b64163ec41cf1213d1e91ae6150185833ea2d31c6d3a3f621",
+      "proxy_sha256_normalized": "3946efccd1284363039ec6317114df355a0b3625f8a47c3d28502fd3bd1cb441",
+      "direct_sha256_normalized": "3946efccd1284363039ec6317114df355a0b3625f8a47c3d28502fd3bd1cb441",
+      "local_sha256_normalized": "3946efccd1284363039ec6317114df355a0b3625f8a47c3d28502fd3bd1cb441",
+      "normalization": "ZIP local-header and central-directory DOS timestamps (generated per render) zeroed before hashing; names, sizes, CRCs and compressed bytes must match exactly",
+      "identical": true
+    }
+  },
+  "passed": true,
+  "finished_at": "2026-12-25T18:28:19.075Z"
+}

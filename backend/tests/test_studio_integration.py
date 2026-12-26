@@ -180,6 +180,22 @@ def test_full_plan_srs_prompt_build_preview_export_flow():
             assert group["source_requirement_ids"] if "source_requirement_ids" in group else group["content"]["source_requirement_ids"]
         assert "Task management platform" in groups[3]["prompt_text"]
         assert "FR-" in groups[3]["prompt_text"]
+        # Group 4 (Frontend Development) carries every confirmed FR ID and its
+        # source requirement / exact evidence quote through traceability.
+        group4 = groups[3]
+        fr_ids = [fr["id"] for fr in frs]
+        assert group4["content"]["source_requirement_ids"] == fr_ids
+        group4_trace = group4["content"]["traceability"]
+        assert [row["requirement_id"] for row in group4_trace] == fr_ids
+        for row in group4_trace:
+            assert row["source_requirement_ids"], row
+            assert row["evidence_quotes"], row
+            assert row["requirement_id"] in group4["prompt_text"]
+        trace_after_groups = client.get(f"/api/projects/{project_id}/srs/{srs_id}/traceability").json()
+        assert [row["srs_requirement_id"] for row in trace_after_groups["rows"]] == fr_ids
+        # FRs span prompt groups 4-7; unset per-row mappings must not be
+        # mislabelled as Group 1.
+        assert all(row["prompt_group"] is None for row in trace_after_groups["rows"])
         first_group_id = groups[0]["id"]
         edited = client.patch(
             f"/api/projects/{project_id}/prompt-groups/{first_group_id}",
@@ -190,9 +206,18 @@ def test_full_plan_srs_prompt_build_preview_export_flow():
         approved_group = client.post(f"/api/projects/{project_id}/prompt-groups/{first_group_id}/approve")
         assert approved_group.status_code == 200
         assert approved_group.json()["status"] == "approved"
+        immutable = client.patch(
+            f"/api/projects/{project_id}/prompt-groups/{first_group_id}",
+            json={"objective": "Should not overwrite an approved prompt"},
+        )
+        assert immutable.status_code == 409, immutable.text
+        assert "immutable" in immutable.json()["detail"].lower()
         regenerated = client.post(f"/api/projects/{project_id}/prompt-groups/{first_group_id}/regenerate")
         assert regenerated.status_code == 200
         assert regenerated.json()["version"] == 2
+        old_group = client.get(f"/api/projects/{project_id}/prompt-groups/{first_group_id}").json()
+        assert old_group["status"] == "approved"
+        assert "Edited objective for verification" in old_group["content"]["objective"]
         assert len(client.get(f"/api/projects/{project_id}/prompt-groups").json()) == 7
         assert len(client.get(f"/api/projects/{project_id}/prompt-groups?include_history=true").json()) == 8
         prompt_pdf = client.post(f"/api/projects/{project_id}/prompt-groups/export/pdf")
@@ -328,7 +353,7 @@ def test_provider_settings_encrypt_keys_and_never_return_plaintext():
         assert providers.status_code == 200, providers.text
         body = providers.json()
         names = {p["provider"] for p in body["providers"]}
-        assert names == {"ollama", "openai", "xai", "gemini"}
+        assert names == {"ollama", "openai", "xai", "gemini", "groq"}
         assert body["settings"]["routing_mode"] in {"manual", "automatic", "local_only"}
         assert "tasks" in body
 

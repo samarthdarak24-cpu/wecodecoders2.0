@@ -1,0 +1,2353 @@
+{
+  "generated_at": "2026-12-26T04:20:13.680443+00:00",
+  "dataset_version": "round3-heldout-v3-synthetic",
+  "dataset_file": "evaluations\\datasets\\round3_heldout_v3_synthetic.json",
+  "dataset_sha256": "d2c4dee9001b4d76f83235b8ab01f3170e88870a271e10246878b8a0ac703476",
+  "mode": "deterministic (LLM_PROVIDER=none, NLI_ENABLED=false)",
+  "environment": {
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26300-SP0"
+  },
+  "counts": {
+    "brief_cases": 16,
+    "scope_cases": 0,
+    "gold_requirements": 94,
+    "gold_actor_pairs": 2,
+    "gold_missing_decisions": 0,
+    "gold_exclusions": 17,
+    "gold_conditions": 2,
+    "gold_scope_changes": 0
+  },
+  "pipeline": {
+    "language_detection": {
+      "cases": 16,
+      "accuracy": 0.9375,
+      "confusion_matrix": {
+        "en": {
+          "en": 12
+        },
+        "hi": {
+          "hi": 1
+        },
+        "mixed": {
+          "mixed": 2
+        },
+        "mr": {
+          "mixed": 1
+        }
+      }
+    },
+    "briefs": {
+      "cases": 16,
+      "extraction": {
+        "semantics": "Strict extraction: a topic-matched gold/prediction pair is a true positive only when BOTH requirement type and status equal the gold labels. A mismatched pair counts once as a false positive and once as a false negative (in addition to unmatched predictions and unmatched gold items). Precision, recall and F1 are computed only from these counts; a zero denominator yields 0.0.",
+        "tp": 53,
+        "fp": 35,
+        "fn": 41,
+        "precision": 0.6023,
+        "recall": 0.5638,
+        "f1": 0.5824,
+        "false_positives": 35,
+        "false_negatives": 41,
+        "by_language": {
+          "en": {
+            "cases": 12,
+            "tp": 36,
+            "fp": 26,
+            "fn": 32,
+            "precision": 0.5806,
+            "recall": 0.5294,
+            "f1": 0.5538
+          },
+          "hi": {
+            "cases": 1,
+            "tp": 4,
+            "fp": 2,
+            "fn": 2,
+            "precision": 0.6667,
+            "recall": 0.6667,
+            "f1": 0.6667
+          },
+          "mixed": {
+            "cases": 2,
+            "tp": 8,
+            "fp": 6,
+            "fn": 5,
+            "precision": 0.5714,
+            "recall": 0.6154,
+            "f1": 0.5926
+          },
+          "mr": {
+            "cases": 1,
+            "tp": 5,
+            "fp": 1,
+            "fn": 2,
+            "precision": 0.8333,
+            "recall": 0.7143,
+            "f1": 0.7692
+          }
+        },
+        "alignment": {
+          "aligned_pairs": 65,
+          "exact_matches": 53,
+          "mismatched_pairs": 12,
+          "type_matches": 54,
+          "type_mismatches": 11,
+          "status_matches": 63,
+          "status_mismatches": 2,
+          "unmatched_predictions": 23,
+          "unmatched_gold": 29,
+          "gold_total": 94,
+          "predicted_total": 88
+        },
+        "mismatched_pairs": [
+          {
+            "case": "h3-adopt-02",
+            "gold_id": "r1",
+            "gold_label": "Pet adoption portal",
+            "gold_type": "project_type",
+            "gold_status": "confirmed",
+            "predicted_type": "feature",
+            "predicted_status": "confirmed",
+            "predicted_statement": "PawHome helps a shelter publish pets that need adoption",
+            "type_match": false,
+            "status_match": true
+          },
+          {
+            "case": "h3-adopt-02",
+            "gold_id": "r4",
+            "gold_label": "Adoption application form",
+            "gold_type": "deliverable",
+            "gold_status": "confirmed",
+            "predicted_type": "feature",
+            "predicted_status": "confirmed",
+            "predicted_statement": "Applicants submit an adoption form and staff approve or reject it",
+            "type_match": false,
+            "status_match": true
+          },
+          {
+            "case": "h3-warehouse-05",
+            "gold_id": "r6",
+            "gold_label": "CSV count export",
+            "gold_type": "deliverable",
+            "gold_status": "confirmed",
+            "predicted_type": "feature",
+            "predicted_status": "confirmed",
+            "predicted_statement": "Export the final count as CSV",
+            "type_match": false,
+            "status_match": true
+          },
+          {
+            "case": "h3-club-06",
+            "gold_id": "r5",
+            "gold_label": "Remaining annual fund display",
+            "gold_type": "feature",
+            "gold_status": "confirmed",
+            "predicted_type": "project_type",
+            "predicted_status": "confirmed",
+            "predicted_statement": "The portal must show the remaining annual club fund",
+            "type_match": false,
+            "status_match": true
+          },
+          {
+            "case": "h3-vague-07",
+            "gold_id": "r1",
+            "gold_label": "Bakery website",
+            "gold_type": "project_type",
+            "gold_status": "confirmed",
+            "predicted_type": "feature",
+            "predicted_status": "unclear",
+            "predicted_statement": "Something good that showcases our cakes",
+            "type_match": false,
+            "status_match": false
+          },
+          {
+            "case": "h3-conflict-08",
+            "gold_id": "r2",
+            "gold_label": "Background check requirement (conflicting)",
+            "gold_type": "feature",
+            "gold_status": "unclear",
+            "predicted_type": "feature",
+            "predicted_status": "confirmed",
+            "predicted_statement": "Every tutor must complete a background check before accepting bookings",
+            "type_match": true,
+            "status_match": false
+          },
+          {
+            "case": "h3-informal-10",
+            "gold_id": "r5",
+            "gold_label": "Excel attendee list download",
+            "gold_type": "deliverable",
+            "gold_status": "confirmed",
+            "predicted_type": "feature",
+            "predicted_status": "confirmed",
+            "predicted_statement": "Download the list as excel",
+            "type_match": false,
+            "status_match": true
+          },
+          {
+            "case": "h3-hi-shelter-11",
+            "gold_id": "r1",
+            "gold_label": "पशु दत्तक वेबसाइट",
+            "gold_type": "project_type",
+            "gold_status": "confirmed",
+            "predicted_type": "feature",
+            "predicted_status": "confirmed",
+            "predicted_statement": "हमारे आश्रय गृह के लिए एक पशु दत्तक वेबसाइट चाहिए",
+            "type_match": false,
+            "status_match": true
+          },
+          {
+            "case": "h3-mr-warehouse-12",
+            "gold_id": "r6",
+            "gold_label": "CSV निर्यात",
+            "gold_type": "deliverable",
+            "gold_status": "confirmed",
+            "predicted_type": "feature",
+            "predicted_status": "confirmed",
+            "predicted_statement": "अंतिम मोजणी CSV मध्ये निर्यात करावी",
+            "type_match": false,
+            "status_match": true
+          },
+          {
+            "case": "h3-mixed-invoice-13",
+            "gold_id": "r4",
+            "gold_label": "Manager approval above 10,000",
+            "gold_type": "feature",
+            "gold_status": "confirmed",
+            "predicted_type": "constraint",
+            "predicted_status": "confirmed",
+            "predicted_statement": "Manager 10,000 rupees se upar wale invoice approve karega",
+            "type_match": false,
+            "status_match": true
+          },
+          {
+            "case": "h3-mixed-emoji-15",
+            "gold_id": "r1",
+            "gold_label": "Book lending site",
+            "gold_type": "project_type",
+            "gold_status": "confirmed",
+            "predicted_type": "feature",
+            "predicted_status": "confirmed",
+            "predicted_statement": "Chhote library ke liye ek book lending site ☕ chahiye",
+            "type_match": false,
+            "status_match": true
+          },
+          {
+            "case": "h3-suppression-16",
+            "gold_id": "r2",
+            "gold_label": "Staff borrow entry",
+            "gold_type": "feature",
+            "gold_status": "confirmed",
+            "predicted_type": "project_type",
+            "predicted_status": "confirmed",
+            "predicted_statement": "Staff borrow a tool by entering their name and the return date",
+            "type_match": false,
+            "status_match": true
+          }
+        ],
+        "classification_diagnostics": {
+          "semantics": "Diagnostics only, not the headline metric. Computed on the same topic-aligned pairs: a class gets a true positive when the gold label equals the predicted label, a false positive when a different gold label was predicted as this class (or the prediction was unmatched), and a false negative when a gold item of this class was predicted as another class (or missed). Sums therefore reconcile with the alignment totals, not with the strict headline TP/FP/FN.",
+          "by_type": {
+            "acceptance_criterion": {
+              "tp": 0,
+              "fp": 6,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "constraint": {
+              "tp": 6,
+              "fp": 2,
+              "fn": 0,
+              "precision": 0.75,
+              "recall": 1.0,
+              "f1": 0.8571
+            },
+            "date": {
+              "tp": 10,
+              "fp": 0,
+              "fn": 1,
+              "precision": 1.0,
+              "recall": 0.9091,
+              "f1": 0.9524
+            },
+            "deliverable": {
+              "tp": 0,
+              "fp": 2,
+              "fn": 7,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "feature": {
+              "tp": 27,
+              "fp": 17,
+              "fn": 27,
+              "precision": 0.6136,
+              "recall": 0.5,
+              "f1": 0.551
+            },
+            "project_type": {
+              "tp": 11,
+              "fp": 7,
+              "fn": 5,
+              "precision": 0.6111,
+              "recall": 0.6875,
+              "f1": 0.6471
+            }
+          },
+          "by_status": {
+            "confirmed": {
+              "tp": 63,
+              "fp": 14,
+              "fn": 29,
+              "precision": 0.8182,
+              "recall": 0.6848,
+              "f1": 0.7456
+            },
+            "unclear": {
+              "tp": 0,
+              "fp": 11,
+              "fn": 2,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          },
+          "by_type_totals": {
+            "tp": 54,
+            "fp": 34,
+            "fn": 40
+          },
+          "by_status_totals": {
+            "tp": 63,
+            "fp": 25,
+            "fn": 31
+          },
+          "type_confusion_matrix": {
+            "constraint": {
+              "constraint": 6
+            },
+            "date": {
+              "date": 10,
+              "missed": 1
+            },
+            "deliverable": {
+              "feature": 4,
+              "missed": 3
+            },
+            "false_positive": {
+              "acceptance_criterion": 6,
+              "constraint": 1,
+              "deliverable": 2,
+              "feature": 9,
+              "project_type": 5
+            },
+            "feature": {
+              "constraint": 1,
+              "feature": 27,
+              "missed": 24,
+              "project_type": 2
+            },
+            "project_type": {
+              "feature": 4,
+              "missed": 1,
+              "project_type": 11
+            }
+          },
+          "status_confusion_matrix": {
+            "confirmed": {
+              "confirmed": 63,
+              "missed": 28,
+              "unclear": 1
+            },
+            "false_positive": {
+              "confirmed": 13,
+              "unclear": 10
+            },
+            "unclear": {
+              "confirmed": 1,
+              "missed": 1
+            }
+          }
+        },
+        "invariants": {
+          "checks": {
+            "headline_prf_match_counts": true,
+            "headline_tp_plus_fn_equals_gold_total": true,
+            "headline_tp_plus_fp_equals_predicted_total": true,
+            "headline_tp_equals_aligned_exact_matches": true,
+            "headline_fp_equals_unmatched_plus_mismatched": true,
+            "headline_fn_equals_unmatched_plus_mismatched": true,
+            "aligned_pairs_equals_exact_plus_mismatched": true,
+            "aligned_pairs_equals_unmatched_predicted_diff": true,
+            "aligned_pairs_equals_unmatched_gold_diff": true,
+            "mismatch_partition_type_status": true,
+            "type_alignment_partition": true,
+            "status_alignment_partition": true,
+            "by_language_sums_match_headline": true,
+            "by_type_diagnostics_sum_to_alignment": true,
+            "by_status_diagnostics_sum_to_alignment": true,
+            "confusion_matrix_totals_reconcile": true
+          },
+          "all_passed": true
+        }
+      },
+      "actor_to_action": {
+        "tp": 0,
+        "fp": 2,
+        "fn": 2,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "accuracy_recall": 0.0
+      },
+      "missing_decisions": {
+        "tp": 0,
+        "fp": 21,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarms": 21,
+        "missed": 0
+      },
+      "exclusions": {
+        "gold_total": 17,
+        "kept_out_of_confirmed_scope": 15,
+        "explicit_exclusion_record": 2,
+        "negated_as_confirmed_errors": 2,
+        "digits": [
+          {
+            "label": "Automated gate locks excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "GPS tracking excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": true,
+            "positive_leaks": []
+          },
+          {
+            "label": "Payment gateway excluded",
+            "kept_out_of_confirmed_scope": false,
+            "explicit_exclusion_record": false,
+            "positive_leaks": [
+              "Please avoid building a payment gateway or a mobile app"
+            ]
+          },
+          {
+            "label": "Mobile app excluded",
+            "kept_out_of_confirmed_scope": false,
+            "explicit_exclusion_record": false,
+            "positive_leaks": [
+              "Please avoid building a payment gateway or a mobile app"
+            ]
+          },
+          {
+            "label": "Employee post-submission edits excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "SMS blasts excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Supplier purchase orders excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Public donation page excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Public sharing links excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Login excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "ऑनलाइन भुगतान बाहर",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Post-submission edits excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Comments and social feed excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Online payment excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Customer portal excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Online payments excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": true,
+            "positive_leaks": []
+          },
+          {
+            "label": "Mobile app excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          }
+        ],
+        "details": [
+          {
+            "label": "Automated gate locks excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "GPS tracking excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": true,
+            "positive_leaks": []
+          },
+          {
+            "label": "Payment gateway excluded",
+            "kept_out_of_confirmed_scope": false,
+            "explicit_exclusion_record": false,
+            "positive_leaks": [
+              "Please avoid building a payment gateway or a mobile app"
+            ]
+          },
+          {
+            "label": "Mobile app excluded",
+            "kept_out_of_confirmed_scope": false,
+            "explicit_exclusion_record": false,
+            "positive_leaks": [
+              "Please avoid building a payment gateway or a mobile app"
+            ]
+          },
+          {
+            "label": "Employee post-submission edits excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "SMS blasts excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Supplier purchase orders excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Public donation page excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Public sharing links excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Login excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "ऑनलाइन भुगतान बाहर",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Post-submission edits excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Comments and social feed excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Online payment excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Customer portal excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          },
+          {
+            "label": "Online payments excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": true,
+            "positive_leaks": []
+          },
+          {
+            "label": "Mobile app excluded",
+            "kept_out_of_confirmed_scope": true,
+            "explicit_exclusion_record": false,
+            "positive_leaks": []
+          }
+        ]
+      },
+      "conditions": {
+        "gold_total": 2,
+        "captured": 0,
+        "recall": 0.0,
+        "details": [
+          {
+            "label": "Approval above Rs 10,000",
+            "captured": false
+          },
+          {
+            "label": "Discrepancies over 5 units",
+            "captured": false
+          }
+        ]
+      },
+      "evidence_integrity": {
+        "quoted_requirements": 108,
+        "exact_quote_and_offset_matches": 107,
+        "match_rate": 0.9907
+      },
+      "language_detection": {
+        "accuracy": 0.9375,
+        "confusion_matrix": {
+          "en": {
+            "en": 12
+          },
+          "hi": {
+            "hi": 1
+          },
+          "mixed": {
+            "mixed": 2
+          },
+          "mr": {
+            "mixed": 1
+          }
+        }
+      },
+      "conflicts": {
+        "cases": 16,
+        "correct": 16,
+        "accuracy": 1.0
+      },
+      "per_case": [
+        {
+          "id": "h3-garden-01",
+          "language": "en",
+          "predicted_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 6,
+            "exact_matches": 6,
+            "mismatched_pairs": 0,
+            "type_matches": 6,
+            "type_mismatches": 0,
+            "status_matches": 6,
+            "status_mismatches": 0,
+            "unmatched_predictions": 1,
+            "unmatched_gold": 1,
+            "gold_total": 7,
+            "predicted_total": 7
+          },
+          "mismatched_pairs": [],
+          "tp": 6,
+          "fp": 1,
+          "fn": 1,
+          "extra_predicted": [
+            {
+              "statement": "Launch is needed within 7 weeks and the budget is Rs 40,000",
+              "type": "constraint",
+              "status": "confirmed"
+            }
+          ],
+          "missed_gold": [
+            {
+              "id": "r3",
+              "label": "Annual fee payment",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 2,
+          "missing_fn": 0,
+          "missing_false_alarms": [
+            {
+              "statement": "Which payment provider or methods should be supported"
+            },
+            {
+              "statement": "What is the refund and failed-payment handling policy"
+            }
+          ],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "Automated gate locks excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            },
+            {
+              "label": "GPS tracking excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": true,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 8,
+          "quotes_valid": 8,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "Which payment provider or methods should be supported?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "What is the refund and failed-payment handling policy?",
+              "language": null,
+              "translated": null
+            }
+          ]
+        },
+        {
+          "id": "h3-adopt-02",
+          "language": "en",
+          "predicted_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 4,
+            "exact_matches": 2,
+            "mismatched_pairs": 2,
+            "type_matches": 2,
+            "type_mismatches": 2,
+            "status_matches": 4,
+            "status_mismatches": 0,
+            "unmatched_predictions": 2,
+            "unmatched_gold": 2,
+            "gold_total": 6,
+            "predicted_total": 6
+          },
+          "mismatched_pairs": [
+            {
+              "gold_id": "r1",
+              "gold_label": "Pet adoption portal",
+              "gold_type": "project_type",
+              "gold_status": "confirmed",
+              "predicted_type": "feature",
+              "predicted_status": "confirmed",
+              "predicted_statement": "PawHome helps a shelter publish pets that need adoption",
+              "type_match": false,
+              "status_match": true
+            },
+            {
+              "gold_id": "r4",
+              "gold_label": "Adoption application form",
+              "gold_type": "deliverable",
+              "gold_status": "confirmed",
+              "predicted_type": "feature",
+              "predicted_status": "confirmed",
+              "predicted_statement": "Applicants submit an adoption form and staff approve or reject it",
+              "type_match": false,
+              "status_match": true
+            }
+          ],
+          "tp": 2,
+          "fp": 4,
+          "fn": 4,
+          "extra_predicted": [
+            {
+              "statement": "Simple interface (simple is subjective)",
+              "type": "acceptance_criterion",
+              "status": "unclear"
+            },
+            {
+              "statement": "Please avoid building a payment gateway or a mobile app",
+              "type": "project_type",
+              "status": "confirmed"
+            }
+          ],
+          "missed_gold": [
+            {
+              "id": "r3",
+              "label": "Animal photographs",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r5",
+              "label": "Staff approve or reject applications",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 7,
+          "missing_fn": 0,
+          "missing_false_alarms": [
+            {
+              "statement": "Which Android and iOS versions must be supported"
+            },
+            {
+              "statement": "Does the app need to work offline"
+            },
+            {
+              "statement": "Who owns the App Store and Play Store accounts"
+            },
+            {
+              "statement": "Which push notification events are required"
+            },
+            {
+              "statement": "Which payment provider or methods should be supported"
+            },
+            {
+              "statement": "Which currencies and payment methods must be supported"
+            },
+            {
+              "statement": "What is the refund and failed-payment handling policy"
+            }
+          ],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "Payment gateway excluded",
+              "kept_out_of_confirmed_scope": false,
+              "explicit_exclusion_record": false,
+              "positive_leaks": [
+                "Please avoid building a payment gateway or a mobile app"
+              ]
+            },
+            {
+              "label": "Mobile app excluded",
+              "kept_out_of_confirmed_scope": false,
+              "explicit_exclusion_record": false,
+              "positive_leaks": [
+                "Please avoid building a payment gateway or a mobile app"
+              ]
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 6,
+          "quotes_valid": 6,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "Which Android and iOS versions must be supported?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Does the app need to work offline?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Who owns the App Store and Play Store accounts?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Which push notification events are required?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Which payment provider or methods should be supported?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Which currencies and payment methods must be supported?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "What is the refund and failed-payment handling policy?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "What specific meaning should “it” have?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Which screens and steps should the flow include?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "What measurable acceptance criterion should replace this statement?",
+              "language": null,
+              "translated": null
+            }
+          ]
+        },
+        {
+          "id": "h3-invoice-03",
+          "language": "en",
+          "predicted_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 2,
+            "exact_matches": 2,
+            "mismatched_pairs": 0,
+            "type_matches": 2,
+            "type_mismatches": 0,
+            "status_matches": 2,
+            "status_mismatches": 0,
+            "unmatched_predictions": 2,
+            "unmatched_gold": 5,
+            "gold_total": 7,
+            "predicted_total": 4
+          },
+          "mismatched_pairs": [],
+          "tp": 2,
+          "fp": 2,
+          "fn": 5,
+          "extra_predicted": [
+            {
+              "statement": "Order management (invoice)",
+              "type": "deliverable",
+              "status": "confirmed"
+            },
+            {
+              "statement": "Target release",
+              "type": "feature",
+              "status": "confirmed"
+            }
+          ],
+          "missed_gold": [
+            {
+              "id": "r1",
+              "label": "Internal invoice approval workflow",
+              "expected_type": "project_type",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r3",
+              "label": "Vendor name and amount capture",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r4",
+              "label": "Manager approval above Rs 10,000",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r5",
+              "label": "Rejection reason",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r7",
+              "label": "Release in 9 weeks",
+              "expected_type": "date",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 2,
+          "actor_extra": [],
+          "actor_missed": [
+            {
+              "actor": "clerk",
+              "action": "upload",
+              "object": "PDF invoice",
+              "label": "Clerk uploads invoice"
+            },
+            {
+              "actor": "manager",
+              "action": "approve",
+              "object": "invoices",
+              "label": "Manager approves invoices"
+            }
+          ],
+          "missing_tp": 0,
+          "missing_fp": 0,
+          "missing_fn": 0,
+          "missing_false_alarms": [],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "Employee post-submission edits excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [
+            {
+              "label": "Approval above Rs 10,000",
+              "captured": false
+            }
+          ],
+          "quotes_total": 6,
+          "quotes_valid": 6,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": []
+        },
+        {
+          "id": "h3-badge-04",
+          "language": "en",
+          "predicted_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 5,
+            "exact_matches": 5,
+            "mismatched_pairs": 0,
+            "type_matches": 5,
+            "type_mismatches": 0,
+            "status_matches": 5,
+            "status_mismatches": 0,
+            "unmatched_predictions": 2,
+            "unmatched_gold": 1,
+            "gold_total": 6,
+            "predicted_total": 7
+          },
+          "mismatched_pairs": [],
+          "tp": 5,
+          "fp": 2,
+          "fn": 1,
+          "extra_predicted": [
+            {
+              "statement": "Fast loading (fast is subjective)",
+              "type": "acceptance_criterion",
+              "status": "unclear"
+            },
+            {
+              "statement": "Fast loading (We also want a fancy badge design and fast check-in)",
+              "type": "feature",
+              "status": "unclear"
+            }
+          ],
+          "missed_gold": [
+            {
+              "id": "r3",
+              "label": "On-the-spot badge printing",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 1,
+          "missing_fn": 0,
+          "missing_false_alarms": [
+            {
+              "statement": "Which notification channel(s) should be used (in-app, email, SMS, push)"
+            }
+          ],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "SMS blasts excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 8,
+          "quotes_valid": 8,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "Which notification channel(s) should be used (in-app, email, SMS, push)?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "What specific bound or definition should “many” have?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "What load time is acceptable?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "What measurable acceptance criterion should replace this statement?",
+              "language": null,
+              "translated": null
+            }
+          ]
+        },
+        {
+          "id": "h3-warehouse-05",
+          "language": "en",
+          "predicted_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 6,
+            "exact_matches": 5,
+            "mismatched_pairs": 1,
+            "type_matches": 5,
+            "type_mismatches": 1,
+            "status_matches": 6,
+            "status_mismatches": 0,
+            "unmatched_predictions": 0,
+            "unmatched_gold": 1,
+            "gold_total": 7,
+            "predicted_total": 6
+          },
+          "mismatched_pairs": [
+            {
+              "gold_id": "r6",
+              "gold_label": "CSV count export",
+              "gold_type": "deliverable",
+              "gold_status": "confirmed",
+              "predicted_type": "feature",
+              "predicted_status": "confirmed",
+              "predicted_statement": "Export the final count as CSV",
+              "type_match": false,
+              "status_match": true
+            }
+          ],
+          "tp": 5,
+          "fp": 1,
+          "fn": 2,
+          "extra_predicted": [],
+          "missed_gold": [
+            {
+              "id": "r5",
+              "label": "Discrepancy flag over 5 units",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 0,
+          "missing_fn": 0,
+          "missing_false_alarms": [],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "Supplier purchase orders excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [
+            {
+              "label": "Discrepancies over 5 units",
+              "captured": false
+            }
+          ],
+          "quotes_total": 7,
+          "quotes_valid": 7,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "What specific meaning should “they” have?",
+              "language": null,
+              "translated": null
+            }
+          ]
+        },
+        {
+          "id": "h3-club-06",
+          "language": "en",
+          "predicted_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 4,
+            "exact_matches": 3,
+            "mismatched_pairs": 1,
+            "type_matches": 3,
+            "type_mismatches": 1,
+            "status_matches": 4,
+            "status_mismatches": 0,
+            "unmatched_predictions": 0,
+            "unmatched_gold": 2,
+            "gold_total": 6,
+            "predicted_total": 4
+          },
+          "mismatched_pairs": [
+            {
+              "gold_id": "r5",
+              "gold_label": "Remaining annual fund display",
+              "gold_type": "feature",
+              "gold_status": "confirmed",
+              "predicted_type": "project_type",
+              "predicted_status": "confirmed",
+              "predicted_statement": "The portal must show the remaining annual club fund",
+              "type_match": false,
+              "status_match": true
+            }
+          ],
+          "tp": 3,
+          "fp": 1,
+          "fn": 3,
+          "extra_predicted": [],
+          "missed_gold": [
+            {
+              "id": "r2",
+              "label": "Student budget request submission",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r3",
+              "label": "Event plan attachment",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 0,
+          "missing_fn": 0,
+          "missing_false_alarms": [],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "Public donation page excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 4,
+          "quotes_valid": 4,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": []
+        },
+        {
+          "id": "h3-vague-07",
+          "language": "en",
+          "predicted_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 1,
+            "exact_matches": 0,
+            "mismatched_pairs": 1,
+            "type_matches": 0,
+            "type_mismatches": 1,
+            "status_matches": 0,
+            "status_mismatches": 1,
+            "unmatched_predictions": 7,
+            "unmatched_gold": 0,
+            "gold_total": 1,
+            "predicted_total": 8
+          },
+          "mismatched_pairs": [
+            {
+              "gold_id": "r1",
+              "gold_label": "Bakery website",
+              "gold_type": "project_type",
+              "gold_status": "confirmed",
+              "predicted_type": "feature",
+              "predicted_status": "unclear",
+              "predicted_statement": "Something good that showcases our cakes",
+              "type_match": false,
+              "status_match": false
+            }
+          ],
+          "tp": 0,
+          "fp": 8,
+          "fn": 1,
+          "extra_predicted": [
+            {
+              "statement": "Website",
+              "type": "project_type",
+              "status": "confirmed"
+            },
+            {
+              "statement": "nice is subjective",
+              "type": "acceptance_criterion",
+              "status": "unclear"
+            },
+            {
+              "statement": "Modern design (modern is subjective)",
+              "type": "acceptance_criterion",
+              "status": "unclear"
+            },
+            {
+              "statement": "Easy to use (easy is subjective)",
+              "type": "acceptance_criterion",
+              "status": "unclear"
+            },
+            {
+              "statement": "Fast loading (fast is subjective)",
+              "type": "acceptance_criterion",
+              "status": "unclear"
+            },
+            {
+              "statement": "Modern design (Make us a nice and modern website for our local bakery)",
+              "type": "project_type",
+              "status": "unclear"
+            },
+            {
+              "statement": "Easy to use (It should be easy for everyone to use and feel fast)",
+              "type": "feature",
+              "status": "unclear"
+            }
+          ],
+          "missed_gold": [],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 1,
+          "missing_fn": 0,
+          "missing_false_alarms": [
+            {
+              "statement": "Page and screen inventory (page count and content)"
+            }
+          ],
+          "missing_missed": [],
+          "exclusions": [],
+          "conditions": [],
+          "quotes_total": 8,
+          "quotes_valid": 8,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "How many pages or screens are required, and what should each page contain?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "What does modern mean? Any reference sites or brand guidelines?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Which specific attributes are required?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "What load time is acceptable?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Which user task must be easy, and for whom?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "What measurable acceptance criterion should replace this statement?",
+              "language": null,
+              "translated": null
+            }
+          ]
+        },
+        {
+          "id": "h3-conflict-08",
+          "language": "en",
+          "predicted_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 2,
+            "exact_matches": 1,
+            "mismatched_pairs": 1,
+            "type_matches": 2,
+            "type_mismatches": 0,
+            "status_matches": 1,
+            "status_mismatches": 1,
+            "unmatched_predictions": 1,
+            "unmatched_gold": 2,
+            "gold_total": 4,
+            "predicted_total": 3
+          },
+          "mismatched_pairs": [
+            {
+              "gold_id": "r2",
+              "gold_label": "Background check requirement (conflicting)",
+              "gold_type": "feature",
+              "gold_status": "unclear",
+              "predicted_type": "feature",
+              "predicted_status": "confirmed",
+              "predicted_statement": "Every tutor must complete a background check before accepting bookings",
+              "type_match": true,
+              "status_match": false
+            }
+          ],
+          "tp": 1,
+          "fp": 2,
+          "fn": 3,
+          "extra_predicted": [
+            {
+              "statement": "Online payments (pay online)",
+              "type": "feature",
+              "status": "confirmed"
+            }
+          ],
+          "missed_gold": [
+            {
+              "id": "r3",
+              "label": "Online card payments (conflicting)",
+              "expected_type": "feature",
+              "expected_status": "unclear"
+            },
+            {
+              "id": "r4",
+              "label": "Student available slot view",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 2,
+          "actor_fn": 0,
+          "actor_extra": [
+            {
+              "actor": "Student",
+              "action": "view",
+              "object": "available slot",
+              "statement": "View available slots"
+            },
+            {
+              "actor": "Parent",
+              "action": "pay",
+              "object": "online",
+              "statement": "Parent pays online"
+            }
+          ],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 1,
+          "missing_fn": 0,
+          "missing_false_alarms": [
+            {
+              "statement": "Which payment provider or methods should be supported"
+            }
+          ],
+          "missing_missed": [],
+          "exclusions": [],
+          "conditions": [],
+          "quotes_total": 8,
+          "quotes_valid": 8,
+          "quote_failures": [],
+          "conflict_expected": true,
+          "conflict_predicted": true,
+          "questions": [
+            {
+              "text": "Which payment statement is authoritative?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Which payment provider or methods should be supported?",
+              "language": null,
+              "translated": null
+            }
+          ]
+        },
+        {
+          "id": "h3-bullets-09",
+          "language": "en",
+          "predicted_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 2,
+            "exact_matches": 2,
+            "mismatched_pairs": 0,
+            "type_matches": 2,
+            "type_mismatches": 0,
+            "status_matches": 2,
+            "status_mismatches": 0,
+            "unmatched_predictions": 2,
+            "unmatched_gold": 5,
+            "gold_total": 7,
+            "predicted_total": 4
+          },
+          "mismatched_pairs": [],
+          "tp": 2,
+          "fp": 2,
+          "fn": 5,
+          "extra_predicted": [
+            {
+              "statement": "Search and filters",
+              "type": "feature",
+              "status": "confirmed"
+            },
+            {
+              "statement": "Reporting and analytics",
+              "type": "feature",
+              "status": "confirmed"
+            }
+          ],
+          "missed_gold": [
+            {
+              "id": "r2",
+              "label": "Signed PDF contract upload",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r3",
+              "label": "Department and expiry tags",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r4",
+              "label": "Expiry email 30 days ahead",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r5",
+              "label": "Title and department search",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r6",
+              "label": "CSV expiry report",
+              "expected_type": "deliverable",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 1,
+          "missing_fn": 0,
+          "missing_false_alarms": [
+            {
+              "statement": "Which notification channel(s) should be used (in-app, email, SMS, push)"
+            }
+          ],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "Public sharing links excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 6,
+          "quotes_valid": 5,
+          "quote_failures": [
+            {
+              "statement": "DocVault requirements:\n- Staff upload signed PDF contracts\n- Each document is tagged with a department and expiry date\n- Admin receives an email 30 days before ",
+              "has_quote": true,
+              "valid": false,
+              "quote": "DocVault requirements:\n- Staff upload signed PDF contracts\n- Each document is tagged with a department and expiry date\n- Admin receives an email 30 days before ",
+              "start_char": 0,
+              "end_char": 159
+            }
+          ],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "Which notification channel(s) should be used (in-app, email, SMS, push)?",
+              "language": null,
+              "translated": null
+            }
+          ]
+        },
+        {
+          "id": "h3-informal-10",
+          "language": "en",
+          "predicted_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 5,
+            "exact_matches": 4,
+            "mismatched_pairs": 1,
+            "type_matches": 4,
+            "type_mismatches": 1,
+            "status_matches": 5,
+            "status_mismatches": 0,
+            "unmatched_predictions": 1,
+            "unmatched_gold": 1,
+            "gold_total": 6,
+            "predicted_total": 6
+          },
+          "mismatched_pairs": [
+            {
+              "gold_id": "r5",
+              "gold_label": "Excel attendee list download",
+              "gold_type": "deliverable",
+              "gold_status": "confirmed",
+              "predicted_type": "feature",
+              "predicted_status": "confirmed",
+              "predicted_statement": "Download the list as excel",
+              "type_match": false,
+              "status_match": true
+            }
+          ],
+          "tp": 4,
+          "fp": 2,
+          "fn": 2,
+          "extra_predicted": [
+            {
+              "statement": "Notifications (email)",
+              "type": "feature",
+              "status": "confirmed"
+            }
+          ],
+          "missed_gold": [
+            {
+              "id": "r2",
+              "label": "Name and email capture",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 1,
+          "missing_fn": 0,
+          "missing_false_alarms": [
+            {
+              "statement": "Which notification channel(s) should be used (in-app, email, SMS, push)"
+            }
+          ],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "Login excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 7,
+          "quotes_valid": 7,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "Which notification channel(s) should be used (in-app, email, SMS, push)?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "What specific meaning should “it” have?",
+              "language": null,
+              "translated": null
+            }
+          ]
+        },
+        {
+          "id": "h3-hi-shelter-11",
+          "language": "hi",
+          "predicted_language": {
+            "code": "hi",
+            "primary": "hi",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 5,
+            "exact_matches": 4,
+            "mismatched_pairs": 1,
+            "type_matches": 4,
+            "type_mismatches": 1,
+            "status_matches": 5,
+            "status_mismatches": 0,
+            "unmatched_predictions": 1,
+            "unmatched_gold": 1,
+            "gold_total": 6,
+            "predicted_total": 6
+          },
+          "mismatched_pairs": [
+            {
+              "gold_id": "r1",
+              "gold_label": "पशु दत्तक वेबसाइट",
+              "gold_type": "project_type",
+              "gold_status": "confirmed",
+              "predicted_type": "feature",
+              "predicted_status": "confirmed",
+              "predicted_statement": "हमारे आश्रय गृह के लिए एक पशु दत्तक वेबसाइट चाहिए",
+              "type_match": false,
+              "status_match": true
+            }
+          ],
+          "tp": 4,
+          "fp": 2,
+          "fn": 2,
+          "extra_predicted": [
+            {
+              "statement": "Website",
+              "type": "project_type",
+              "status": "unclear"
+            }
+          ],
+          "missed_gold": [
+            {
+              "id": "r4",
+              "label": "दत्तक फ़ॉर्म",
+              "expected_type": "deliverable",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 1,
+          "missing_fn": 0,
+          "missing_false_alarms": [
+            {
+              "statement": "Page and screen inventory (page count and content)"
+            }
+          ],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "ऑनलाइन भुगतान बाहर",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 7,
+          "quotes_valid": 7,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "लॉन्च के समय वेबसाइट में कौन-से पेज होने चाहिए?",
+              "language": "hi",
+              "translated": true
+            }
+          ]
+        },
+        {
+          "id": "h3-mr-warehouse-12",
+          "language": "mr",
+          "predicted_language": {
+            "code": "mixed",
+            "primary": "mr",
+            "mixed_language": true,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 6,
+            "exact_matches": 5,
+            "mismatched_pairs": 1,
+            "type_matches": 5,
+            "type_mismatches": 1,
+            "status_matches": 6,
+            "status_mismatches": 0,
+            "unmatched_predictions": 0,
+            "unmatched_gold": 1,
+            "gold_total": 7,
+            "predicted_total": 6
+          },
+          "mismatched_pairs": [
+            {
+              "gold_id": "r6",
+              "gold_label": "CSV निर्यात",
+              "gold_type": "deliverable",
+              "gold_status": "confirmed",
+              "predicted_type": "feature",
+              "predicted_status": "confirmed",
+              "predicted_statement": "अंतिम मोजणी CSV मध्ये निर्यात करावी",
+              "type_match": false,
+              "status_match": true
+            }
+          ],
+          "tp": 5,
+          "fp": 1,
+          "fn": 2,
+          "extra_predicted": [],
+          "missed_gold": [
+            {
+              "id": "r5",
+              "label": "मतभेद चिन्हांकन",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 0,
+          "missing_fn": 0,
+          "missing_false_alarms": [],
+          "missing_missed": [],
+          "exclusions": [],
+          "conditions": [],
+          "quotes_total": 6,
+          "quotes_valid": 6,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": []
+        },
+        {
+          "id": "h3-mixed-invoice-13",
+          "language": "mixed",
+          "predicted_language": {
+            "code": "mixed",
+            "primary": "hi",
+            "mixed_language": true,
+            "romanized": true
+          },
+          "alignment": {
+            "aligned_pairs": 5,
+            "exact_matches": 4,
+            "mismatched_pairs": 1,
+            "type_matches": 4,
+            "type_mismatches": 1,
+            "status_matches": 5,
+            "status_mismatches": 0,
+            "unmatched_predictions": 1,
+            "unmatched_gold": 1,
+            "gold_total": 6,
+            "predicted_total": 6
+          },
+          "mismatched_pairs": [
+            {
+              "gold_id": "r4",
+              "gold_label": "Manager approval above 10,000",
+              "gold_type": "feature",
+              "gold_status": "confirmed",
+              "predicted_type": "constraint",
+              "predicted_status": "confirmed",
+              "predicted_statement": "Manager 10,000 rupees se upar wale invoice approve karega",
+              "type_match": false,
+              "status_match": true
+            }
+          ],
+          "tp": 4,
+          "fp": 2,
+          "fn": 2,
+          "extra_predicted": [
+            {
+              "statement": "Order management (invoice)",
+              "type": "deliverable",
+              "status": "confirmed"
+            }
+          ],
+          "missed_gold": [
+            {
+              "id": "r3",
+              "label": "Vendor name and amount",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 0,
+          "missing_fn": 0,
+          "missing_false_alarms": [],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "Post-submission edits excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 8,
+          "quotes_valid": 8,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": []
+        },
+        {
+          "id": "h3-emoji-14",
+          "language": "en",
+          "predicted_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 4,
+            "exact_matches": 4,
+            "mismatched_pairs": 0,
+            "type_matches": 4,
+            "type_mismatches": 0,
+            "status_matches": 4,
+            "status_mismatches": 0,
+            "unmatched_predictions": 0,
+            "unmatched_gold": 2,
+            "gold_total": 6,
+            "predicted_total": 4
+          },
+          "mismatched_pairs": [],
+          "tp": 4,
+          "fp": 0,
+          "fn": 2,
+          "extra_predicted": [],
+          "missed_gold": [
+            {
+              "id": "r2",
+              "label": "Weekly recipe selection",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r3",
+              "label": "PDF grocery list",
+              "expected_type": "deliverable",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 1,
+          "missing_fn": 0,
+          "missing_false_alarms": [
+            {
+              "statement": "Page and screen inventory (page count and content)"
+            }
+          ],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "Comments and social feed excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 4,
+          "quotes_valid": 4,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "How many pages or screens are required, and what should each page contain?",
+              "language": null,
+              "translated": null
+            }
+          ]
+        },
+        {
+          "id": "h3-mixed-emoji-15",
+          "language": "mixed",
+          "predicted_language": {
+            "code": "mixed",
+            "primary": "hi",
+            "mixed_language": true,
+            "romanized": true
+          },
+          "alignment": {
+            "aligned_pairs": 5,
+            "exact_matches": 4,
+            "mismatched_pairs": 1,
+            "type_matches": 4,
+            "type_mismatches": 1,
+            "status_matches": 5,
+            "status_mismatches": 0,
+            "unmatched_predictions": 3,
+            "unmatched_gold": 2,
+            "gold_total": 7,
+            "predicted_total": 8
+          },
+          "mismatched_pairs": [
+            {
+              "gold_id": "r1",
+              "gold_label": "Book lending site",
+              "gold_type": "project_type",
+              "gold_status": "confirmed",
+              "predicted_type": "feature",
+              "predicted_status": "confirmed",
+              "predicted_statement": "Chhote library ke liye ek book lending site ☕ chahiye",
+              "type_match": false,
+              "status_match": true
+            }
+          ],
+          "tp": 4,
+          "fp": 4,
+          "fn": 3,
+          "extra_predicted": [
+            {
+              "statement": "User registration (register)",
+              "type": "feature",
+              "status": "confirmed"
+            },
+            {
+              "statement": "Website",
+              "type": "project_type",
+              "status": "confirmed"
+            },
+            {
+              "statement": "Fee payment",
+              "type": "feature",
+              "status": "confirmed"
+            }
+          ],
+          "missed_gold": [
+            {
+              "id": "r3",
+              "label": "Due date view",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r5",
+              "label": "Late fee note",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 1,
+          "missing_fn": 0,
+          "missing_false_alarms": [
+            {
+              "statement": "Page and screen inventory (page count and content)"
+            }
+          ],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "Online payment excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 9,
+          "quotes_valid": 9,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "Launch ke time website mein kaunse pages hone chahiye?",
+              "language": "hi_roman",
+              "translated": true
+            }
+          ]
+        },
+        {
+          "id": "h3-suppression-16",
+          "language": "en",
+          "predicted_language": {
+            "code": "en",
+            "primary": "en",
+            "mixed_language": false,
+            "romanized": false
+          },
+          "alignment": {
+            "aligned_pairs": 3,
+            "exact_matches": 2,
+            "mismatched_pairs": 1,
+            "type_matches": 2,
+            "type_mismatches": 1,
+            "status_matches": 3,
+            "status_mismatches": 0,
+            "unmatched_predictions": 0,
+            "unmatched_gold": 2,
+            "gold_total": 5,
+            "predicted_total": 3
+          },
+          "mismatched_pairs": [
+            {
+              "gold_id": "r2",
+              "gold_label": "Staff borrow entry",
+              "gold_type": "feature",
+              "gold_status": "confirmed",
+              "predicted_type": "project_type",
+              "predicted_status": "confirmed",
+              "predicted_statement": "Staff borrow a tool by entering their name and the return date",
+              "type_match": false,
+              "status_match": true
+            }
+          ],
+          "tp": 2,
+          "fp": 1,
+          "fn": 3,
+          "extra_predicted": [],
+          "missed_gold": [
+            {
+              "id": "r3",
+              "label": "Return date capture",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            },
+            {
+              "id": "r4",
+              "label": "Custodian marks returned",
+              "expected_type": "feature",
+              "expected_status": "confirmed"
+            }
+          ],
+          "actor_tp": 0,
+          "actor_fp": 0,
+          "actor_fn": 0,
+          "actor_extra": [],
+          "actor_missed": [],
+          "missing_tp": 0,
+          "missing_fp": 4,
+          "missing_fn": 0,
+          "missing_false_alarms": [
+            {
+              "statement": "Which Android and iOS versions must be supported"
+            },
+            {
+              "statement": "Does the app need to work offline"
+            },
+            {
+              "statement": "Who owns the App Store and Play Store accounts"
+            },
+            {
+              "statement": "Which push notification events are required"
+            }
+          ],
+          "missing_missed": [],
+          "exclusions": [
+            {
+              "label": "Customer portal excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            },
+            {
+              "label": "Online payments excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": true,
+              "positive_leaks": []
+            },
+            {
+              "label": "Mobile app excluded",
+              "kept_out_of_confirmed_scope": true,
+              "explicit_exclusion_record": false,
+              "positive_leaks": []
+            }
+          ],
+          "conditions": [],
+          "quotes_total": 6,
+          "quotes_valid": 6,
+          "quote_failures": [],
+          "conflict_expected": false,
+          "conflict_predicted": false,
+          "questions": [
+            {
+              "text": "Which Android and iOS versions must be supported?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Does the app need to work offline?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Who owns the App Store and Play Store accounts?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Which push notification events are required?",
+              "language": null,
+              "translated": null
+            }
+          ]
+        }
+      ]
+    },
+    "scope_changes": {
+      "cases": 0,
+      "classification": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "by_category": {},
+        "confusion_matrix": {}
+      },
+      "evidence_integrity": {
+        "quotes_checked": 0,
+        "exact_quote_and_offset_matches": 0,
+        "match_rate": 0.0,
+        "failures": []
+      },
+      "reply_language_detection": {
+        "accuracy": 0.0,
+        "confusion_matrix": {}
+      },
+      "per_case": []
+    }
+  },
+  "comparison": {
+    "baseline_available": false
+  },
+  "evaluation_design": {
+    "extraction_pool": "Non-missing, non-exclusion, non-responsibility requirements (project types, features, deliverables, dates, constraints, acceptance criteria). Responsibilities and actor duties are scored separately by the actor-to-action metric.",
+    "matching": "Greedy one-to-one topic match: a gold item matches the first unused predicted item whose statement or quote contains any gold match key. Strict extraction then requires predicted type AND status to equal the gold labels; a mismatched pair is one FP and one FN. Type/status classification tables are diagnostics on aligned pairs with their own invariants.",
+    "scope_matching": "A gold scope change matches a predicted change item when any key appears in baseline/proposed statement or quote; the item with the expected category is preferred.",
+    "baseline": "Round 2 code exported from git HEAD and run on the same brief and reply inputs. Round 2 had no automatic reply/scope classifier, so scope classification has no baseline column."
+  }
+}

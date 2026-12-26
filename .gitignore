@@ -13,9 +13,13 @@ node_modules/
 out/
 *.tsbuildinfo
 
-# Environment
+# Environment / local secrets (never commit real credentials)
 .env
 .env.local
+.env.*.local
+.briefready_secret_key
+*.pem
+*.key
 
 # Editor / OS
 .DS_Store
@@ -44,4 +48,13 @@ backend/.generated_projects/
 backend/.exports/
 backend/.briefready_secret_key
 backend/.preview_logs/
+backend/.deepeval/
+backend/artifacts/
 prompt to proj.zip
+
+# Local audit, evidence and test-run artifacts (not needed to build or run)
+audit_scratch/
+artifacts/e2e/
+artifacts/final_gap_closure/
+artifacts/manual_browser_audit/
+artifacts/live_audit_*

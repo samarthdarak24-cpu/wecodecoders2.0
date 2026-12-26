@@ -147,6 +147,10 @@ npm run start        # serves the built app on port 3000
 | `BUILD_TIMEOUT_SECONDS` | `120` | Generated build/test timeout. |
 | `AUTO_FIX_MAX_CYCLES` | `3` | Bounded repair loop limit. |
 | `DEPLOY_TARGET_URL` | empty | Optional deployment target; unset means deployment returns `BLOCKED`. |
+| `SEED_DEMO_ACCOUNTS` | `true` | Local/demo accounts with a published password; set `false` for shared/hosted deployments. |
+| `COOKIE_SECURE` / `COOKIE_SAMESITE` | `false` / `lax` | Session/CSRF cookie flags; `true` + `none` for HTTPS cross-site deployments. |
+| `SESSION_TTL_HOURS` / `SESSION_TTL_SECONDS` | `12` / unset | Session lifetime (seconds override hours when set). |
+| `ANALYSIS_RATE_LIMIT_PER_MINUTE` / `LOGIN_MAX_ATTEMPTS_PER_MINUTE` | `100` / `20` | Process-local rate limits. |
 
 ### `frontend/.env.local`
 
@@ -158,7 +162,12 @@ npm run start        # serves the built app on port 3000
 
 `docker-compose.yml` sets `DATABASE_URL` to PostgreSQL and mounts
 `backend/.env` as `env_file`, so that file must exist before running
-`docker compose up --build`. This path was not verified in the QA run.
+`docker compose up --build`. This path was not verified in the QA run: Docker
+was unavailable, and the backend image/entrypoint changes have not been built.
+The Compose file uses a local-only fallback database password
+(`briefready_local_dev`); override `POSTGRES_PASSWORD` for any shared use. For
+hosted Render deployment (prepared, **BLOCKED** pending credentials) see
+[`DEPLOY_RENDER.md`](DEPLOY_RENDER.md).
 
 ---
 

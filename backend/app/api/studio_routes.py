@@ -20,10 +20,15 @@ from app.services import (
     provider_service,
     srs_generator,
 )
+from app.services.access import guard_request, visible_project_ids
+from app.services.auth import AccessContext
 
-router = APIRouter(prefix="/api")
+# Every Studio route requires an authenticated member with the right
+# permission; the guard denies by default and resolves the project first.
+router = APIRouter(prefix="/api", dependencies=[Depends(guard_request)])
 
 _TEST_HITS: dict[str, float] = {}
+_PROVIDER_TEST_COOLDOWN_SECONDS = 1.0
 
 
 def _now() -> str:
@@ -31,8 +36,18 @@ def _now() -> str:
 
 
 @router.get("/projects")
-def list_projects(db: Session = Depends(get_db)) -> list[dict[str, Any]]:
-    requests = db.query(models.Request).order_by(models.Request.updated_at.desc()).all()
+def list_projects(
+    db: Session = Depends(get_db), ctx: AccessContext = Depends(guard_request)
+) -> list[dict[str, Any]]:
+    requests = (
+        db.query(models.Request)
+        .filter(models.Request.workspace_id == ctx.workspace_id)
+        .order_by(models.Request.updated_at.desc())
+        .all()
+    )
+    if ctx.role != "owner":
+        visible = visible_project_ids(db, ctx)
+        requests = [r for r in requests if r.id in visible]
     result = []
     for request in requests:
         project = project_service.ensure_project(db, request_id=request.id)
@@ -79,19 +94,44 @@ def get_project(project_id: str, db: Session = Depends(get_db)) -> dict[str, Any
 
 
 @router.get("/studio/summary")
-def studio_summary(db: Session = Depends(get_db)) -> dict[str, Any]:
-    project_count = db.query(models.Project).count()
-    sessions = db.query(models.PlanningSession).count()
-    baselines = db.query(models.ProjectBaseline).count()
-    srs_rows = db.query(models.SrsDocument).all()
-    groups = db.query(models.PromptGroup).count()
-    builds = db.query(models.BuildJob).all()
-    tests = db.query(models.TestRun).all()
-    deployments = db.query(models.Deployment).count()
+def studio_summary(
+    db: Session = Depends(get_db), ctx: AccessContext = Depends(guard_request)
+) -> dict[str, Any]:
+    project_ids = [
+        row[0]
+        for row in db.query(models.Project.id).filter(models.Project.workspace_id == ctx.workspace_id).all()
+    ]
+    if ctx.role != "owner":
+        visible = visible_project_ids(db, ctx)
+        project_ids = [pid for pid in project_ids if pid in visible]
+    empty: list[Any] = []
+    sessions_rows = (
+        db.query(models.PlanningSession).filter(models.PlanningSession.project_id.in_(project_ids)).all()
+        if project_ids
+        else empty
+    )
+    baselines = (
+        db.query(models.ProjectBaseline).filter(models.ProjectBaseline.project_id.in_(project_ids)).count()
+        if project_ids
+        else 0
+    )
+    srs_rows = (
+        db.query(models.SrsDocument).filter(models.SrsDocument.project_id.in_(project_ids)).all() if project_ids else empty
+    )
+    groups = (
+        db.query(models.PromptGroup).filter(models.PromptGroup.project_id.in_(project_ids)).count() if project_ids else 0
+    )
+    builds = (
+        db.query(models.BuildJob).filter(models.BuildJob.project_id.in_(project_ids)).all() if project_ids else empty
+    )
+    tests = db.query(models.TestRun).filter(models.TestRun.project_id.in_(project_ids)).all() if project_ids else empty
+    deployments = (
+        db.query(models.Deployment).filter(models.Deployment.project_id.in_(project_ids)).count() if project_ids else 0
+    )
     return {
-        "projects": project_count,
-        "active_planning_sessions": db.query(models.PlanningSession).filter(models.PlanningSession.status == "active").count(),
-        "planning_sessions": sessions,
+        "projects": len(project_ids),
+        "active_planning_sessions": sum(1 for s in sessions_rows if s.status == "active"),
+        "planning_sessions": len(sessions_rows),
         "approved_baselines": baselines,
         "srs_drafts": sum(1 for r in srs_rows if r.status == "draft"),
         "srs_approved": sum(1 for r in srs_rows if r.status == "approved"),
@@ -115,9 +155,12 @@ def studio_summary(db: Session = Depends(get_db)) -> dict[str, Any]:
 @router.get("/ai/providers")
 def ai_providers(db: Session = Depends(get_db)) -> dict[str, Any]:
     settings = provider_service.get_ai_settings(db)
+    from app.services import provider_orchestrator
+
     return {
         "providers": provider_service.provider_statuses(db),
         "settings": settings,
+        "orchestrator": provider_orchestrator.get_state(db),
         "tasks": list(provider_service.TASKS),
         "routing_modes": ["manual", "automatic", "local_only"],
         "note": "Keys are stored encrypted server-side or read from environment variables; full keys are never returned.",
@@ -130,11 +173,17 @@ def ai_provider_test(provider: str, payload: studio_schemas.ProviderTestIn | Non
     if provider not in provider_service.PROVIDERS:
         raise HTTPException(status_code=404, detail="Unknown provider")
     now = time.monotonic()
-    if now - _TEST_HITS.get(provider, 0.0) < 0.4:
+    last = _TEST_HITS.get(provider)
+    if last is not None and now - last < _PROVIDER_TEST_COOLDOWN_SECONDS:
         raise HTTPException(status_code=429, detail="Provider tests are rate limited; try again shortly")
     _TEST_HITS[provider] = now
     mode = (payload.mode if payload else "health") or "health"
-    return provider_service.test_provider(db, provider, mode)
+    try:
+        return provider_service.test_provider(db, provider, mode)
+    finally:
+        # Start the cooldown when the (potentially slow, network-bound) test
+        # finishes so a long first call cannot let an immediate retry through.
+        _TEST_HITS[provider] = time.monotonic()
 
 
 @router.get("/ai/providers/{provider}/models")
@@ -148,8 +197,14 @@ def ai_provider_models(provider: str, db: Session = Depends(get_db)) -> dict[str
 @router.patch("/ai/settings")
 def ai_settings_patch(payload: studio_schemas.AISettingsPatch, db: Session = Depends(get_db)) -> dict[str, Any]:
     data = payload.model_dump(exclude_unset=True)
+    from app.services import provider_orchestrator
+
     settings = provider_service.update_ai_settings(db, data)
-    return {"settings": settings, "providers": provider_service.provider_statuses(db)}
+    return {
+        "settings": settings,
+        "providers": provider_service.provider_statuses(db),
+        "orchestrator": provider_orchestrator.get_state(db),
+    }
 
 
 @router.post("/ai/providers/{provider}/credentials")
