@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T04:46:28.872988+00:00",
+  "generated_at": "2026-12-26T14:23:02.843838+00:00",
   "dataset_version": "round3-heldout-v1",
   "dataset_file": "C:\\Users\\darak\\Downloads\\3rdhackthon project\\briefready\\backend\\evaluations\\datasets\\multilingual_scope_eval.json",
   "dataset_sha256": "a05b18a5553bd6d839603a97f875b29304bf0c9812e6b0bcb172652b12bac05b",
@@ -267,11 +267,11 @@
       },
       "actor_to_action": {
         "tp": 19,
-        "fp": 6,
+        "fp": 5,
         "fn": 0,
-        "precision": 0.76,
+        "precision": 0.7917,
         "recall": 1.0,
-        "f1": 0.8636,
+        "f1": 0.8837,
         "accuracy_recall": 1.0
       },
       "missing_decisions": {
@@ -370,8 +370,8 @@
         ]
       },
       "evidence_integrity": {
-        "quoted_requirements": 109,
-        "exact_quote_and_offset_matches": 109,
+        "quoted_requirements": 108,
+        "exact_quote_and_offset_matches": 108,
         "match_rate": 1.0
       },
       "language_detection": {
@@ -708,22 +708,12 @@
               "translated": null
             },
             {
-              "text": "Which payment provider or methods should be supported?",
-              "language": null,
-              "translated": null
-            },
-            {
               "text": "Which security standards and threats must be addressed?",
               "language": null,
               "translated": null
             },
             {
               "text": "What load time is acceptable?",
-              "language": null,
-              "translated": null
-            },
-            {
-              "text": "What measurable acceptance criterion should replace this statement?",
               "language": null,
               "translated": null
             }
@@ -1012,16 +1002,9 @@
           "extra_predicted": [],
           "missed_gold": [],
           "actor_tp": 1,
-          "actor_fp": 1,
+          "actor_fp": 0,
           "actor_fn": 0,
-          "actor_extra": [
-            {
-              "actor": "Customer",
-              "action": "view",
-              "object": "products",
-              "statement": "Customer views products (products browse karein)"
-            }
-          ],
+          "actor_extra": [],
           "actor_missed": [],
           "missing_tp": 4,
           "missing_fp": 0,
@@ -1030,8 +1013,8 @@
           "missing_missed": [],
           "exclusions": [],
           "conditions": [],
-          "quotes_total": 10,
-          "quotes_valid": 10,
+          "quotes_total": 9,
+          "quotes_valid": 9,
           "quote_failures": [],
           "conflict_expected": false,
           "conflict_predicted": false,
@@ -2027,11 +2010,6 @@
               "proposed": "Contact page"
             },
             {
-              "category": "still_unresolved",
-              "baseline": "Which currencies and payment methods must be supported",
-              "proposed": "Which currencies and payment methods must be supported"
-            },
-            {
               "category": "unchanged",
               "baseline": "Delivery within 20 days",
               "proposed": ""
@@ -2537,7 +2515,7 @@
           "conflict_predicted": false,
           "questions": [
             {
-              "text": "What are the delivery and shipping requirements?",
+              "text": "Who provides product names, descriptions, images and content?",
               "language": null,
               "translated": null
             },
@@ -2547,7 +2525,7 @@
               "translated": null
             },
             {
-              "text": "Who provides product names, descriptions, images and content?",
+              "text": "What are the delivery and shipping requirements?",
               "language": null,
               "translated": null
             }
@@ -2699,12 +2677,7 @@
           "conflict_predicted": false,
           "questions": [
             {
-              "text": "Which payment provider or methods should be supported?",
-              "language": null,
-              "translated": null
-            },
-            {
-              "text": "Which notification channel(s) should be used (in-app, email, SMS, push)?",
+              "text": "Which currencies and payment methods must be supported?",
               "language": null,
               "translated": null
             },
@@ -2714,7 +2687,12 @@
               "translated": null
             },
             {
-              "text": "Which currencies and payment methods must be supported?",
+              "text": "Which payment provider or methods should be supported?",
+              "language": null,
+              "translated": null
+            },
+            {
+              "text": "Which notification channel(s) should be used (in-app, email, SMS, push)?",
               "language": null,
               "translated": null
             }
@@ -2875,7 +2853,7 @@
               "translated": null
             },
             {
-              "text": "Which payment provider or methods should be supported?",
+              "text": "Who provides product names, descriptions, images and content?",
               "language": null,
               "translated": null
             },
@@ -2885,7 +2863,7 @@
               "translated": null
             },
             {
-              "text": "Who provides product names, descriptions, images and content?",
+              "text": "Which payment provider or methods should be supported?",
               "language": null,
               "translated": null
             },
@@ -2895,12 +2873,12 @@
               "translated": null
             },
             {
-              "text": "Which security standards and threats must be addressed?",
+              "text": "What load time is acceptable?",
               "language": null,
               "translated": null
             },
             {
-              "text": "What load time is acceptable?",
+              "text": "Which security standards and threats must be addressed?",
               "language": null,
               "translated": null
             }
@@ -3395,12 +3373,12 @@
               "translated": null
             },
             {
-              "text": "Which currencies and payment methods must be supported?",
+              "text": "Who provides product names, descriptions, images and content?",
               "language": null,
               "translated": null
             },
             {
-              "text": "Who provides product names, descriptions, images and content?",
+              "text": "Which currencies and payment methods must be supported?",
               "language": null,
               "translated": null
             },
@@ -3565,17 +3543,17 @@
           "conflict_predicted": false,
           "questions": [
             {
+              "text": "What is the refund and failed-payment handling policy?",
+              "language": null,
+              "translated": null
+            },
+            {
               "text": "Which notification channel(s) should be used (in-app, email, SMS, push)?",
               "language": null,
               "translated": null
             },
             {
               "text": "Which currencies and payment methods must be supported?",
-              "language": null,
-              "translated": null
-            },
-            {
-              "text": "What is the refund and failed-payment handling policy?",
               "language": null,
               "translated": null
             },
@@ -3838,11 +3816,11 @@
       },
       "actor_to_action": {
         "tp": 19,
-        "fp": 6,
+        "fp": 5,
         "fn": 0,
-        "precision": 0.76,
+        "precision": 0.7917,
         "recall": 1.0,
-        "f1": 0.8636,
+        "f1": 0.8837,
         "accuracy_recall": 1.0
       },
       "missing_decisions": {
@@ -3941,8 +3919,8 @@
         ]
       },
       "evidence_integrity": {
-        "quoted_requirements": 109,
-        "exact_quote_and_offset_matches": 109,
+        "quoted_requirements": 108,
+        "exact_quote_and_offset_matches": 108,
         "match_rate": 1.0
       },
       "conflicts": {

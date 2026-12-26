@@ -115,6 +115,59 @@ def _evidence_quotes(fr: dict[str, Any]) -> list[str]:
     return quotes
 
 
+def _is_human_approved_fr(fr: dict[str, Any]) -> bool:
+    """True when a confirmed FR is grounded in a human-approved answer.
+
+    Such a requirement intentionally has no source quote: the original request
+    contained only a missing decision. Its approval provenance (answer, actor,
+    timestamp, question) is kept separately and must not be replaced by a
+    fabricated quotation.
+    """
+    if _text(fr.get("resolution_source")) != "question_answer":
+        return False
+    if str(fr.get("status") or "").upper() != "CONFIRMED":
+        return False
+    if _text(fr.get("human_answer")):
+        return True
+    return any(
+        isinstance(item, dict) and _text(item.get("type")) == "human_approval" and _text(item.get("answer"))
+        for item in (fr.get("evidence") or [])
+    )
+
+
+def _approval_evidence_text(fr: dict[str, Any]) -> str:
+    if not _is_human_approved_fr(fr):
+        return ""
+    parts: list[str] = []
+    for key in ("human_answer", "answer", "original_question", "question_text"):
+        value = _text(fr.get(key))
+        if value and value not in parts:
+            parts.append(value)
+    for item in fr.get("evidence") or []:
+        if isinstance(item, dict) and _text(item.get("type")) == "human_approval":
+            for key in ("answer", "question"):
+                value = _text(item.get(key))
+                if value and value not in parts:
+                    parts.append(value)
+    return " ".join(parts)
+
+
+def _first_evidence_display(fr: dict[str, Any]) -> str:
+    for item in fr.get("evidence") or []:
+        if isinstance(item, dict):
+            quote = _text(item.get("quote"))
+            if quote:
+                return quote
+            if _text(item.get("type")) == "human_approval":
+                answer = _text(item.get("answer")) or _text(fr.get("human_answer"))
+                actor = _text(item.get("approved_by")) or _text(fr.get("approved_by"))
+                if answer:
+                    return f"Human-approved answer: {answer}" + (f" (by {actor})" if actor else "")
+    if _is_human_approved_fr(fr):
+        return f"Human-approved answer: {_text(fr.get('human_answer'))}"
+    return "No exact quote stored"
+
+
 def _is_excluded_fr(fr: dict[str, Any], exclusion_labels: set[str]) -> bool:
     if _is_exclusion(fr) or fr.get("out_of_scope") is True:
         return True
@@ -150,7 +203,8 @@ def _semantic_findings(frs: list[dict[str, Any]], content: dict[str, Any], tbd_i
         status = _text(fr.get("status")).upper()
         statement = _text(fr.get("statement"))
         quotes = _evidence_quotes(fr)
-        evidence_text = " ".join(quotes)
+        approval_text = _approval_evidence_text(fr)
+        evidence_text = " ".join(quotes + ([approval_text] if approval_text else []))
 
         if status != "CONFIRMED" or _is_excluded_fr(fr, exclusion_labels):
             excluded_unresolved.append(f"{fr_id} (status={status or 'missing'}, exclusion={_is_excluded_fr(fr, exclusion_labels)})")
@@ -159,7 +213,9 @@ def _semantic_findings(frs: list[dict[str, Any]], content: dict[str, Any], tbd_i
         if not statement or not re.search(r"\bshall\b", expected, flags=re.I) or _VAGUE_FR_RE.match(statement):
             not_actionable.append(fr_id)
 
-        if not quotes:
+        # A human-approved answer is valid grounding without a source quote.
+        # Any other FR must carry an exact source quote.
+        if not quotes and not _is_human_approved_fr(fr):
             unsupported.append(fr_id)
 
         acceptance = _text(fr.get("acceptance_criteria"))
@@ -180,9 +236,12 @@ def _semantic_findings(frs: list[dict[str, Any]], content: dict[str, Any], tbd_i
             if match.group(0).lower() not in evidence_text.lower():
                 invented.append(f"{fr_id} role '{match.group(0)}'")
 
-    evidence_blob = " ".join(
-        quote.lower() for fr in frs for quote in _evidence_quotes(fr)
-    )
+    evidence_parts = [
+        part
+        for fr in frs
+        for part in (_evidence_quotes(fr) + ([_approval_evidence_text(fr)] if _approval_evidence_text(fr) else []))
+    ]
+    evidence_blob = " ".join(part.lower() for part in evidence_parts if part)
     # Scan only what the SRS asserts as functional requirements; open TBD
     # questions may legitimately mention candidate vendors or technologies.
     full_blob = json.dumps(
@@ -451,6 +510,84 @@ def build_srs_content(
     unconfirmed_constraints: list[dict[str, Any]] = []
     req_tbd_map: dict[int, str] = {}
 
+    # Open questions, ambiguity findings and plan TBDs are missing decisions,
+    # never confirmed scope. Answers recorded by a human settle the question
+    # and its linked finding; those items must never reappear as open TBDs.
+    # Histories are append-only, so only the latest answer per question counts:
+    # an earlier concrete answer must not win over a later correction or
+    # deferral.
+    latest_answers_by_key: dict[str, dict[str, Any]] = {}
+    for answer in answers:
+        if not isinstance(answer, dict):
+            continue
+        qid = _text(answer.get("question_id"))
+        key = qid or _text(answer.get("question")).casefold()
+        if key:
+            latest_answers_by_key[key] = answer
+    answered_qids = {
+        str(a.get("question_id")) for a in latest_answers_by_key.values()
+        if a.get("answer") and a.get("question_id") and not _deferred_answer(a.get("answer"))
+    }
+
+    def _question_is_answered(q: dict[str, Any]) -> bool:
+        qid = str(q.get("id") or "")
+        if qid and qid in answered_qids:
+            return True
+        q_answer = _text(q.get("answer"))
+        if q_answer and not _deferred_answer(q_answer):
+            return True
+        if _deferred_answer(q_answer):
+            return False
+        if q.get("resolved"):
+            return True
+        return str(q.get("status") or "").strip().lower() in {"resolved", "answered", "closed"}
+
+    open_questions = [
+        q for q in questions
+        if not _question_is_answered(q) and _question_text(q.get("text") or q.get("question"))
+    ]
+    answered_finding_ids = {
+        str(q.get("finding_id") or "")
+        for q in questions
+        if q.get("finding_id") and _question_is_answered(q)
+    }
+
+    def _finding_tbd_text(finding: dict[str, Any]) -> str:
+        fq = _question_text(finding.get("clarification_question"))
+        if fq:
+            return fq
+        ftype = str(finding.get("type") or "finding").strip().lower()
+        if ftype in {"conflict", "ambiguity", "missing_decision", "vague_term", "acceptance_gap"}:
+            return _question_text(finding.get("issue") or finding.get("title"))
+        return ""
+
+    def _finding_is_open(finding: dict[str, Any]) -> bool:
+        if finding.get("resolved") is True or _text(finding.get("resolution")):
+            return False
+        if str(finding.get("status") or "").strip().lower() in {"resolved", "dismissed", "closed"}:
+            return False
+        fid = str(finding.get("id") or "")
+        return not (fid and fid in answered_finding_ids)
+
+    open_findings = [
+        finding for finding in findings
+        if _finding_is_open(finding) and _finding_tbd_text(finding)
+    ]
+    question_text_by_finding: dict[str, str] = {}
+    for q in open_questions:
+        fid = str(q.get("finding_id") or "")
+        text = _question_text(q.get("text") or q.get("question"))
+        if fid and text and fid not in question_text_by_finding:
+            question_text_by_finding[fid] = text
+    finding_text_by_id: dict[str, str] = {}
+    for finding in open_findings:
+        fid = str(finding.get("id") or "")
+        text = _finding_tbd_text(finding)
+        if fid and text and fid not in finding_text_by_id:
+            finding_text_by_id[fid] = text
+    preferred_text_by_finding = {**finding_text_by_id, **question_text_by_finding}
+    emitted_finding_ids: set[str] = set()
+
     for req in reqs:
         statement = _text(req.get("statement"))
         if not statement:
@@ -463,7 +600,14 @@ def build_srs_content(
         if _is_exclusion(req):
             add_exclusion(statement, [rid] if rid else [], evidence, origin="requirement")
             continue
-        is_feature_like = rtype in feature_types or rtype not in non_feature_types
+        # A confirmed decision answered by a human is committed in-scope
+        # behaviour even though its baseline type was "decision"; without this
+        # the approved answer would vanish from product scope and Section 4.
+        human_approved = (
+            _text(req.get("resolution_source")) == "question_answer"
+            and str(req.get("status") or "").strip().lower() == "confirmed"
+        )
+        is_feature_like = rtype in feature_types or rtype not in non_feature_types or human_approved
         if _is_confirmed(req):
             if is_feature_like:
                 confirmed_features.append(req)
@@ -479,7 +623,25 @@ def build_srs_content(
         else:
             category = "unconfirmed_requirement"
             question = statement
-        tbd_id = add_tbd(question, _tbd_section_for(rtype), source="requirement", category=category, track_open=True)
+        # One unresolved decision shared by a requirement, an open question and
+        # its finding must produce one TBD, preferring the actionable question.
+        linked_open_fids = [
+            str(fid) for fid in (req.get("finding_ids") or [])
+            if str(fid) in preferred_text_by_finding
+        ]
+        if linked_open_fids:
+            text = preferred_text_by_finding[linked_open_fids[0]]
+            source = "question" if linked_open_fids[0] in question_text_by_finding else "finding"
+            tbd_id = add_tbd(
+                text, _tbd_section_for(rtype), source=source,
+                category=category, track_open=True,
+            )
+            emitted_finding_ids.update(linked_open_fids)
+        else:
+            tbd_id = add_tbd(
+                question, _tbd_section_for(rtype), source="requirement",
+                category=category, track_open=True,
+            )
         req_tbd_map[id(req)] = tbd_id
         if is_feature_like:
             unconfirmed_features.append(req)
@@ -489,35 +651,26 @@ def build_srs_content(
     collect_exclusions(snapshot.get("exclusions"), "baseline")
     collect_exclusions(plan_items.get("exclusions"), "approved_plan")
 
-    # Open questions, ambiguity findings and plan TBDs are missing decisions,
-    # never confirmed scope. They are merged into the synchronized TBD list.
-    answered_qids = {
-        str(a.get("question_id")) for a in answers
-        if a.get("answer") and a.get("question_id") and not _deferred_answer(a.get("answer"))
-    }
-    for q in questions:
+    for q in open_questions:
         qid = str(q.get("id") or "")
-        if qid and qid in answered_qids:
-            continue
-        q_answer = _text(q.get("answer"))
-        if q.get("resolved") and not _deferred_answer(q_answer):
-            continue
-        if str(q.get("status") or "").strip().lower() in {"resolved", "answered", "closed"} and not _deferred_answer(q_answer):
-            continue
-        if q_answer and not _deferred_answer(q_answer):
+        fid = str(q.get("finding_id") or "")
+        if fid and fid in emitted_finding_ids:
             continue
         text = _question_text(q.get("text") or q.get("question"))
         if text:
-            add_tbd(text, "2.7", source="question", category="open_question", track_open=True)
-    for finding in findings:
+            tbd_id = add_tbd(text, "2.7", source="question", category="open_question", track_open=True)
+            if fid:
+                emitted_finding_ids.add(fid)
+    for finding in open_findings:
+        fid = str(finding.get("id") or "")
+        if fid and fid in emitted_finding_ids:
+            continue
         ftype = str(finding.get("type") or "finding").strip().lower()
-        fq = _question_text(finding.get("clarification_question"))
-        if fq:
-            add_tbd(fq, "2.7", source="finding", category=ftype, track_open=True)
-        elif ftype in {"conflict", "ambiguity", "missing_decision", "vague_term", "acceptance_gap"}:
-            issue = _question_text(finding.get("issue") or finding.get("title"))
-            if issue:
-                add_tbd(issue, "2.7", source="finding", category=ftype, track_open=True)
+        text = _finding_tbd_text(finding)
+        if text:
+            add_tbd(text, "2.7", source="finding", category=ftype, track_open=True)
+            if fid:
+                emitted_finding_ids.add(fid)
     for item in plan_items.get("unresolved_tbd") or []:
         if isinstance(item, dict):
             text = _question_text(item.get("text") or item.get("question"))
@@ -545,10 +698,40 @@ def build_srs_content(
             seen_assumption.add(norm)
             assumptions.append({"text": text, "status": "PROPOSED", "source": source})
 
-    for answer in answers:
-        q, a = _text(answer.get("question")), _text(answer.get("answer"))
+    # A human-approved requirement is the final authority for its question,
+    # even if an older snapshot still contains a superseded answer row.
+    requirement_answers: dict[str, tuple[str, str]] = {}
+    for req in reqs:
+        if not isinstance(req, dict):
+            continue
+        qid = _text(req.get("resolved_question_id"))
+        human_answer = _text(req.get("human_answer") or req.get("answer"))
+        if (
+            qid
+            and human_answer
+            and _text(req.get("resolution_source")) == "question_answer"
+            and str(req.get("status") or "").strip().lower() == "confirmed"
+            and not _deferred_answer(human_answer)
+        ):
+            requirement_answers[qid] = (
+                _text(req.get("original_question") or req.get("question_text") or req.get("original_statement")),
+                human_answer,
+            )
+
+    current_answer_by_question: dict[str, str] = {}
+    for key, raw_answer in latest_answers_by_key.items():
+        answer_item = dict(raw_answer)
+        qid = _text(answer_item.get("question_id"))
+        if qid and qid in requirement_answers:
+            question, human_answer = requirement_answers[qid]
+            if question:
+                answer_item["question"] = question
+            answer_item["answer"] = human_answer
+        q, a = _text(answer_item.get("question")), _text(answer_item.get("answer"))
         if a and not _deferred_answer(a):
             add_decision(f"{q} -> {a}" if q else a, "client_answer")
+            if q:
+                current_answer_by_question[q.casefold()] = a
     for dep in snapshot.get("dependencies") or []:
         if isinstance(dep, dict):
             dep_text = _text(dep.get("explanation") or dep.get("to_decision") or dep.get("from_requirement"))
@@ -568,7 +751,12 @@ def build_srs_content(
             # Only plan-level decisions (DEC-*) belong in the decisions list;
             # PLAN-REQ-* entries are requirement echoes already handled above.
             if item_id.startswith("DEC-") or not item.get("source_requirement_ids"):
-                answer_part = item_text.split("->", 1)[1] if "->" in item_text else item_text
+                question_part, sep, answer_part = item_text.partition("->")
+                if sep:
+                    current = current_answer_by_question.get(question_part.strip().casefold())
+                    if current is not None and current.casefold() != answer_part.strip().casefold():
+                        # Stale plan decision superseded by a later approved answer.
+                        continue
                 if not _deferred_answer(answer_part):
                     add_decision(item_text, "approved_plan")
         elif item_status == "TBD":
@@ -768,9 +956,27 @@ def build_srs_content(
         output_value = f"Expected observable result of: {statement}"
         pre_value = "None confirmed"
         post_value = f"Requirement '{statement}' is satisfied and evidenced"
+        human_approved = _text(req.get("resolution_source")) == "question_answer"
+        approval_answer = _text(req.get("human_answer") or req.get("answer") or statement) if human_approved else ""
+        approval_question = _text(
+            req.get("original_question") or req.get("question_text") or req.get("original_statement")
+        ) if human_approved else ""
         evidence = []
         if req.get("quote"):
             evidence.append({"quote": req.get("quote"), "start_char": req.get("start_char", -1), "end_char": req.get("end_char", -1)})
+        if human_approved:
+            # The original request contained a missing decision, not a quotable
+            # statement. Record the human approval itself as the grounding so
+            # the SRS never fabricates a source quote.
+            evidence.append({
+                "type": "human_approval",
+                "answer": approval_answer,
+                "approved_by": _text(req.get("approved_by")),
+                "approved_at": _text(req.get("approved_at")),
+                "question_id": _text(req.get("resolved_question_id")),
+                "question": approval_question,
+                "resolution_source": "question_answer",
+            })
         fr = {
             "id": fr_id,
             "statement": statement,
@@ -784,27 +990,45 @@ def build_srs_content(
             "output": output_value,
             "preconditions": pre_value,
             "postconditions": post_value,
-            "expected_behavior": f"The system shall support: {statement}.",
+            "expected_behavior": f"The system shall support: {statement.rstrip('. ')}.",
             "acceptance_criteria": acceptance_value,
             "status": status,
             "approval_state": "APPROVED_BASELINE",
             "source_requirement_ids": [str(req.get("id") or f"REQ-{idx}")],
             "evidence": evidence,
             "section": f"4.{idx}",
+            "resolution_source": _text(req.get("resolution_source")),
+            "human_answer": approval_answer,
+            "evidence_status": _text(req.get("evidence_status")),
+            "approved_by": _text(req.get("approved_by")),
+            "approved_at": _text(req.get("approved_at")),
+            "resolved_question_id": _text(req.get("resolved_question_id")),
+            "original_question": approval_question,
+            "original_statement": _text(req.get("original_statement")),
         }
         functional_requirements.append(fr)
+        description_rows = [
+            ["Description", statement],
+            ["Priority", fr["priority"]],
+            ["Status", status],
+            ["Source requirement", ", ".join(fr["source_requirement_ids"])],
+        ]
+        if human_approved:
+            description_rows.append(["Human-approved answer", approval_answer])
+            if approval_question:
+                description_rows.append(["Original question", approval_question])
+            if fr["approved_by"] or fr["approved_at"]:
+                description_rows.append([
+                    "Approved by",
+                    " · ".join(part for part in (fr["approved_by"], fr["approved_at"]) if part),
+                ])
         feature_blocks.append({
             "type": "subsection",
             "number": f"4.{idx}",
             "title": statement,
             "status": status,
             "blocks": [
-                {"type": "table", "caption": "Description and Priority", "headers": ["Attribute", "Value"], "rows": [
-                    ["Description", statement],
-                    ["Priority", fr["priority"]],
-                    ["Status", status],
-                    ["Source requirement", ", ".join(fr["source_requirement_ids"])],
-                ]},
+                {"type": "table", "caption": "Description and Priority", "headers": ["Attribute", "Value"], "rows": description_rows},
                 {"type": "table", "caption": "Stimulus/Response Sequences", "headers": ["Stimulus / Response", "Value"], "rows": [
                     ["Actor", actor_value],
                     ["Trigger", trigger_value],
@@ -817,7 +1041,7 @@ def build_srs_content(
                     [fr_id, fr["expected_behavior"]],
                     ["Acceptance criteria", acceptance_value],
                     ["Approval state", fr["approval_state"]],
-                    ["Evidence", evidence[0]["quote"] if evidence else "No exact quote stored"],
+                    ["Evidence", _first_evidence_display(fr)],
                 ]},
             ],
         })
@@ -897,7 +1121,7 @@ def build_srs_content(
         {"type": "table", "headers": ["Term", "Definition"], "rows": glossary_terms},
     ])
     trace_rows = [
-        [fr["id"], ", ".join(fr["source_requirement_ids"]), fr["status"], fr["section"], (fr["evidence"][0]["quote"] if fr["evidence"] else "No exact quote stored")]
+        [fr["id"], ", ".join(fr["source_requirement_ids"]), fr["status"], fr["section"], _first_evidence_display(fr)]
         for fr in functional_requirements
     ]
     add_section("Appendix B", "Appendix B", "Appendix B: Analysis Models", "CONFIRMED" if trace_rows else "TBD", [

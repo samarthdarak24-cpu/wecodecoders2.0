@@ -34,7 +34,7 @@ ROLE_PATTERNS: list[tuple[str, str]] = [
     ("Admin", r"\b(?:admins?|administrators?)\b|एडमिनिस्ट्रेटर|एडमिन|अॅडमिन|प्रशासकांनी|प्रशासक|व्यवस्थापकांनी|व्यवस्थापकांना|व्यवस्थापक|व्यवस्थापकाने"),
     ("Parent", r"\b(?:parents?|guardians?)\b|अभिभावकों|अभिभावक|पालकांना|पालकांनी|पालक"),
     ("Customer", r"\b(?:customers?|shoppers?|buyers?|clients?)\b|ग्राहकांनी|ग्राहकांना|ग्राहक|कस्टमर्स|कस्टमर"),
-    ("User", r"\b(?:users?|members?)\b|उपयोगकर्ताओं|उपयोगकर्ता|वापरकर्ते|वापरकर्ता|यूजर्स|यूज़र|यूजर|यूज़र|युजर"),
+    ("User", r"\b(?:users?|members?)\b(?!\s+(?:records?|accounts?|profiles?|roles?|permissions?|data|details?|information|management|list)\b)|उपयोगकर्ताओं|उपयोगकर्ता|वापरकर्ते|वापरकर्ता|यूजर्स|यूज़र|यूजर|यूज़र|युजर"),
 ]
 _ROLE_RES = [(name, re.compile(pattern, re.I)) for name, pattern in ROLE_PATTERNS]
 
@@ -52,8 +52,9 @@ VERB_PATTERNS: list[tuple[str, str]] = [
     ("register", r"\b(?:register|registration|sign\s?up)\b|रजिस्ट्रेशन|पंजीकरण|नोंदणी|साइन\s*अप|रजिस्टर"),
     ("mark", r"\b(?:mark|marks|record|records|enter|enters|maintain|maintains)\b|नोंदवतात|नोंदवा|नोंदवणे|नोंदवून|नोंदव\w*|नोंद\s*कर\w*|नोंद|मार्क|हजेरी\s*(?:घेत\w*|लाव\w*|नोंद\w*|टाक\w*)|दर्ज\s*(?:कर\w*)?|दर्ज|हजेरी\s*(?:कर\w*)"),
     ("upload", r"\b(?:upload|uploads|publish|publishes|post|posts|share|shares)\b|अपलोड\w*|प्रकाशित\s*कर\w*|प्रकाशित|जाहीर\s*कर\w*|जाहीर"),
-    ("view", r"\b(?:view|views|see|sees|check|checks|access|accesses|download|downloads|browse|browses|dekh\w*|dikha\w*)\b|पाहतात|पाहतो|पाहते|पाहती|पाहावेत|पाहावे|पाहावा|पाहू\s*शकत|पाहू\s*शक|पाहू|पहा|पाहा|देख\s*सक|देख\s*सके|देखें|देख|देखा|देखू|दिसत|डाउनलोड|दाखवा|दाखव\w*|दाखवतात"),
+    ("view", r"\b(?:view|views|see|sees|check|checks|access|accesses|download|downloads|browse|browses|dekh\w*|dikha\w*)\b|पाहतात|पाहता|पाहतो|पाहते|पाहती|पाहावेत|पाहावे|पाहावा|पाहायला|पाहू\s*शकत|पाहू\s*शक|पाहू|पहा|पाहा|देख\s*सक|देख\s*सके|देखें|देख|देखा|देखू|दिसत|डाउनलोड|दाखवा|दाखव\w*|दाखवतात"),
     ("manage", r"\b(?:manage|manages|administer|administers|handle|handles|maintain|maintains|control|controls|oversee|oversees)\b|व्यवस्थापित|व्यवस्थापन\s*कर\w*|सांभाळ\w*|संभाळ\w*|प्रबंध|मैनेज|नियंत्र"),
+    ("send", r"\b(?:send|sends|sent|notify|notifies|inform|informs|deliver|delivers)\b|भेज\w*|पाठव\w*|पाठवा|सूचित\s*कर\w*|कळव\w*|bhej\w*|pathav\w*"),
     ("create", r"\b(?:create|creates|add|adds|make|makes|design|designs|build|builds|develop|develops|generate|generates|prepare|prepares|bana\w*)\b|तयार\s*कर\w*|तयार|बनव\w*|बनाएं|बनाना|बनाओ|बना|जोडा|जोड़ें|जोड़ो|तैयार"),
     ("update", r"\b(?:edit|edits|update|updates|modify|modifies|revise|revises)\b|अद्ययावत|अपडेट|संपादित|बदला|बदलें|बदलो|बदल"),
     ("approve", r"\b(?:approve|approves|verify|verifies|confirm|confirms)\b|मंजूर|मंजुरी|स्वीकार|सत्यापित|पुष्टी"),
@@ -64,6 +65,8 @@ _VERB_RES = [(action, re.compile(pattern, re.I)) for action, pattern in VERB_PAT
 
 # canonical object -> regex
 OBJECT_PATTERNS: list[tuple[str, str]] = [
+    ("notifications", r"\b(?:notifications?|alerts?)\b|सूचना|सूचनाएं?|अधिसूचना|नोटिफिकेशन|कळवा|सूचित"),
+    ("user records", r"\buser\s+records?\b|वापरकर्ता\s*रेकॉर्ड|उपयोगकर्ता\s*रिकॉर्ड"),
     ("attendance", r"\battendance\b|उपस्थिति|उपस्थिती|हजेरी|हजरी"),
     ("results", r"\b(?:exam\s+results?|results?|scorecards?|marks)\b|परीक्षा\s*परिणाम|परीक्षा\s*निकाल|परीक्षेचा\s*निकाल|परीक्षेचे\s*निकाल|परिणाम|निकाल|रिजल्ट"),
     ("timetable", r"\b(?:timetables?|time\s+tables?)\b|समय\s*सारणी|टाइमटेबल|वेळापत्रक|वेळ\s*सारणी"),
@@ -94,6 +97,7 @@ THIRD_PERSON: dict[str, str] = {
     "upload": "uploads",
     "view": "views",
     "manage": "manages",
+    "send": "sends",
     "create": "creates",
     "update": "updates",
     "approve": "approves",
@@ -109,6 +113,7 @@ ACTION_SYNONYMS: dict[str, set[str]] = {
     "upload": {"upload", "publish", "upload"},
     "view": {"view", "see", "check", "access"},
     "manage": {"manage", "management", "administer"},
+    "send": {"send", "notify", "alert", "notification", "message"},
     "create": {"create", "creation", "add", "build"},
     "update": {"update", "edit", "change", "modify"},
     "approve": {"approve", "approval", "verify"},
@@ -119,7 +124,9 @@ INTRANSITIVE = {"login", "register"}
 
 _CLAUSE_BOUNDARY = re.compile(
     r"(?P<hard>[.!?।\n]+(?:\s+|$)|[;]\s*)"
-    r"|(?P<soft>,|\band\b|&|\baur\b|\bani\b|और|तथा|आणि|तसेच|(?<![\u0900-\u097F])व(?![\u0900-\u097F])|\bplus\b|\bas\s+well\s+as\b|\balong\s+with\b)",
+    r"|(?P<condition>जबकि|जेव्हा|जब|\bjab\w*\b)"
+    r"|(?P<soft>,|\band\b|&|\baur\b|\bani\b|और|तथा|आणि|तसेच|(?<![\u0900-\u097F])व(?![\u0900-\u097F])|\bplus\b|\bas\s+well\s+as\b|\balong\s+with\b"
+    r"|जिसमें|जिसमे|जिनमें|जिसने|जिसको|जिसे|जिसका|जिसकी|जिसके|ज्यामध्ये|जेथे|\bjisme\w*\b|\bjisne\b)",
     re.I,
 )
 
@@ -149,7 +156,11 @@ def _clauses(segment_text: str) -> list[tuple[str, int, int, str]]:
         if trimmed:
             start = cursor + (len(piece) - len(piece.lstrip()))
             clauses.append((trimmed, start, start + len(trimmed), pending_boundary))
-        pending_boundary = "hard" if match.group("hard") else "soft"
+        pending_boundary = (
+            "hard" if match.group("hard")
+            else "condition" if match.group("condition")
+            else "soft"
+        )
         cursor = raw_end
     tail = segment_text[cursor:]
     if tail.strip():
@@ -189,6 +200,12 @@ def _find_verbs(text: str) -> list[tuple[str, int, int]]:
     found: list[tuple[int, str, int, int]] = []
     for action, pattern in _VERB_RES:
         for match in pattern.finditer(text):
+            if action == "mark" and (match.group(0) or "").lower().startswith("record"):
+                # "user records" / "student records" is a noun phrase, not
+                # the imperative/verb "record attendance".
+                before = text[max(0, match.start() - 24) : match.start()].lower()
+                if re.search(r"\b(?:user|users|student|students|teacher|teachers|parent|parents|admin|admins)\s+$", before):
+                    continue
             found.append((match.start(), action, match.start(), match.end()))
     found.sort(key=lambda item: item[0])
     # Drop overlapping matches (the earlier, longer verb phrase wins).
@@ -227,6 +244,14 @@ def _find_objects(
             if s0 < min_start:
                 continue
             if any(s0 < ex_end and e0 > ex_start for ex_start, ex_end in exclusions):
+                continue
+            if name == "courses" and re.search(
+                r"\bfor\s+(?:(?:the|their|his|her|its|our|all)\s+)?$",
+                text[max(0, s0 - 28) : s0],
+                re.I,
+            ):
+                # "upload results for their classes": the class is the
+                # audience/context of the upload, not a second course object.
                 continue
             length = e0 - s0
             hits.append((-length, s0, e0, order, name))
@@ -267,13 +292,16 @@ def _statement(actor: str, action: str, obj: str) -> str:
 
 def _condition_for(segment_text: str) -> str:
     match = re.search(
-        r"(?:when|whenever|if|once|जब|अगर|यदि|जेव्हा|जर)\s+([^,.;।!?]+)",
+        r"(?:when|whenever|if|once|जब|अगर|यदि|जेव्हा|जर|\bjab\w*\b|\bagar\b|\byadi\b)\s+([^,.;।!?]+)",
         segment_text,
         re.I,
     )
     if not match:
         return ""
-    return " ".join(lexicon.tokens(match.group(1))[:8]) or match.group(1).strip()[:60]
+    # Keep the client's original wording (with exact threshold digits) so the
+    # condition stays traceable in Hindi / Marathi / Hinglish as well as
+    # English; trim only leading/trailing punctuation and excess spaces.
+    return re.sub(r"\s+", " ", match.group(1)).strip(" .,;:!?।")
 
 
 def _covering_existing(item: dict[str, Any], existing: list[dict[str, Any]]) -> dict[str, Any] | None:
@@ -402,11 +430,16 @@ def extract_actor_actions(
             covered_by_new.append(req)
 
         for clause_text, clause_start, clause_end, boundary in _clauses(segment_text):
-            if boundary == "hard":
+            if boundary in {"hard", "condition"}:
+                # A condition clause ("... जेव्हा विद्यार्थ्याची उपस्थिती
+                # ७५% पेक्षा कमी असेल") describes a trigger, not a new
+                # actor duty continuation of the main clause.
                 current_actor = None
                 current_action = None
                 pending_actors = []
                 pending_objects = []
+                if boundary == "condition":
+                    continue
             actor_hits = _find_actors(clause_text)  # [(position, actor)]
             actors = [name for _pos, name in actor_hits]
             actor_spans = _actor_spans(clause_text)
@@ -466,8 +499,11 @@ def extract_actor_actions(
                             targets.append((pending_obj, span))
                 pending_objects = []
                 if not targets:
-                    # A verb without a concrete object ("Admin manages") adds nothing.
-                    if subject_actors:
+                    # A verb without a concrete object ("Admin manages") adds
+                    # nothing, and an intransitive capability ("ग्राहक लॉगिन
+                    # कर सकें") must not become the inherited actor for the
+                    # next coordinated clause.
+                    if subject_actors and action not in INTRANSITIVE:
                         current_actor = subject_actors[-1]
                     current_action = action
                     continue
@@ -502,7 +538,10 @@ def extract_actor_actions(
                         elif inherited_current and obj_source == clause_text:
                             source = clause_text
                         emit(actor, action, obj, source)
-                current_actor = subject_actors[-1] if subject_actors else performers[-1]
+                current_actor = (
+                    None if action in INTRANSITIVE
+                    else (subject_actors[-1] if subject_actors else performers[-1])
+                )
                 current_action = action
             else:
                 objects = _find_objects(clause_text, 0, 0, [])

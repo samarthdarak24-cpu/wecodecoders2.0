@@ -378,10 +378,17 @@ def test_api_answer_confirms_linked_missing_decision_and_recomposes_brief():
         assert after_brief["source"] == "question_answers"
         assert after_brief["approved"] is False
         content = after_brief["content"]
-        assert requirement["statement"] in content["confirmed_scope"]
-        assert requirement["statement"] in content["deliverables_checklist"]
+        # The human-approved answer is the confirmed scope item; the original
+        # question wording stays on the requirement as provenance.
+        assert updated_req["statement"] == "INR (Indian Rupee)"
+        assert updated_req["original_statement"] == requirement["statement"]
+        assert updated_req["original_question"] == target["text"]
+        assert updated_req["statement"] in content["confirmed_scope"]
+        assert updated_req["statement"] in content["deliverables_checklist"]
         assert requirement["statement"] not in content["open_decisions"]
-        assert "INR" not in content["project_summary"]  # human answer is attached to the requirement, not fabricated into summary
+        assert requirement["statement"] not in content["confirmed_scope"]
+        # The answer is attached to the requirement, not fabricated into summary.
+        assert "INR" not in content["project_summary"]
 
         # The linked requirement row in SQLite is updated too.
         requirement_update = client.patch(f"/api/requirements/{requirement['id']}", json={})
@@ -422,12 +429,14 @@ def test_manual_brief_edits_survive_answer_recomposition_and_approved_baseline_i
         assert "Manual reviewer note: keep this exact line." in recomposed["content"]["approval_note"]
         assert recomposed["content"]["project_summary"] == "Manually curated executive summary."
         # Auto-generated sections still reflect the new answer.
-        assert "Currency and locale for the first release" in recomposed["content"]["confirmed_scope"]
+        assert "- INR" in recomposed["content"]["confirmed_scope"]
+        assert "- [ ] INR" in recomposed["content"]["deliverables_checklist"]
+        assert "Currency and locale for the first release" not in recomposed["content"]["confirmed_scope"]
 
         # Earlier manual version is untouched.
         old_manual = client.get(f"/api/requests/{rid}/brief/versions/{manual_version}").json()
         assert "Manual reviewer note" in old_manual["content"]["approval_note"]
-        assert "Currency and locale for the first release" not in old_manual["content"]["confirmed_scope"]
+        assert "- INR" not in old_manual["content"]["confirmed_scope"]
 
         # Approve the current version, then answer another question.
         approved = client.post(f"/api/requests/{rid}/approve")
@@ -452,8 +461,9 @@ def test_manual_brief_edits_survive_answer_recomposition_and_approved_baseline_i
         ).json()
         assert baseline_after["approved"] is True
         assert baseline_after["content"] == approved_before["content"]
-        assert "Support for recurring income and expenses" not in baseline_after["content"]["confirmed_scope"]
-        assert "Support for recurring income and expenses" in latest["content"]["confirmed_scope"]
+        assert "Recurring transactions are supported" not in baseline_after["content"]["confirmed_scope"]
+        assert "Recurring transactions are supported" in latest["content"]["confirmed_scope"]
+        assert "Support for recurring income and expenses" not in latest["content"]["open_decisions"]
 
 
 def test_merge_text_3way_preserves_non_overlapping_manual_and_auto_edits():

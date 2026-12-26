@@ -457,7 +457,7 @@ function TraceabilityDetails({ doc }: { doc: any }) {
           <FileText size={17} className="text-violet-600" aria-hidden="true" /> Functional requirements &amp; traceability ({frs.length})
         </span>
       }
-      subtitle="Every functional requirement keeps a unique ID, its source requirement link and the exact evidence quote it came from."
+      subtitle="Every functional requirement keeps a unique ID, its source requirement link and the evidence behind it: an exact quote from the request or the human-approved answer that confirmed it."
     >
       {frs.length === 0 ? (
         <p className="text-sm text-slate-500">No functional requirements were recorded in this SRS version.</p>
@@ -497,18 +497,47 @@ function TraceabilityDetails({ doc }: { doc: any }) {
                   </div>
                   {evidence.length > 0 && (
                     <div className="sm:col-span-2">
-                      <dt className="font-semibold text-slate-600">Evidence from the original request:</dt>
+                      <dt className="font-semibold text-slate-600">Evidence behind this requirement:</dt>
                       <dd className="mt-1 space-y-1">
-                        {evidence.map((ev, index) => (
-                          <p key={index} className="rounded-lg bg-slate-50 px-2.5 py-1.5 text-slate-700">
-                            “{ev.quote}”
-                            {typeof ev.start_char === "number" && typeof ev.end_char === "number" && (
-                              <span className="ml-1 text-slate-400">
-                                (characters {ev.start_char}–{ev.end_char})
-                              </span>
-                            )}
-                          </p>
-                        ))}
+                        {evidence.map((ev, index) => {
+                          // Human-approved answers are first-class evidence: they
+                          // have no client quote, only the answer, the question it
+                          // settled, the approver and the timestamp.
+                          if (ev?.type === "human_approval" || (!ev?.quote && (ev?.answer || ev?.approved_by))) {
+                            const approvedAt = formatDateTime(ev.approved_at);
+                            const approver = ev.approved_by ? `Approved by ${ev.approved_by}` : "Approved by a human";
+                            return (
+                              <div key={index} className="rounded-lg bg-slate-50 px-2.5 py-1.5 text-slate-700">
+                                <p className="font-medium text-slate-800">
+                                  Human-approved answer: “{ev.answer || "Not recorded"}”
+                                </p>
+                                {ev.question && <p className="mt-0.5 text-slate-600">Resolved question: “{ev.question}”</p>}
+                                <p className="mt-0.5 text-slate-500">
+                                  {approver}
+                                  {approvedAt ? ` · ${approvedAt}` : ""}
+                                  {ev.question_id ? ` · question ${ev.question_id}` : ""}
+                                </p>
+                              </div>
+                            );
+                          }
+                          if (ev?.quote) {
+                            return (
+                              <p key={index} className="rounded-lg bg-slate-50 px-2.5 py-1.5 text-slate-700">
+                                “{ev.quote}”
+                                {typeof ev.start_char === "number" && typeof ev.end_char === "number" && (
+                                  <span className="ml-1 text-slate-400">
+                                    (characters {ev.start_char}–{ev.end_char})
+                                  </span>
+                                )}
+                              </p>
+                            );
+                          }
+                          return (
+                            <p key={index} className="rounded-lg bg-slate-50 px-2.5 py-1.5 text-slate-500">
+                              No source quote or human approval is attached to this evidence row.
+                            </p>
+                          );
+                        })}
                       </dd>
                     </div>
                   )}

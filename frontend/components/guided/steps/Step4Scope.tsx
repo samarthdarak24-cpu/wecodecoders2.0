@@ -91,7 +91,13 @@ function classify(req: Requirement): Group {
 function RequirementRow({ req, group }: { req: Requirement; group: Group }) {
   const [showEvidence, setShowEvidence] = useState(false);
   const quote = req.quote || req.evidence?.[0]?.quote || "";
-  const hasEvidence = Boolean(quote) || (req.evidence || []).length > 0;
+  // Human-approved answers carry no client quote; their provenance is the
+  // answer itself plus the question it settled and who approved it when.
+  const humanAnswer = req.human_answer || req.answer || "";
+  const humanApproved = req.evidence_status === "human_approved" || req.resolution_source === "question_answer" || Boolean(humanAnswer || req.approved_by);
+  const originalQuestion = req.original_question || req.question_text || "";
+  const approvedAt = req.approved_at ? formatDateTime(req.approved_at) : "";
+  const hasEvidence = Boolean(quote) || (req.evidence || []).length > 0 || humanApproved;
   return (
     <li className="rounded-xl border border-slate-200 bg-white px-3.5 py-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -122,11 +128,27 @@ function RequirementRow({ req, group }: { req: Requirement; group: Group }) {
                 </span>
               ) : null}
             </p>
+          ) : humanApproved ? (
+            <>
+              <p>
+                <span className="font-semibold text-slate-700">Human-approved answer: </span>“{humanAnswer || req.statement}”
+              </p>
+              {originalQuestion && (
+                <p>
+                  <span className="font-semibold text-slate-700">Resolved question: </span>“{originalQuestion}”
+                </p>
+              )}
+              <p className="text-slate-500">
+                {req.approved_by ? `Approved by ${req.approved_by}` : "Approved by a human"}
+                {approvedAt ? ` · ${approvedAt}` : ""}
+                {req.resolved_question_id ? ` · question ${req.resolved_question_id}` : ""}
+              </p>
+            </>
           ) : (
             <p>No exact source quotation is attached to this item.</p>
           )}
           <p className="text-slate-400">
-            Evidence status: {humanize(req.evidence_status)} · Source status: {humanize(req.status)} · Support: {humanize(req.semantic_support || "not recorded")}
+            Evidence status: {humanize(req.evidence_status)} · Source status: {humanize(req.status)} · Support: {humanApproved && !quote ? "not applicable (human-approved decision)" : humanize(req.semantic_support || "not recorded")}
           </p>
         </div>
       )}

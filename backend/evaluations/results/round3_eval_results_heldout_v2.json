@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-26T04:46:47.261614+00:00",
+  "generated_at": "2026-12-26T14:23:16.293451+00:00",
   "dataset_version": "round3-heldout-v2-synthetic",
-  "dataset_file": "C:\\Users\\darak\\Downloads\\3rdhackthon project\\briefready\\backend\\evaluations\\datasets\\round3_heldout_v2_synthetic.json",
+  "dataset_file": "evaluations\\datasets\\round3_heldout_v2_synthetic.json",
   "dataset_sha256": "135f7192f3ca8b4672ac35afa136578acad54b786002aa654d7c4e209214d369",
   "mode": "deterministic (LLM_PROVIDER=none, NLI_ENABLED=false)",
   "environment": {
@@ -43,32 +43,32 @@
       "cases": 22,
       "extraction": {
         "semantics": "Strict extraction: a topic-matched gold/prediction pair is a true positive only when BOTH requirement type and status equal the gold labels. A mismatched pair counts once as a false positive and once as a false negative (in addition to unmatched predictions and unmatched gold items). Precision, recall and F1 are computed only from these counts; a zero denominator yields 0.0.",
-        "tp": 103,
-        "fp": 44,
-        "fn": 63,
-        "precision": 0.7007,
-        "recall": 0.6205,
-        "f1": 0.6581,
-        "false_positives": 44,
-        "false_negatives": 63,
+        "tp": 107,
+        "fp": 48,
+        "fn": 59,
+        "precision": 0.6903,
+        "recall": 0.6446,
+        "f1": 0.6667,
+        "false_positives": 48,
+        "false_negatives": 59,
         "by_language": {
           "en": {
             "cases": 9,
-            "tp": 42,
-            "fp": 26,
-            "fn": 25,
-            "precision": 0.6176,
-            "recall": 0.6269,
-            "f1": 0.6222
+            "tp": 44,
+            "fp": 31,
+            "fn": 23,
+            "precision": 0.5867,
+            "recall": 0.6567,
+            "f1": 0.6197
           },
           "hi": {
             "cases": 4,
-            "tp": 19,
-            "fp": 6,
-            "fn": 11,
-            "precision": 0.76,
-            "recall": 0.6333,
-            "f1": 0.6909
+            "tp": 21,
+            "fp": 5,
+            "fn": 9,
+            "precision": 0.8077,
+            "recall": 0.7,
+            "f1": 0.75
           },
           "mixed": {
             "cases": 5,
@@ -90,17 +90,17 @@
           }
         },
         "alignment": {
-          "aligned_pairs": 121,
-          "exact_matches": 103,
-          "mismatched_pairs": 18,
-          "type_matches": 105,
-          "type_mismatches": 16,
-          "status_matches": 117,
+          "aligned_pairs": 123,
+          "exact_matches": 107,
+          "mismatched_pairs": 16,
+          "type_matches": 109,
+          "type_mismatches": 14,
+          "status_matches": 119,
           "status_mismatches": 4,
-          "unmatched_predictions": 26,
-          "unmatched_gold": 45,
+          "unmatched_predictions": 32,
+          "unmatched_gold": 43,
           "gold_total": 166,
-          "predicted_total": 147
+          "predicted_total": 155
         },
         "mismatched_pairs": [
           {
@@ -165,18 +165,6 @@
           },
           {
             "case": "ho2-en-suppression-08",
-            "gold_id": "r1",
-            "gold_label": "Physiotherapy clinic website",
-            "gold_type": "project_type",
-            "gold_status": "confirmed",
-            "predicted_type": "deliverable",
-            "predicted_status": "confirmed",
-            "predicted_statement": "We need a four-page website for a physiotherapy clinic",
-            "type_match": false,
-            "status_match": true
-          },
-          {
-            "case": "ho2-en-suppression-08",
             "gold_id": "r2",
             "gold_label": "Content provided by clinic owner",
             "gold_type": "constraint",
@@ -220,18 +208,6 @@
             "predicted_type": "constraint",
             "predicted_status": "confirmed",
             "predicted_statement": "Budget: 2,50,000",
-            "type_match": false,
-            "status_match": true
-          },
-          {
-            "case": "ho2-hi-craftcart-11",
-            "gold_id": "r9",
-            "gold_label": "10 सप्ताह में पूर्ण",
-            "gold_type": "date",
-            "gold_status": "confirmed",
-            "predicted_type": "constraint",
-            "predicted_status": "confirmed",
-            "predicted_statement": "परियोजना 10 सप्ताह में और 5,00,000 रुपये के बजट में पूरी होनी चाहिए",
             "type_match": false,
             "status_match": true
           },
@@ -332,36 +308,36 @@
               "f1": 0.0
             },
             "constraint": {
-              "tp": 7,
-              "fp": 3,
-              "fn": 5,
-              "precision": 0.7,
-              "recall": 0.5833,
-              "f1": 0.6364
+              "tp": 8,
+              "fp": 2,
+              "fn": 4,
+              "precision": 0.8,
+              "recall": 0.6667,
+              "f1": 0.7273
             },
             "date": {
-              "tp": 18,
+              "tp": 19,
               "fp": 1,
-              "fn": 2,
-              "precision": 0.9474,
-              "recall": 0.9,
-              "f1": 0.9231
+              "fn": 1,
+              "precision": 0.95,
+              "recall": 0.95,
+              "f1": 0.95
             },
             "deliverable": {
               "tp": 4,
-              "fp": 7,
+              "fp": 11,
               "fn": 6,
-              "precision": 0.3636,
+              "precision": 0.2667,
               "recall": 0.4,
-              "f1": 0.381
+              "f1": 0.32
             },
             "feature": {
-              "tp": 61,
-              "fp": 22,
-              "fn": 41,
-              "precision": 0.7349,
-              "recall": 0.598,
-              "f1": 0.6595
+              "tp": 63,
+              "fp": 23,
+              "fn": 39,
+              "precision": 0.7326,
+              "recall": 0.6176,
+              "f1": 0.6702
             },
             "project_type": {
               "tp": 15,
@@ -374,12 +350,12 @@
           },
           "by_status": {
             "confirmed": {
-              "tp": 117,
-              "fp": 24,
-              "fn": 47,
-              "precision": 0.8298,
-              "recall": 0.7134,
-              "f1": 0.7672
+              "tp": 119,
+              "fp": 30,
+              "fn": 45,
+              "precision": 0.7987,
+              "recall": 0.7256,
+              "f1": 0.7604
             },
             "unclear": {
               "tp": 0,
@@ -391,24 +367,24 @@
             }
           },
           "by_type_totals": {
-            "tp": 105,
-            "fp": 42,
-            "fn": 61
+            "tp": 109,
+            "fp": 46,
+            "fn": 57
           },
           "by_status_totals": {
-            "tp": 117,
-            "fp": 30,
-            "fn": 49
+            "tp": 119,
+            "fp": 36,
+            "fn": 47
           },
           "type_confusion_matrix": {
             "constraint": {
-              "constraint": 7,
+              "constraint": 8,
               "feature": 2,
-              "missed": 3
+              "missed": 2
             },
             "date": {
-              "constraint": 2,
-              "date": 18
+              "constraint": 1,
+              "date": 19
             },
             "deliverable": {
               "deliverable": 4,
@@ -419,31 +395,31 @@
               "acceptance_criterion": 1,
               "constraint": 1,
               "date": 1,
-              "deliverable": 2,
-              "feature": 15,
+              "deliverable": 7,
+              "feature": 16,
               "project_type": 6
             },
             "feature": {
               "deliverable": 3,
-              "feature": 61,
-              "missed": 36,
+              "feature": 63,
+              "missed": 34,
               "project_type": 2
             },
             "project_type": {
-              "deliverable": 2,
+              "deliverable": 1,
               "feature": 2,
-              "missed": 3,
+              "missed": 4,
               "project_type": 15
             }
           },
           "status_confusion_matrix": {
             "confirmed": {
-              "confirmed": 117,
-              "missed": 43,
+              "confirmed": 119,
+              "missed": 41,
               "unclear": 4
             },
             "false_positive": {
-              "confirmed": 24,
+              "confirmed": 30,
               "unclear": 2
             },
             "unclear": {
@@ -474,28 +450,28 @@
         }
       },
       "actor_to_action": {
-        "tp": 5,
-        "fp": 10,
-        "fn": 20,
-        "precision": 0.3333,
-        "recall": 0.2,
-        "f1": 0.25,
-        "accuracy_recall": 0.2
+        "tp": 4,
+        "fp": 9,
+        "fn": 21,
+        "precision": 0.3077,
+        "recall": 0.16,
+        "f1": 0.2105,
+        "accuracy_recall": 0.16
       },
       "missing_decisions": {
         "tp": 2,
-        "fp": 63,
+        "fp": 62,
         "fn": 11,
-        "precision": 0.0308,
+        "precision": 0.0312,
         "recall": 0.1538,
-        "f1": 0.0513,
-        "false_alarms": 63,
+        "f1": 0.0519,
+        "false_alarms": 62,
         "missed": 11
       },
       "exclusions": {
         "gold_total": 35,
         "kept_out_of_confirmed_scope": 32,
-        "explicit_exclusion_record": 7,
+        "explicit_exclusion_record": 10,
         "negated_as_confirmed_errors": 3,
         "digits": [
           {
@@ -557,7 +533,7 @@
           {
             "label": "Insurance claims excluded",
             "kept_out_of_confirmed_scope": true,
-            "explicit_exclusion_record": false,
+            "explicit_exclusion_record": true,
             "positive_leaks": []
           },
           {
@@ -613,7 +589,7 @@
           {
             "label": "खरीदार फ़ोन नंबर नहीं दिखेगा",
             "kept_out_of_confirmed_scope": true,
-            "explicit_exclusion_record": false,
+            "explicit_exclusion_record": true,
             "positive_leaks": []
           },
           {
@@ -685,7 +661,7 @@
           {
             "label": "Buyer phone number hidden from artisans",
             "kept_out_of_confirmed_scope": true,
-            "explicit_exclusion_record": false,
+            "explicit_exclusion_record": true,
             "positive_leaks": []
           },
           {
@@ -775,7 +751,7 @@
           {
             "label": "Insurance claims excluded",
             "kept_out_of_confirmed_scope": true,
-            "explicit_exclusion_record": false,
+            "explicit_exclusion_record": true,
             "positive_leaks": []
           },
           {
@@ -831,7 +807,7 @@
           {
             "label": "खरीदार फ़ोन नंबर नहीं दिखेगा",
             "kept_out_of_confirmed_scope": true,
-            "explicit_exclusion_record": false,
+            "explicit_exclusion_record": true,
             "positive_leaks": []
           },
           {
@@ -903,7 +879,7 @@
           {
             "label": "Buyer phone number hidden from artisans",
             "kept_out_of_confirmed_scope": true,
-            "explicit_exclusion_record": false,
+            "explicit_exclusion_record": true,
             "positive_leaks": []
           },
           {
@@ -946,8 +922,8 @@
         ]
       },
       "evidence_integrity": {
-        "quoted_requirements": 197,
-        "exact_quote_and_offset_matches": 197,
+        "quoted_requirements": 207,
+        "exact_quote_and_offset_matches": 207,
         "match_rate": 1.0
       },
       "language_detection": {
@@ -985,17 +961,17 @@
             "romanized": false
           },
           "alignment": {
-            "aligned_pairs": 9,
-            "exact_matches": 8,
+            "aligned_pairs": 10,
+            "exact_matches": 9,
             "mismatched_pairs": 1,
-            "type_matches": 8,
+            "type_matches": 9,
             "type_mismatches": 1,
-            "status_matches": 9,
+            "status_matches": 10,
             "status_mismatches": 0,
             "unmatched_predictions": 0,
-            "unmatched_gold": 1,
+            "unmatched_gold": 0,
             "gold_total": 10,
-            "predicted_total": 9
+            "predicted_total": 10
           },
           "mismatched_pairs": [
             {
@@ -1010,29 +986,15 @@
               "status_match": true
             }
           ],
-          "tp": 8,
+          "tp": 9,
           "fp": 1,
-          "fn": 2,
+          "fn": 1,
           "extra_predicted": [],
-          "missed_gold": [
-            {
-              "id": "r2",
-              "label": "User sign-up",
-              "expected_type": "feature",
-              "expected_status": "confirmed"
-            }
-          ],
+          "missed_gold": [],
           "actor_tp": 0,
-          "actor_fp": 1,
+          "actor_fp": 0,
           "actor_fn": 1,
-          "actor_extra": [
-            {
-              "actor": "User",
-              "action": "register",
-              "object": "users",
-              "statement": "User registration (sign up)"
-            }
-          ],
+          "actor_extra": [],
           "actor_missed": [
             {
               "actor": "User",
@@ -1096,17 +1058,17 @@
             "romanized": false
           },
           "alignment": {
-            "aligned_pairs": 7,
-            "exact_matches": 6,
+            "aligned_pairs": 8,
+            "exact_matches": 7,
             "mismatched_pairs": 1,
-            "type_matches": 6,
+            "type_matches": 7,
             "type_mismatches": 1,
-            "status_matches": 6,
+            "status_matches": 7,
             "status_mismatches": 1,
-            "unmatched_predictions": 2,
-            "unmatched_gold": 3,
+            "unmatched_predictions": 3,
+            "unmatched_gold": 2,
             "gold_total": 10,
-            "predicted_total": 9
+            "predicted_total": 11
           },
           "mismatched_pairs": [
             {
@@ -1121,9 +1083,9 @@
               "status_match": false
             }
           ],
-          "tp": 6,
-          "fp": 3,
-          "fn": 4,
+          "tp": 7,
+          "fp": 4,
+          "fn": 3,
           "extra_predicted": [
             {
               "statement": "Notifications (email)",
@@ -1134,15 +1096,14 @@
               "statement": "Delivery timeline (within 8 weeks)",
               "type": "date",
               "status": "confirmed"
+            },
+            {
+              "statement": "A launch page in English",
+              "type": "feature",
+              "status": "confirmed"
             }
           ],
           "missed_gold": [
-            {
-              "id": "r2",
-              "label": "Parent-created student accounts",
-              "expected_type": "feature",
-              "expected_status": "confirmed"
-            },
             {
               "id": "r8",
               "label": "Monthly parent progress email",
@@ -1156,11 +1117,18 @@
               "expected_status": "confirmed"
             }
           ],
-          "actor_tp": 2,
+          "actor_tp": 1,
           "actor_fp": 0,
-          "actor_fn": 0,
+          "actor_fn": 1,
           "actor_extra": [],
-          "actor_missed": [],
+          "actor_missed": [
+            {
+              "actor": "Student",
+              "action": "login",
+              "object": "account",
+              "label": "Students log in"
+            }
+          ],
           "missing_tp": 0,
           "missing_fp": 8,
           "missing_fn": 1,
@@ -1208,8 +1176,8 @@
             }
           ],
           "conditions": [],
-          "quotes_total": 15,
-          "quotes_valid": 15,
+          "quotes_total": 16,
+          "quotes_valid": 16,
           "quote_failures": [],
           "conflict_expected": false,
           "conflict_predicted": false,
@@ -1691,22 +1659,12 @@
               "translated": null
             },
             {
-              "text": "Which payment provider or methods should be supported?",
-              "language": null,
-              "translated": null
-            },
-            {
               "text": "What is the refund and failed-payment handling policy?",
               "language": null,
               "translated": null
             },
             {
-              "text": "Which screens and steps should the flow include?",
-              "language": null,
-              "translated": null
-            },
-            {
-              "text": "What measurable acceptance criterion should replace this statement?",
+              "text": "Which user tasks must feel simple, and what measurable criteria define that?",
               "language": null,
               "translated": null
             }
@@ -1839,7 +1797,7 @@
             {
               "label": "Insurance claims excluded",
               "kept_out_of_confirmed_scope": true,
-              "explicit_exclusion_record": false,
+              "explicit_exclusion_record": true,
               "positive_leaks": []
             },
             {
@@ -1857,8 +1815,8 @@
               "captured": false
             }
           ],
-          "quotes_total": 7,
-          "quotes_valid": 7,
+          "quotes_total": 8,
+          "quotes_valid": 8,
           "quote_failures": [],
           "conflict_expected": false,
           "conflict_predicted": false,
@@ -2005,8 +1963,8 @@
             }
           ],
           "conditions": [],
-          "quotes_total": 8,
-          "quotes_valid": 8,
+          "quotes_total": 9,
+          "quotes_valid": 9,
           "quote_failures": [],
           "conflict_expected": false,
           "conflict_predicted": false,
@@ -2033,30 +1991,19 @@
             "romanized": false
           },
           "alignment": {
-            "aligned_pairs": 6,
+            "aligned_pairs": 5,
             "exact_matches": 3,
-            "mismatched_pairs": 3,
+            "mismatched_pairs": 2,
             "type_matches": 3,
-            "type_mismatches": 3,
-            "status_matches": 6,
+            "type_mismatches": 2,
+            "status_matches": 5,
             "status_mismatches": 0,
-            "unmatched_predictions": 2,
-            "unmatched_gold": 0,
+            "unmatched_predictions": 7,
+            "unmatched_gold": 1,
             "gold_total": 6,
-            "predicted_total": 8
+            "predicted_total": 12
           },
           "mismatched_pairs": [
-            {
-              "gold_id": "r1",
-              "gold_label": "Physiotherapy clinic website",
-              "gold_type": "project_type",
-              "gold_status": "confirmed",
-              "predicted_type": "deliverable",
-              "predicted_status": "confirmed",
-              "predicted_statement": "We need a four-page website for a physiotherapy clinic",
-              "type_match": false,
-              "status_match": true
-            },
             {
               "gold_id": "r2",
               "gold_label": "Content provided by clinic owner",
@@ -2081,7 +2028,7 @@
             }
           ],
           "tp": 3,
-          "fp": 5,
+          "fp": 9,
           "fn": 3,
           "extra_predicted": [
             {
@@ -2090,25 +2037,53 @@
               "status": "confirmed"
             },
             {
+              "statement": "four pages",
+              "type": "deliverable",
+              "status": "confirmed"
+            },
+            {
               "statement": "Booking and scheduling (Appointments)",
               "type": "feature",
               "status": "confirmed"
+            },
+            {
+              "statement": "Home page",
+              "type": "deliverable",
+              "status": "confirmed"
+            },
+            {
+              "statement": "Services page",
+              "type": "deliverable",
+              "status": "confirmed"
+            },
+            {
+              "statement": "About page",
+              "type": "deliverable",
+              "status": "confirmed"
+            },
+            {
+              "statement": "Contact page",
+              "type": "deliverable",
+              "status": "confirmed"
             }
           ],
-          "missed_gold": [],
+          "missed_gold": [
+            {
+              "id": "r1",
+              "label": "Physiotherapy clinic website",
+              "expected_type": "project_type",
+              "expected_status": "confirmed"
+            }
+          ],
           "actor_tp": 0,
           "actor_fp": 0,
           "actor_fn": 0,
           "actor_extra": [],
           "actor_missed": [],
           "missing_tp": 0,
-          "missing_fp": 1,
+          "missing_fp": 0,
           "missing_fn": 0,
-          "missing_false_alarms": [
-            {
-              "statement": "Page and screen inventory (page count and content)"
-            }
-          ],
+          "missing_false_alarms": [],
           "missing_missed": [],
           "exclusions": [
             {
@@ -2125,18 +2100,12 @@
             }
           ],
           "conditions": [],
-          "quotes_total": 9,
-          "quotes_valid": 9,
+          "quotes_total": 13,
+          "quotes_valid": 13,
           "quote_failures": [],
           "conflict_expected": false,
           "conflict_predicted": false,
-          "questions": [
-            {
-              "text": "How many pages or screens are required, and what should each page contain?",
-              "language": null,
-              "translated": null
-            }
-          ]
+          "questions": []
         },
         {
           "id": "ho2-hi-smartbudget-09",
@@ -2319,34 +2288,22 @@
             "romanized": false
           },
           "alignment": {
-            "aligned_pairs": 6,
-            "exact_matches": 5,
-            "mismatched_pairs": 1,
-            "type_matches": 5,
-            "type_mismatches": 1,
-            "status_matches": 6,
+            "aligned_pairs": 7,
+            "exact_matches": 7,
+            "mismatched_pairs": 0,
+            "type_matches": 7,
+            "type_mismatches": 0,
+            "status_matches": 7,
             "status_mismatches": 0,
             "unmatched_predictions": 1,
-            "unmatched_gold": 4,
+            "unmatched_gold": 3,
             "gold_total": 10,
-            "predicted_total": 7
+            "predicted_total": 8
           },
-          "mismatched_pairs": [
-            {
-              "gold_id": "r9",
-              "gold_label": "10 सप्ताह में पूर्ण",
-              "gold_type": "date",
-              "gold_status": "confirmed",
-              "predicted_type": "constraint",
-              "predicted_status": "confirmed",
-              "predicted_statement": "परियोजना 10 सप्ताह में और 5,00,000 रुपये के बजट में पूरी होनी चाहिए",
-              "type_match": false,
-              "status_match": true
-            }
-          ],
-          "tp": 5,
-          "fp": 2,
-          "fn": 5,
+          "mismatched_pairs": [],
+          "tp": 7,
+          "fp": 1,
+          "fn": 3,
           "extra_predicted": [
             {
               "statement": "Online payments",
@@ -2371,12 +2328,6 @@
               "id": "r8",
               "label": "समीक्षा पृष्ठ",
               "expected_type": "deliverable",
-              "expected_status": "confirmed"
-            },
-            {
-              "id": "r10",
-              "label": "बजट 5,00,000 रुपये",
-              "expected_type": "constraint",
               "expected_status": "confirmed"
             }
           ],
@@ -2410,13 +2361,13 @@
             {
               "label": "खरीदार फ़ोन नंबर नहीं दिखेगा",
               "kept_out_of_confirmed_scope": true,
-              "explicit_exclusion_record": false,
+              "explicit_exclusion_record": true,
               "positive_leaks": []
             }
           ],
           "conditions": [],
-          "quotes_total": 7,
-          "quotes_valid": 7,
+          "quotes_total": 9,
+          "quotes_valid": 9,
           "quote_failures": [],
           "conflict_expected": false,
           "conflict_predicted": false,
@@ -3339,13 +3290,13 @@
             {
               "label": "Buyer phone number hidden from artisans",
               "kept_out_of_confirmed_scope": true,
-              "explicit_exclusion_record": false,
+              "explicit_exclusion_record": true,
               "positive_leaks": []
             }
           ],
           "conditions": [],
-          "quotes_total": 10,
-          "quotes_valid": 10,
+          "quotes_total": 11,
+          "quotes_valid": 11,
           "quote_failures": [],
           "conflict_expected": false,
           "conflict_predicted": false,
@@ -3860,8 +3811,8 @@
           "all_items": [
             {
               "category": "removed",
-              "baseline": "Manual cash expense logging and CSV export",
-              "proposed": "Removed from scope: Manual cash expense logging and CSV export"
+              "baseline": "CSV export",
+              "proposed": "Removed from scope: CSV export"
             },
             {
               "category": "modified",
@@ -4031,11 +3982,6 @@
             },
             {
               "category": "still_unresolved",
-              "baseline": "Payment methods and gateway",
-              "proposed": "Which currencies and payment methods must be supported"
-            },
-            {
-              "category": "still_unresolved",
               "baseline": "Which pages should the website include at launch",
               "proposed": "Customer reviews (Review page)"
             },
@@ -4180,21 +4126,6 @@
               "category": "added",
               "baseline": "",
               "proposed": "Pay cash at the studio"
-            },
-            {
-              "category": "still_unresolved",
-              "baseline": "Which payment provider or methods should be supported",
-              "proposed": "Which payment provider or methods should be supported"
-            },
-            {
-              "category": "still_unresolved",
-              "baseline": "Which currencies and payment methods must be supported",
-              "proposed": "Which payment provider or methods should be supported"
-            },
-            {
-              "category": "still_unresolved",
-              "baseline": "What is the refund and failed-payment handling policy",
-              "proposed": "What is the refund and failed-payment handling policy"
             },
             {
               "category": "unchanged",

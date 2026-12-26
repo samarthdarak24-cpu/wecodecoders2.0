@@ -107,6 +107,11 @@ class RequirementOut(BaseModel):
     resolved_question_id: str = ""
     resolved: bool = False
     resolution: str = ""
+    # Display wording before a human answer confirmed a missing decision, and
+    # the original question kept separately for traceability.
+    original_statement: str = ""
+    question_text: str = ""
+    original_question: str = ""
 
 
 class FindingOut(BaseModel):
@@ -358,6 +363,7 @@ class BriefOut(BaseModel):
     parent_version: int | None = None
     source: str = ""
     change_set_id: str | None = None
+    baseline: dict[str, Any] | None = None
 
     @model_validator(mode="after")
     def sync(self) -> "BriefOut":

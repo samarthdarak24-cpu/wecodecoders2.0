@@ -17,11 +17,12 @@ from app.services.question_rules import apply_answer_rules
 from app.services.question_lifecycle import (
     confirm_linked_requirement,
     refresh_analysis_after_answer,
+    reopen_linked_requirement,
     resolve_missing_requirement,
 )
 from app.services.equivalence import compare_analyses
 from app.services.pipeline import analyze
-from app.services import audit_log, auth, scope_ledger, usage_tracking
+from app.services import audit_log, auth, project_service, scope_ledger, usage_tracking
 from app.services.access import guard_request, resolve_project_for_guard
 from app.services.auth import AccessContext
 
@@ -663,8 +664,46 @@ def answer_question(
             return updated
 
         linked = None
+        reopened = None
         requirement_changed = False
-        if outcome.get("normalized_answer"):
+        from app.services.plan_mode import _is_deferred_answer
+
+        # Keep the latest Plan Mode answer row in step with answers/corrections
+        # saved through the clarification-question endpoint. The guided UI
+        # records the first answer through Plan Mode but edits and corrections
+        # through this endpoint, so without this sync PlanAnswer (and therefore
+        # approved snapshots and SRS decisions) kept the superseded answer.
+        project_row = (
+            db.query(models.Project)
+            .filter(models.Project.request_id == request_id)
+            .first()
+        )
+        if project_row is not None:
+            latest_session = (
+                db.query(models.PlanningSession)
+                .filter(models.PlanningSession.project_id == project_row.id)
+                .order_by(models.PlanningSession.created_at.desc())
+                .first()
+            )
+            if latest_session is not None:
+                plan_rows = (
+                    db.query(models.PlanAnswer)
+                    .filter(
+                        models.PlanAnswer.session_id == latest_session.id,
+                        models.PlanAnswer.question_id == question_id,
+                    )
+                    .order_by(models.PlanAnswer.created_at.asc())
+                    .all()
+                )
+                user_plan_rows = [
+                    row for row in plan_rows
+                    if str(row.source or "user") != "follow_up_rule"
+                ]
+                if user_plan_rows:
+                    user_plan_rows[-1].answer = outcome["normalized_answer"] or "Decide later"
+
+        normalized_answer = str(outcome.get("normalized_answer") or "").strip()
+        if normalized_answer and not _is_deferred_answer(normalized_answer):
             linked = resolve_missing_requirement(
                 updated, result.get("findings") or [], result.get("requirements") or []
             )
@@ -673,7 +712,7 @@ def answer_question(
                     updated,
                     linked,
                     result.get("findings") or [],
-                    answer=outcome["normalized_answer"],
+                    answer=normalized_answer,
                     timestamp=timestamp,
                     actor=actor,
                 )
@@ -683,9 +722,40 @@ def answer_question(
                     .first()
                 )
                 if req_row is not None:
+                    req_row.statement = linked.get("statement", req_row.statement)
                     req_row.status = linked.get("status", "confirmed")
                     req_row.evidence_status = linked.get("evidence_status", "human_approved")
                     req_row.reason = linked.get("reason", "")
+        else:
+            # Clearing an answer or answering "Decide later" removes a
+            # previous human approval from scope instead of leaving a stale
+            # confirmed requirement and SRS decision behind.
+            linked_id = str(updated.get("linked_requirement_id") or "")
+            reopened = next(
+                (
+                    r for r in (result.get("requirements") or [])
+                    if linked_id and r.get("id") == linked_id
+                ),
+                None,
+            )
+            if reopened is not None:
+                requirement_changed = reopen_linked_requirement(
+                    reopened,
+                    result.get("findings") or [],
+                    question=updated,
+                    timestamp=timestamp,
+                    actor=actor,
+                )
+                req_row = (
+                    db.query(models.Requirement)
+                    .filter(models.Requirement.id == reopened.get("id"))
+                    .first()
+                )
+                if req_row is not None:
+                    req_row.statement = reopened.get("statement", req_row.statement)
+                    req_row.status = reopened.get("status", "missing")
+                    req_row.evidence_status = reopened.get("evidence_status", "needs_confirmation")
+                    req_row.reason = reopened.get("reason", "")
 
         refresh_analysis_after_answer(result)
         new_auto = compose_brief(
@@ -1053,9 +1123,23 @@ def approve_brief(request_id: str, db: Session = Depends(get_db), ctx: AccessCon
     record.updated_at = stamp
     _audit(db, request_id, "brief_approved", {"version": brief.version, "approved_by": brief.approved_by}, ctx=ctx)
     _log_event(db, ctx, request_id, "brief_approved", {"version": brief.version, "approved_by": brief.approved_by})
+    # Approving the brief also freezes an immutable project baseline snapshot
+    # so the guided flow (Question -> Answer -> Brief -> Baseline -> SRS) can
+    # generate an SRS without requiring a separate Plan Mode round trip.
+    project = project_service.ensure_project(db, request_id=request_id)
+    baseline = project_service.create_baseline(
+        db,
+        project,
+        approved_by=_actor_label(ctx),
+        extra={"approved_brief_version": brief.version, "request_id": request_id},
+    )
+    project.lifecycle_status = "approved"
+    project.updated_at = stamp
     db.commit()
     db.refresh(brief)
-    return _brief_dict(brief)
+    result = _brief_dict(brief)
+    result["baseline"] = project_service.baseline_dict(baseline)
+    return result
 
 
 @router.get("/requests/{request_id}/export")

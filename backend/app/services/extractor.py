@@ -141,12 +141,14 @@ FEATURE_RULES: list[tuple[str, str, str, str]] = [
     # --- Round 3: reply / scope-change features ---------------------------
     (r"(?P<quote>\bpayment\s+(?:provider|gateway)\s*(?:will\s+be|is|:|=)?\s*(?P<provider>Razorpay|Stripe|PayPal|PhonePe|Paytm|PayU|Cashfree|Instamojo)\b)", "payments", "Payment provider: {provider}", "feature"),
     (r"(?P<quote>\b(?:use|integrate|choose|select)\s+(?P<provider2>Razorpay|Stripe|PayPal|PhonePe|Paytm|PayU|Cashfree|Instamojo)\b(?:\s+(?:as|for)\s+(?:the\s+)?(?:payment|payments|payment\s+provider|payment\s+gateway))?)", "payments", "Payment provider: {provider2}", "feature"),
+    (r"(?P<quote>\b(?:pay|payments?|checkout|transactions?|refunds?)\b[^.!?\n;]{0,32}?\b(?:must\s+|should\s+|will\s+|need\s+to\s+)?(?:go\s+through|through|via|using)\s+(?P<provider3>Stripe|PayPal|Razorpay|PhonePe|Paytm|PayU|Cashfree|Instamojo|Square|Checkout\.com)\b)", "payments", "Payment provider: {provider3}", "feature"),
+    (r"(?P<quote>\bGoogle\s+Maps(?:\s+integration)?\b)", "integrations", "Google Maps integration", "feature"),
     (r"(?P<quote>\b(?:customer|product|guest|client)\s+reviews?(?:\s+(?:page|section|system|feature))?\b|\breview\s+(?:page|section|system|feature)\b)", "engagement", "Customer reviews", "deliverable"),
     (r"(?P<quote>\bwish\s?list\b)", "engagement", "Wishlist", "feature"),
     (r"(?P<quote>\bblog(?:\s+(?:section|page))?\b)", "engagement", "Blog section", "deliverable"),
     (r"(?P<quote>\bguest\s+check\s?out\b)", "orders", "Guest checkout", "feature"),
     (r"(?P<quote>\bcontact\s+(?:us\s+)?page\b)", "deliverable", "Contact page", "deliverable"),
-    (r"(?P<quote>\b(?P<number>\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+pages?\b)", "deliverable", "{number} pages", "deliverable"),
+    (r"(?P<quote>\b(?P<number>\d+|one|two|three|four|five|six|seven|eight|nine|ten)[\s-]+pages?\b)", "deliverable", "{number} pages", "deliverable"),
     (r"(?P<quote>\b(?:change|move|shift|update|set)\s+(?:the\s+)?(?:launch|delivery|release|go[- ]live|deadline|timeline|target)\b[^.!?\n]{0,40}?\bto\s+(?P<month>January|February|March|April|May|June|July|August|September|October|November|December)\b)", "timeline", "Launch target: {month}", "date"),
     (r"(?P<quote>\bwhen\s+[^.!?\n]{3,80}?,\s*[^.!?\n]{0,80}?\b(?:notify|notifies|inform|informs|alert|alerts|send|sends|email|emails|message|messages)\b[^.!?\n]{0,80})", "notifications", "Conditional notifications", "feature"),
     # --- Round 3: restaurant/booking phrasing, conditions and alerts --------
@@ -164,7 +166,7 @@ CONSTRAINT_RULES: list[tuple[str, str, str, str]] = [
 ]
 
 VAGUE_RULES: list[tuple[str, str, str, str]] = [
-    (r"\b(?:every\s+device|load\s+instantly|work(?:ing)?\s+perfectly|perfectly|perfect|premium|instantly|instant|modern|nice|good|attractive|simple|easy|easily|user[- ]friendly|fast|quick|quickly|seamless|robust|scalable|efficient|appropriate|clean|soon|asap|accurate|reliable|professional|affordable|intuitive|secure|stable)\b", "design_quality", "Subjective quality", "acceptance_criterion"),
+    (r"\b(?:every\s+device|load\s+instantly|work(?:ing)?\s+perfectly|perfectly|perfect|premium|instantly|instant|modern|nice|good|attractive|simple|easy|easily|user[- ]friendly|fast|quick|quickly|seamless|robust|scalable|efficient|appropriate|clean|soon|asap|accurate|reliable|professional|affordable|intuitive|secure|stable|limited(?!\s+to\b))\b", "design_quality", "Subjective quality", "acceptance_criterion"),
 ]
 
 # ---------------------------------------------------------------------------
@@ -260,6 +262,13 @@ _ROLE_CONTEXT = re.compile(
 )
 
 DIRECTIVE = re.compile(r"^\s*(?:\d+[.)]|[-*â€¢])\s*|^\s*(?:please|we need|i need|we want|i want|build|create|develop|add|include)\b", re.I)
+# "Please send a quote by Friday" asks the recipient for a proposal or price;
+# it is a commercial request, not product scope or a deliverable.
+_COMMERCIAL_REQUEST = re.compile(
+    r"\b(?:send|give|provide|share|email|reply\s+with)\s+(?:us\s+|me\s+)?(?:a\s+|your\s+|the\s+)?"
+    r"(?:quote|quotation|estimate|proposal|pricing|price\s+list|cost\s+breakdown)\b",
+    re.I,
+)
 COUNTERS: dict[str, int] = {}
 
 _MONTHS = r"(?:January|February|March|April|May|June|July|August|September|October|November|December)"
@@ -759,33 +768,41 @@ def _extract_responsibilities(raw_text: str, segments: list[dict[str, Any]]) -> 
     atomic responsibilities so each party hand-off is independently testable.
     """
     results: list[dict[str, Any]] = []
+    responsible = re.compile(
+        r"(?P<quote>\b(?P<party>(?:the\s+)?client(?:\s+\w+\s+team)?|our\s+(?:development\s+)?team|the\s+development\s+team|"
+        r"(?:the\s+)?developer(?:s)?|(?:the\s+)?agency|(?:the\s+)?designer(?:s)?|we)\s+"
+        r"(?:is|are|will\s+be)\s+responsible\s+for\s+(?P<object>[^.!?\n;]+))",
+        re.I,
+    )
     provide = re.compile(
-        r"(?P<quote>\b(?P<party>(?:the\s+)?client(?:'s)?(?:\s+\w+\s+team)?|our\s+(?:development\s+)?team|the\s+development\s+team|we)\s+"
-        r"will\s+(?:provide|supply|deliver|send)\s+(?P<object>[^.!?\n]+))",
+        r"(?P<quote>\b(?P<party>(?:the\s+)?client(?:'s)?(?:\s+\w+\s+team)?|our\s+(?:development\s+)?team|the\s+development\s+team|"
+        r"(?:the\s+)?developer(?:s)?|(?:the\s+)?agency|(?:the\s+)?designer(?:s)?|we)\s+"
+        r"(?:will\s+)?(?:provide|provides|supply|supplies|deliver|delivers|send|sends)\s+(?P<object>[^.!?\n;]+))",
         re.I,
     )
     build = re.compile(
         r"(?P<quote>\b(?P<party>our\s+(?:development\s+)?team|the\s+development\s+team|we)\s+will\s+"
-        r"(?:build|implement|create|develop|design)\s+(?P<object>[^.!?\n]+))",
+        r"(?:build|implement|create|develop|design)\s+(?P<object>[^.!?\n;]+))",
         re.I,
     )
     review = re.compile(
         r"(?P<quote>\b(?P<party>(?:the\s+)?client'?s?\s+(?:marketing\s+)?team|(?:the\s+)?client|(?:the\s+)?marketing\s+team)\s+"
-        r"will\s+(?P<verb>review|approve|check|sign\s+off(?:\s+on)?)\s+(?P<object>[^.!?\n]+))",
+        r"will\s+(?P<verb>review|approve|check|sign\s+off(?:\s+on)?)\s+(?P<object>[^.!?\n;]+))",
         re.I,
     )
 
     def party_label(party: str) -> str:
         lowered = re.sub(r"\s+", " ", party.strip()).lower()
-        if lowered.startswith("our"):
-            return "Our team"
-        if lowered.startswith("the development"):
-            return "Development team"
-        if "marketing" in lowered:
+        stripped = re.sub(r"^the\s+", "", lowered)
+        if "marketing" in stripped:
             return "Client's marketing team"
-        if lowered.startswith("the client") or lowered.startswith("client"):
+        if stripped in {"we", "our team", "our development team"}:
+            return "Our team"
+        if stripped in {"development team", "developer", "developers"}:
+            return "Development team"
+        if stripped.startswith("client"):
             return "Client"
-        return party.strip().title()
+        return stripped.title()
 
     def add_items(segment: dict[str, Any], party: str, verb: str, obj: str) -> None:
         label = party_label(party)
@@ -800,7 +817,9 @@ def _extract_responsibilities(raw_text: str, segments: list[dict[str, Any]]) -> 
             evidence = make_evidence(raw_text, segment, item)
             if not verified(evidence):
                 continue
-            if verb in {"review", "approve", "check"}:
+            if verb == "responsible":
+                statement = f"{label} is responsible for {item}"
+            elif verb in {"review", "approve", "check"}:
                 statement = f"{label} {verb}s {item}"
             elif verb in {"provide", "supply", "deliver", "send"}:
                 statement = f"{label} provides {item}"
@@ -812,7 +831,12 @@ def _extract_responsibilities(raw_text: str, segments: list[dict[str, Any]]) -> 
 
     for segment in segments:
         text = segment["text"]
-        for pattern, verb_group in ((provide, "provide"), (build, "build"), (review, "verb")):
+        for pattern, verb_group in (
+            (responsible, "responsible"),
+            (provide, "provide"),
+            (build, "build"),
+            (review, "verb"),
+        ):
             for match in pattern.finditer(text):
                 if pattern is review:
                     verb = match.group("verb").lower().strip()
@@ -836,6 +860,98 @@ def _extract_responsibilities(raw_text: str, segments: list[dict[str, Any]]) -> 
                     )
                 else:
                     add_items(segment, match.group("party"), verb_group, match.group("object"))
+    return results
+
+
+_PROHIBITION_RULE = re.compile(
+    r"(?P<quote>\b(?:do\s+not|don't|must\s+not|mustn't|should\s+not|shouldn't|shall\s+not|will\s+not|won't|never)\s+"
+    r"(?P<action>store|save|keep|retain|collect|share|sell|send|expose|show|display|publish|allow|support|include|accept|process|use)\b"
+    r"(?P<object>[^.!?;\n]+))",
+    re.I,
+)
+
+
+def _extract_prohibitions(raw_text: str, segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Extract explicit prohibitions as exclusion records with exact quotes.
+
+    "Do not store credit card details on our servers" is a stated constraint,
+    so it belongs in the brief under out-of-scope instead of being silently
+    dropped by the positive-requirement negation guard.
+    """
+    results: list[dict[str, Any]] = []
+    for segment in segments:
+        for match in _PROHIBITION_RULE.finditer(segment["text"]):
+            quote = match.group("quote").strip()
+            if not quote:
+                continue
+            evidence = make_evidence(raw_text, segment, quote)
+            if not verified(evidence):
+                continue
+            action = match.group("action").strip().lower()
+            obj = match.group("object").strip().rstrip(".!?;: ")
+            req = _requirement(
+                "constraint",
+                f"Excluded: {action[:1].upper() + action[1:]} {obj}",
+                "constraint",
+                quote,
+                evidence,
+                priority="must",
+            )
+            req["exclusion"] = True
+            req["polarity"] = "excluded"
+            req["original_type"] = "constraint"
+            req["type"] = "exclusion"
+            req["reason"] = "Explicitly excluded (prohibited) in the client message."
+            results.append(req)
+    return results
+
+
+_PAGE_ITEM = (
+    r"(?:home|about(?:\s+us)?|menu|gallery|contact(?:\s+us)?|services?|pricing|blog|faq|"
+    r"portfolio|shop|products?|cart|checkout|login|register|sign[- ]?up|dashboard|"
+    r"profile|terms|privacy|landing)"
+)
+_PAGE_SERIES = re.compile(
+    rf"(?P<series>\b{_PAGE_ITEM}(?:\s+pages?)?(?:\s*(?:,|/|&|\band\b)\s*(?:the\s+)?{_PAGE_ITEM}(?:\s+pages?)?)+)",
+    re.I,
+)
+
+
+def _extract_named_pages(raw_text: str, segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Turn explicit page lists ("Home, About, Menu, Gallery and Contact")
+    into atomic deliverable requirements with exact quotes."""
+    results: list[dict[str, Any]] = []
+    for segment in segments:
+        text = segment["text"]
+        for match in _PAGE_SERIES.finditer(text):
+            series = match.group("series").strip()
+            if not series:
+                continue
+            before = text[max(0, match.start() - 36) : match.start()]
+            list_context = (
+                ":" in before[-8:]
+                or bool(re.search(r"\b(?:pages?|screens?|include[sd]?|with)\b", before, re.I))
+                or series[:1].isupper()
+                or bool(re.search(r"\bpages?\b", series, re.I))
+                or series.count(",") + len(re.findall(r"\band\b", series, re.I)) >= 2
+            )
+            if not list_context:
+                continue
+            parts = [
+                part.strip()
+                for part in re.split(r"\s*(?:,|/|&|\band\b)\s*", series, flags=re.I)
+                if part.strip()
+            ]
+            for part in parts:
+                label = re.sub(r"\s+pages?$", "", part, flags=re.I).strip()
+                label = re.sub(r"^the\s+", "", label, flags=re.I)
+                if not label:
+                    continue
+                statement = f"{label[:1].upper() + label[1:]} page"
+                evidence = make_evidence(raw_text, segment, part)
+                if not verified(evidence):
+                    continue
+                results.append(_requirement("deliverable", statement, "deliverable", part, evidence))
     return results
 
 
@@ -971,6 +1087,12 @@ def extract_requirements(
         requirements.append(req)
         categories.add(req["category"])
 
+    # 1b. Explicit prohibitions ("Do not store credit card details") are
+    #     constraints, not positive scope; keep them as exclusion records.
+    for req in _extract_prohibitions(raw_text, segments):
+        requirements.append(req)
+        categories.add("constraint")
+
     # 2. Deadlines / explicit dates.
     for req in _extract_deadlines(raw_text, segments) + _extract_dates(raw_text, segments):
         requirements.append(req)
@@ -1002,6 +1124,7 @@ def extract_requirements(
             and segment["id"] not in timeline_segments
             and DIRECTIVE.search(text)
             and len(text) > 8
+            and not _COMMERCIAL_REQUEST.search(text)
         ):
             matched_here.append(("general", "Stated requirement", r".+", "feature"))
             categories.add("general")
@@ -1039,6 +1162,12 @@ def extract_requirements(
             categories.add(category)
 
     for req in _extract_vague(raw_text, segments):
+        requirements.append(req)
+        categories.add(req["category"])
+
+    # 3b. Named page lists ("Home, About, Menu, Gallery and Contact") are
+    #     explicit deliverables even when each item is a single word.
+    for req in _extract_named_pages(raw_text, segments):
         requirements.append(req)
         categories.add(req["category"])
 

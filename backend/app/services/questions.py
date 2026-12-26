@@ -21,12 +21,69 @@ _STOP_QUESTION_WORDS = {
     "which", "should", "what", "when", "that", "with", "this", "have", "from", "must",
     "whose", "where", "about", "please", "confirm", "the", "and", "for", "are", "will",
     "how", "does", "need", "handled", "your", "you",
+    # Generic question filler that otherwise keeps paraphrases of the same
+    # decision apart ("target launch deadline for the first release" vs
+    # "binding launch date" vs "target launch date").
+    "target", "binding", "first", "specific", "definition", "bound", "exactly",
+    "mean", "means", "required", "require", "include", "includes", "included",
+    "currently", "expected", "planned", "possible", "way", "ways", "exact",
 }
+_QUESTION_SYNONYMS = {
+    "deadline": "date", "deadlines": "date", "dates": "date",
+    "launch": "launch", "launches": "launch", "launched": "launch",
+    "release": "launch", "releases": "launch", "released": "launch",
+    "pages": "page", "screens": "screen", "steps": "step",
+}
+_QUANTITY_WORDS = {"few", "several", "many", "much", "some", "quantity", "number", "count"}
 
 
 def _question_key(text: str) -> str:
-    words = [w for w in re.findall(r"[a-z]{3,}", (text or "").lower()) if w not in _STOP_QUESTION_WORDS]
+    words: list[str] = []
+    for word in re.findall(r"[a-z]{3,}", (text or "").lower()):
+        if word in _STOP_QUESTION_WORDS:
+            continue
+        if word in _QUANTITY_WORDS:
+            words.append("quantity")
+            continue
+        words.append(_QUESTION_SYNONYMS.get(word, word))
     return " ".join(sorted(set(words)))
+
+
+def _topic_tags(text: str) -> frozenset[str]:
+    """Semantic tags for decisions that are commonly asked with different words.
+
+    These merge near-duplicate questions that share few literal tokens, for
+    example a domain "target launch deadline" decision and a vague "launch
+    date" question, or page-count and screens/steps inventory questions.
+    """
+    low = (text or "").lower()
+    tags: set[str] = set()
+    # Only explicit timeline/date phrasing identifies a launch-timeline
+    # decision.  A bare "launch" is page-inventory wording ("Which pages ...
+    # at launch?"), so it must not swallow a separate "quickly"/date question.
+    if re.search(
+        r"\b(?:launch\s+(?:date|deadline|timeline|target)|"
+        r"(?:target|binding|specific|exact|planned|expected)\s+launch(?:\s+(?:date|deadline|target))?|"
+        r"(?:go[- ]?live|release|delivery|completion|target)\s+(?:date|deadline|timeline)|"
+        r"binding\s+date|absolute\s+deadline|launch\s+timeline|"
+        r"launch\s+date\s+or\s+a\s+speed\s+target)\b",
+        low,
+    ):
+        tags.add("launch_timeline")
+    if re.search(r"\b(?:pages?|screens?)\b", low) and re.search(
+        r"\b(?:how\s+many|which|what|include|contain|required|need|must|flow|steps?|inventory|each)\b",
+        low,
+    ):
+        tags.add("page_inventory")
+    if re.search(r"\bpayment\s+(?:provider|gateway)\b|\bwhich\s+payment\b", low):
+        tags.add("payment_provider")
+    if re.search(
+        r"\bwho\b.*\b(?:provide|provides|write|writes|create|creates|own|owns|supply|supplies)\b"
+        r".*\b(?:content|text|copy|descriptions?|images?|photos?|menu)\b",
+        low,
+    ):
+        tags.add("content_ownership")
+    return frozenset(tags)
 
 
 def _lifecycle_defaults(question: dict[str, Any], *, rule_id: str = "", parent_id: str = "") -> dict[str, Any]:
@@ -53,19 +110,27 @@ def build_questions(findings: list[dict[str, Any]], dependencies: list[dict[str,
     sort_keys: list[tuple[int, int]] = []
     index_by_key: dict[str, int] = {}
     topic_index: list[tuple[frozenset[str], int]] = []
+    tag_index: dict[str, int] = {}
 
-    def find_duplicate(key: str, topic: frozenset[str], threshold: float) -> int | None:
+    def find_duplicate(
+        key: str, topic: frozenset[str], tags: frozenset[str], threshold: float
+    ) -> int | None:
         if key and key in index_by_key:
             return index_by_key[key]
+        for tag in tags:
+            if tag in tag_index:
+                return tag_index[tag]
         if topic:
             for existing_topic, index in topic_index:
                 if len(topic & existing_topic) / max(1, len(topic | existing_topic)) >= threshold:
                     return index
         return None
 
-    def register(key: str, topic: frozenset[str], index: int) -> None:
+    def register(key: str, topic: frozenset[str], tags: frozenset[str], index: int) -> None:
         if key:
             index_by_key[key] = index
+        for tag in tags:
+            tag_index.setdefault(tag, index)
         if topic:
             topic_index.append((topic, index))
 
@@ -74,7 +139,8 @@ def build_questions(findings: list[dict[str, Any]], dependencies: list[dict[str,
         question = finding.get("clarification_question") or finding["title"]
         key = _question_key(question)
         topic = frozenset(w for w in key.split() if len(w) >= 4)
-        existing = find_duplicate(key, topic, 0.75)
+        tags = _topic_tags(f"{question} {finding.get('title') or ''}")
+        existing = find_duplicate(key, topic, tags, 0.75)
         if existing is not None:
             # The same question can be raised by an ambiguity finding and by a
             # missing-decision finding. Keep one question at the higher priority
@@ -93,7 +159,7 @@ def build_questions(findings: list[dict[str, Any]], dependencies: list[dict[str,
                 sort_keys[existing] = (int(number), int(finding.get("order", 1000)))
             continue
         index = len(questions)
-        register(key, topic, index)
+        register(key, topic, tags, index)
         sort_keys.append((int(number), int(finding.get("order", 1000))))
         questions.append(
             _lifecycle_defaults(
@@ -117,11 +183,12 @@ def build_questions(findings: list[dict[str, Any]], dependencies: list[dict[str,
             continue
         target = dependency.get("to_decision", "")
         key = _question_key(target)
-        if not key or find_duplicate(key, frozenset(w for w in key.split() if len(w) >= 4), 0.5) is not None:
-            continue
         topic = frozenset(w for w in key.split() if len(w) >= 4)
+        tags = _topic_tags(target)
+        if not key or find_duplicate(key, topic, tags, 0.5) is not None:
+            continue
         index = len(questions)
-        register(key, topic, index)
+        register(key, topic, tags, index)
         sort_keys.append((1, 900))
         questions.append(
             _lifecycle_defaults(

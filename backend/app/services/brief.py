@@ -64,9 +64,22 @@ def compose_brief(
 
     scope_lines = [f"- {r['statement']}{quote_of(r)}" for r in confirmed] or ["- No confirmed scope yet."]
     open_lines = [f"- {r['statement']} — To be confirmed" for r in open_items] or ["- None."]
-    checklist = [f"- [ ] {r['statement']}" for r in confirmed] or ["- [ ] No confirmed deliverables yet."]
+    # The checklist lists things to deliver (product, pages, features) and
+    # decisions the client explicitly confirmed by answering a question. Dates,
+    # budgets, constraints, roles and responsibilities stay in their own brief
+    # sections instead of being duplicated as checkboxes.
+    deliverable_items = [
+        r
+        for r in confirmed
+        if r.get("type") in {"feature", "deliverable", "project_type"}
+        or r.get("category") in {"feature", "deliverable", "project_type"}
+        or r.get("resolution_source") == "question_answer"
+    ]
+    checklist = [f"- [ ] {r['statement']}" for r in deliverable_items] or ["- [ ] No confirmed deliverables yet."]
     responsibilities = [
-        f"- {r['statement']}" for r in requirements if r.get("category") in {"responsibility", "roles", "user_auth"}
+        f"- {r['statement']}"
+        for r in requirements
+        if r.get("category") in {"responsibility", "roles"}
     ] or ["- No responsibilities stated by the client."]
 
     question_lines = [f"- [{q['priority']}] {q['text']}" for q in open_questions] or ["- None."]

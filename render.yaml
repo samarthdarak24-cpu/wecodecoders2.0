@@ -1,60 +1,64 @@
 # Render Blueprint for BriefReady (https://render.com/docs/blueprint-spec)
 #
-# STATUS: prepared but NOT applied/deployed. No Render credentials were available
-# to the deployment audit, so nothing here has been exercised on Render. See
-# docs/DEPLOY_RENDER.md for the exact deploy steps, executed checks and blockers.
-#
 # Topology: ONE browser-visible origin (briefready-web). The Next.js server
 # proxies /api/* to the private/server-side backend origin via BACKEND_URL
 # (frontend/app/api/[...path]/route.ts). Browser code only calls relative /api.
 # Because the browser, cookies and API share one origin, session and CSRF
 # cookies work without cross-site cookie handoff (SameSite=lax + Secure).
 #
-# Neither service enables demo accounts in production.
 # Frontend/backend run as SINGLE instances: in-process analysis locks and rate
 # limiters are not distributed; multi-worker scaling is unsupported.
+#
+# Secrets are never stored in this file. Provider API keys are `sync: false`:
+# Render prompts for them (Dashboard) or the Render CLI supplies them at
+# Blueprint approval from a local manual-env file, and keeps them only in
+# Render's environment settings.
 
 services:
   - type: web
     name: briefready-api
     runtime: python
     rootDir: backend
+    region: oregon
     plan: free
     # Single worker: analysis idempotency locks and rate limiters are process-local.
     buildCommand: pip install -r requirements.txt
     startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
     healthCheckPath: /api/health
+    autoDeployTrigger: commit
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.10
-      # Hosted PostgreSQL connection string (Render Postgres or Supabase).
+      # Render Postgres connection string (wired automatically by the database below).
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: briefready-db
+          property: connectionString
       # Browser-visible frontend origin (same-origin proxy -> backend).
       - key: CORS_ORIGINS
-        sync: false
-      # AI provider keys (only needed if a cloud provider is used).
+        value: https://briefready-web.onrender.com
+      # Encrypts provider credentials saved from the in-app AI provider settings.
+      - key: BRIEFREADY_SECRET_KEY
+        generateValue: true
+      # AI provider keys for the in-app AI provider settings (routing is
+      # configured in the app; secrets are supplied at Blueprint approval).
       - key: OPENAI_API_KEY
-        sync: false
-      - key: XAI_API_KEY
         sync: false
       - key: GEMINI_API_KEY
         sync: false
-      # Fernet key for encrypting provider credentials at rest. Generate with:
-      # python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
-      - key: BRIEFREADY_SECRET_KEY
+      - key: GROQ_API_KEY
         sync: false
-      # Local LLM is not available on Render; keep the deterministic fallback.
       - key: LLM_PROVIDER
         value: none
       # NLI runtime (sentence-transformers/torch) is not installed by
-      # requirements.txt on Render; use the labelled deterministic fallback.
+      # requirements.txt; the labelled deterministic fallback is used.
       - key: NLI_ENABLED
         value: "false"
-      # Never seed public demo accounts in a deployment. Public sample/demo
-      # access must be explicitly designed and approved (see docs/DEPLOY_RENDER.md).
+      # Seeds the five published demo accounts + demo workspace + one sample
+      # project so the hosted hackathon demo is usable immediately. Set to
+      # "false" for a private production workspace.
       - key: SEED_DEMO_ACCOUNTS
-        value: "false"
+        value: "true"
       # Same-origin topology: Render terminates HTTPS, the browser only sees the
       # frontend origin, and cookies are host-only (no Domain attribute).
       - key: COOKIE_SECURE
@@ -65,25 +69,32 @@ services:
         value: "12"
       - key: ANALYSIS_RATE_LIMIT_PER_MINUTE
         value: "100"
-      # Generated files and exports use the default backend/ folders. The free
-      # plan has an ephemeral disk, so they are lost on redeploy/restart; attach
-      # a Render disk at /var/data and set GENERATED_PROJECTS_DIR and EXPORTS_DIR
-      # under it before relying on persistence.
 
   - type: web
     name: briefready-web
     runtime: node
     rootDir: frontend
+    region: oregon
     plan: free
     buildCommand: npm install && npm run build
     startCommand: npx next start -p $PORT
-    healthCheckPath: /api/health
+    # Root page is served by Next.js without calling the backend, so the web
+    # deploy does not fail while the API service is still building on first sync.
+    healthCheckPath: /
+    autoDeployTrigger: commit
     envVars:
       - key: NODE_VERSION
         value: 22.14.0
-      # Server-only upstream origin for the /api/* proxy route. Set to the
-      # backend service URL (e.g. https://briefready-api.onrender.com). This is
-      # read at request time by next start and is never exposed to the browser.
+      # Server-only upstream origin for the /api/* proxy route (read at request
+      # time by next start; never exposed to the browser).
       - key: BACKEND_URL
-        sync: false
+        value: https://briefready-api.onrender.com
       # Do NOT set NEXT_PUBLIC_API_URL: the browser bundle uses relative /api.
+
+databases:
+  - name: briefready-db
+    databaseName: briefready
+    user: briefready
+    region: oregon
+    plan: free
+    postgresMajorVersion: "18"

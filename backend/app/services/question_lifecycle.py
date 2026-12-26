@@ -35,7 +35,12 @@ def resolve_missing_requirement(
     linked_id = str(question.get("linked_requirement_id") or "")
     if linked_id:
         linked = next((r for r in requirements if r.get("id") == linked_id), None)
-        if linked is not None and linked.get("status") == "missing":
+        if linked is not None and (
+            linked.get("status") == "missing"
+            or linked.get("resolution_source") == "question_answer"
+        ):
+            # A previously answered question stays linked to its requirement so
+            # re-answering/correcting it updates the same record in place.
             return linked
     finding = next(
         (f for f in findings if f.get("id") and f.get("id") == question.get("finding_id")),
@@ -84,6 +89,18 @@ def resolve_missing_requirement(
     return None
 
 
+def _resolved_statement(requirement: dict[str, Any], question: dict[str, Any], answer: str) -> str:
+    """Display label for a decision confirmed by a human answer.
+
+    The answer itself is the approved scope; the original question is retained
+    separately in ``original_statement`` / ``question_text`` for traceability.
+    """
+    clean = re.sub(r"\s+", " ", str(answer or "")).strip()
+    if clean:
+        return clean
+    return str(requirement.get("statement") or question.get("text") or "").strip()
+
+
 def confirm_linked_requirement(
     question: dict[str, Any],
     requirement: dict[str, Any],
@@ -93,20 +110,50 @@ def confirm_linked_requirement(
     timestamp: str,
     actor: str,
 ) -> bool:
-    """Move a linked missing decision to human-approved confirmed scope."""
+    """Move a linked missing decision to human-approved confirmed scope.
+
+    The client's answer replaces the placeholder/question wording in the
+    requirement's displayed ``statement``; the original question stays on the
+    requirement and on the question row for audit. Re-answering updates the
+    same requirement in place and keeps the first original statement.
+    """
     changed = False
     previous_status = requirement.get("status")
     previous_answer = requirement.get("human_answer")
+    previous_statement = requirement.get("statement")
+    original_statement = requirement.get("original_statement") or previous_statement or ""
+    question_text = str(question.get("text") or "").strip()
+    resolved = _resolved_statement(requirement, question, answer)
+    previous_label = str(requirement.get("label") or "").strip()
+    if previous_label and previous_label != "Missing decision":
+        # Preserve whatever label the requirement originally carried (usually
+        # "Missing decision") so reopening can restore it.
+        requirement["original_label"] = requirement.get("original_label") or previous_label
+
     requirement["status"] = "confirmed"
     requirement["evidence_status"] = "human_approved"
-    requirement["human_answer"] = answer
-    requirement["answer"] = answer
+    requirement["human_answer"] = resolved
+    requirement["answer"] = resolved
     requirement["approved_by"] = actor
     requirement["approved_at"] = timestamp
     requirement["resolution_source"] = "question_answer"
+    requirement["resolution"] = "human_approved"
+    requirement["resolved"] = True
     requirement["resolved_question_id"] = question.get("id", "")
-    requirement["reason"] = f"Human-approved answer: {answer}"
-    if previous_status != "confirmed" or previous_answer != answer:
+    requirement["original_statement"] = original_statement
+    requirement["question_text"] = question_text
+    requirement["original_question"] = question_text
+    requirement["statement"] = resolved
+    # A confirmed answer is no longer a missing decision; update the display
+    # label used by the review/scope cards (kept in the baseline snapshot).
+    requirement["label"] = "Confirmed decision"
+    requirement["reason"] = f"Human-approved answer: {resolved}"
+    if (
+        previous_status != "confirmed"
+        or previous_answer != resolved
+        or previous_statement != resolved
+        or previous_label != "Confirmed decision"
+    ):
         changed = True
     question["linked_requirement_id"] = requirement.get("id", "")
 
@@ -117,15 +164,83 @@ def confirm_linked_requirement(
     if finding is not None:
         if (
             finding.get("resolved") is not True
-            or finding.get("resolution_answer") != answer
+            or finding.get("resolution_answer") != resolved
         ):
             changed = True
         finding["resolved"] = True
         finding["resolved_at"] = timestamp
         finding["resolved_by"] = actor
         finding["resolution"] = "human_approved"
-        finding["resolution_answer"] = answer
+        finding["resolution_answer"] = resolved
         finding["resolved_question_id"] = question.get("id", "")
+    return changed
+
+
+def reopen_linked_requirement(
+    requirement: dict[str, Any] | None,
+    findings: list[dict[str, Any]],
+    *,
+    question: dict[str, Any] | None = None,
+    timestamp: str = "",
+    actor: str = "",
+) -> bool:
+    """Undo an answer-confirmation when its question is cleared/reopened.
+
+    Only requirements that were confirmed *by a question answer* are touched;
+    client-stated scope is never altered. The original missing-decision
+    wording is restored so the brief and SRS ask the open question again.
+    """
+    if requirement is None or requirement.get("resolution_source") != "question_answer":
+        return False
+    changed = False
+    restored = (
+        requirement.get("original_statement")
+        or requirement.get("question_text")
+        or requirement.get("statement")
+        or ""
+    )
+    if requirement.get("statement") != restored:
+        requirement["statement"] = restored
+        changed = True
+    if requirement.get("status") != "missing":
+        requirement["status"] = "missing"
+        changed = True
+    restored_label = str(requirement.get("original_label") or "Missing decision")
+    if requirement.get("label") != restored_label:
+        requirement["label"] = restored_label
+        changed = True
+    for key, value in (
+        ("evidence_status", "needs_confirmation"),
+        ("human_answer", ""),
+        ("answer", ""),
+        ("approved_by", ""),
+        ("approved_at", ""),
+        ("resolution_source", ""),
+        ("resolution", ""),
+        ("resolved", False),
+        ("resolved_question_id", ""),
+        ("reason", "Relevant decision not stated by the client — to be confirmed."),
+    ):
+        if requirement.get(key) != value:
+            requirement[key] = value
+            changed = True
+    finding_id = (question or {}).get("finding_id") or requirement.get("resolved_question_id") or ""
+    finding = next(
+        (f for f in findings if finding_id and f.get("id") == finding_id),
+        None,
+    )
+    if finding is not None and (finding.get("resolved") or finding.get("resolution")):
+        finding["resolved"] = False
+        finding["resolved_at"] = ""
+        finding["resolved_by"] = ""
+        finding["resolution"] = ""
+        finding["resolution_answer"] = ""
+        finding["resolved_question_id"] = ""
+        if timestamp:
+            finding["reopened_at"] = timestamp
+        if actor:
+            finding["reopened_by"] = actor
+        changed = True
     return changed
 
 

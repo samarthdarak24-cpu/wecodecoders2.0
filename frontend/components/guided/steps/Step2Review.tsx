@@ -634,7 +634,7 @@ export function Step2Review({
             onClose={() => setActiveReqId(null)}
           />
         ) : (
-          <details className="group rounded-2xl border border-slate-200 bg-white/80 px-4 py-3 sm:px-5">
+          <details open className="group rounded-2xl border border-slate-200 bg-white/80 px-4 py-3 sm:px-5">
             <summary className="flex cursor-pointer items-center justify-between gap-2 text-sm font-semibold text-slate-700">
               <span>Show your original request words ({source.length.toLocaleString()} characters)</span>
               <ChevronDown size={16} className="text-slate-400 transition group-open:rotate-180" aria-hidden="true" />

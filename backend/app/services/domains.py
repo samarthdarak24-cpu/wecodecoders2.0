@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.services.evidence import make_evidence, verified
-from app.services.rules import decision_answered_by_role_or_workflow
+from app.services.rules import decision_answered_by_role_or_workflow, page_inventory_answered
 
 FeatureRule = tuple[str, str, str]  # regex, canonical statement, requirement type
 DependencyRule = tuple[str, str, str]  # from capability, to decision, why it matters
@@ -1197,6 +1197,12 @@ def domain_decision_specs(matches: list[dict[str, Any]], all_text: str) -> list[
                     if not _decision_relevant(question, all_text):
                         continue
                 if entry.answered_if and re.search(entry.answered_if, all_text, re.I):
+                    continue
+                if (
+                    not entry.answered_if
+                    and "pages or screens" in question.lower()
+                    and page_inventory_answered(all_text)
+                ):
                     continue
             else:
                 question = entry

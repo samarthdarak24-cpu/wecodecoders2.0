@@ -175,7 +175,9 @@ def _initial_questions(payload: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 _OPTION_RULES: list[tuple[tuple[str, ...], list[str]]] = [
-    (("payment provider", "payment methods", "currencies"), ["Razorpay", "Stripe", "PayPal", "Cash on delivery", "Decide later"]),
+    # "What should the admin be able to manage?" is an open scope question,
+    # never a yes/no question. Offer concrete management-scope choices.
+    (("admin", "manage"), ["Manage products and content", "Manage products, orders and customer records", "Manage everything including users and settings", "Decide later"]),
     (("refund", "failed-payment"), ["Standard refund within 7 days", "No refunds", "Decide later"]),
     (("pages", "include at launch"), ["Home, product listing, product detail, cart, checkout", "Add login/account pages", "Add an admin panel", "Decide later"]),
     (("delivery", "shipping"), ["Flat-rate shipping", "Free shipping", "Weight/location based", "Decide later"]),
@@ -191,6 +193,41 @@ _OPTION_RULES: list[tuple[tuple[str, ...], list[str]]] = [
 def _options_for(text: str) -> list[str]:
     """Suggested answers so users can click instead of writing long descriptions."""
     lower = (text or "").lower()
+    # Currency / payment-method choices are about what customers can pay with,
+    # not vendor selection; a combined "provider or methods" question gets
+    # method choices while a provider-only question still gets provider names.
+    if re.search(
+        r"\b(?:currenc(?:y|ies)|payment\s+methods?|payment\s+provider\s+or\s+methods?|"
+        r"methods?\s+(?:should|must|will|can)\s+(?:be\s+)?(?:supported|accepted|used)|"
+        r"how\s+(?:will|should)\s+(?:customers?|users?)\s+pay)\b",
+        lower,
+    ):
+        return [
+            "INR with UPI and cards",
+            "INR and USD with UPI, cards and netbanking",
+            "Multiple currencies with wallets",
+            "Decide later",
+        ]
+    if re.search(r"\bpayment\s+(?:provider|gateway)\b|\bwhich\s+payment\s+provider\b", lower):
+        return ["Razorpay", "Stripe", "PayPal", "Cash on delivery", "Decide later"]
+    if re.search(
+        r"\b(?:modern|design|visual|style|brand|reference|guideline|attractive|"
+        r"beautiful|professional|premium|theme|look\s+and\s+feel)\b",
+        lower,
+    ):
+        return [
+            "Reference sites or moodboard",
+            "Brand/style guidelines",
+            "Clean, minimal visual style",
+            "Decide later",
+        ]
+    if re.search(r"\b(?:quickly|speed|launch\s+date|deadline|timeline|fast|latency|performance)\b", lower):
+        return [
+            "Set a launch date/deadline",
+            "Define a measurable speed target",
+            "Both a date and speed target",
+            "Decide later",
+        ]
     for keywords, options in _OPTION_RULES:
         if any(keyword in lower for keyword in keywords):
             return options
@@ -424,6 +461,94 @@ def build_plan(db: Session, project: models.Project) -> dict[str, Any]:
         items["problem_objective"].append(_item("OBJ-001", description, "CLIENT_CONFIRMED"))
     else:
         items["problem_objective"].append(_item("OBJ-001", "Primary problem and objective need confirmation from the client.", "TBD"))
+
+    # A resolved question/finding is no longer an open decision. Track that
+    # before building requirements so one unresolved decision cannot leak into
+    # the baseline plan as several TBD entries (requirement + question + finding).
+    snapshot_questions = snapshot.get("questions") or []
+    snapshot_findings = snapshot.get("findings") or []
+    answered_ids = {
+        str(a.get("question_id")) for a in answers
+        if a.get("question_id") and a.get("answer") and not _is_deferred_answer(str(a.get("answer")))
+    }
+
+    def _plan_question_answered(q: dict[str, Any]) -> bool:
+        qid = str(q.get("id") or "")
+        raw = str(q.get("answer") or "").strip()
+        if raw and _is_deferred_answer(raw):
+            # "Decide later"/TBD answers keep the decision open.
+            return False
+        if qid and qid in answered_ids:
+            return True
+        if raw:
+            return True
+        if q.get("resolved"):
+            return True
+        return str(q.get("status") or "").strip().lower() in {"resolved", "answered", "closed", "retired"}
+
+    closed_question_finding_ids = {
+        str(q.get("finding_id") or "")
+        for q in snapshot_questions
+        if q.get("finding_id") and _plan_question_answered(q)
+    }
+
+    def _plan_finding_open(finding: dict[str, Any]) -> bool:
+        if finding.get("resolved") is True or str(finding.get("resolution") or "").strip():
+            return False
+        if str(finding.get("status") or "").strip().lower() in {"resolved", "dismissed", "closed"}:
+            return False
+        fid = str(finding.get("id") or "")
+        return not (fid and fid in closed_question_finding_ids)
+
+    def _plan_finding_text(finding: dict[str, Any]) -> str:
+        text = str(finding.get("clarification_question") or "").strip()
+        if text:
+            return text
+        ftype = str(finding.get("type") or "finding").strip().lower()
+        if ftype in {"conflict", "ambiguity", "missing_decision", "vague_term", "acceptance_gap"}:
+            return str(finding.get("issue") or finding.get("title") or "").strip()
+        return ""
+
+    open_plan_questions = [
+        (idx, q) for idx, q in enumerate(snapshot_questions, 1)
+        if not _plan_question_answered(q) and str(q.get("text") or "").strip()
+    ]
+    open_plan_findings = [
+        (idx, f) for idx, f in enumerate(snapshot_findings, 1)
+        if _plan_finding_open(f) and _plan_finding_text(f)
+    ]
+    question_text_by_finding: dict[str, str] = {}
+    for _idx, q in open_plan_questions:
+        fid = str(q.get("finding_id") or "")
+        text = str(q.get("text") or "").strip()
+        if fid and text and fid not in question_text_by_finding:
+            question_text_by_finding[fid] = text
+    finding_text_by_id: dict[str, str] = {}
+    for _idx, f in open_plan_findings:
+        fid = str(f.get("id") or "")
+        text = _plan_finding_text(f)
+        if fid and text and fid not in finding_text_by_id:
+            finding_text_by_id[fid] = text
+    preferred_text_by_finding = {**finding_text_by_id, **question_text_by_finding}
+    emitted_finding_ids: set[str] = set()
+    tbd_by_norm: dict[str, str] = {}
+
+    def _tbd_norm(text: str) -> str:
+        value = re.sub(r"^\s*confirm\s*:\s*", "", text or "", flags=re.I)
+        return re.sub(r"[^a-z0-9]+", " ", value.lower()).strip()
+
+    def add_unresolved(item_id: str, text: str, source_ids: list[str] | None = None) -> str:
+        clean = str(text or "").strip()
+        if not clean:
+            return ""
+        norm = _tbd_norm(clean)
+        if norm and norm in tbd_by_norm:
+            return tbd_by_norm[norm]
+        items["unresolved_tbd"].append(_item(item_id, clean, "TBD", source_ids))
+        if norm:
+            tbd_by_norm[norm] = item_id
+        return item_id
+
     roles = snapshot.get("roles") or []
     for idx, role in enumerate(roles, 1):
         text = role.get("name") if isinstance(role, dict) else str(role)
@@ -469,7 +594,19 @@ def build_plan(db: Session, project: models.Project) -> dict[str, Any]:
         else:
             items["features"].append(entry)
         if status == "TBD":
-            items["unresolved_tbd"].append(_item(f"TBD-{idx:03d}", f"Confirm: {statement}", "TBD", [rid]))
+            linked_fids = [
+                str(fid) for fid in (req.get("finding_ids") or [])
+                if str(fid) in preferred_text_by_finding
+            ]
+            if linked_fids:
+                add_unresolved(
+                    f"TBD-{idx:03d}",
+                    f"Confirm: {preferred_text_by_finding[linked_fids[0]]}",
+                    [rid],
+                )
+                emitted_finding_ids.update(linked_fids)
+            else:
+                add_unresolved(f"TBD-{idx:03d}", f"Confirm: {statement}", [rid])
     # Answered questions become confirmed decisions; deferred answers
     # ("Decide later", "TBD") do not resolve anything.
     for idx, answer in enumerate(answers, 1):
@@ -480,20 +617,26 @@ def build_plan(db: Session, project: models.Project) -> dict[str, Any]:
                 _item(f"DEC-{idx:03d}", f"{q} -> {a}", "CLIENT_CONFIRMED")
             )
     # Unanswered questions remain TBD.
-    answered_ids = set(answers_by_q)
-    for idx, q in enumerate(snapshot.get("questions") or [], 1):
-        if q.get("resolved") or str(q.get("id")) in answered_ids:
+    for idx, q in open_plan_questions:
+        fid = str(q.get("finding_id") or "")
+        if fid and fid in emitted_finding_ids:
             continue
-        text = str(q.get("text") or "").strip()
-        if text:
-            items["unresolved_tbd"].append(_item(f"TBD-Q-{idx:03d}", text, "TBD"))
-    # Risks come from real analysis findings, never invented.
-    for idx, f in enumerate(findings, 1):
+        add_unresolved(f"TBD-Q-{idx:03d}", str(q.get("text") or "").strip())
+        if fid:
+            emitted_finding_ids.add(fid)
+    # Risks and open findings come from unresolved analysis findings only.
+    for idx, f in open_plan_findings:
+        fid = str(f.get("id") or "")
         text = str(f.get("issue") or f.get("title") or "").strip()
         if text:
             items["risks"].append(_item(f"RISK-{idx:03d}", text, "TBD" if f.get("type") == "ambiguity" else "TEAM_PROPOSED"))
-            if f.get("clarification_question"):
-                items["unresolved_tbd"].append(_item(f"TBD-F-{idx:03d}", str(f.get("clarification_question")), "TBD"))
+        if fid and fid in emitted_finding_ids:
+            continue
+        fq = _plan_finding_text(f)
+        if fq:
+            add_unresolved(f"TBD-F-{idx:03d}", fq)
+            if fid:
+                emitted_finding_ids.add(fid)
     # Team-proposed implementation structure derived from real features.
     feature_texts = [f["text"] for f in items["features"]]
     for idx, text in enumerate(feature_texts[:10], 1):

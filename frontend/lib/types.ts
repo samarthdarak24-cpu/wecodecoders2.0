@@ -67,6 +67,8 @@ export interface Requirement {
   approved_at?: string | null;
   resolution_source?: string | null;
   resolved_question_id?: string | null;
+  original_question?: string | null;
+  question_text?: string | null;
   resolved?: boolean;
   resolution?: string | null;
 }

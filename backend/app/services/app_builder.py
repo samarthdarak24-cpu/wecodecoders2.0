@@ -1050,8 +1050,8 @@ def _run_command(args: list[str], cwd: Path, timeout: int, extra_env: dict[str, 
     started = time.monotonic()
     try:
         proc = subprocess.run(
-            args, cwd=str(cwd), capture_output=True, text=True, timeout=timeout,
-            env=_safe_env(extra_env), shell=False,
+            args, cwd=str(cwd), capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=timeout, env=_safe_env(extra_env), shell=False,
         )
         return {
             "ok": proc.returncode == 0, "exit_code": proc.returncode,
@@ -1059,8 +1059,13 @@ def _run_command(args: list[str], cwd: Path, timeout: int, extra_env: dict[str, 
             "duration_ms": round((time.monotonic() - started) * 1000, 2), "command": " ".join(args),
         }
     except subprocess.TimeoutExpired as exc:
+        # TimeoutExpired carries raw bytes even when text=True; decode as UTF-8
+        # like the successful path instead of leaking mojibake into saved results.
+        out = exc.stdout or ""
+        if isinstance(out, bytes):
+            out = out.decode("utf-8", errors="replace")
         return {
-            "ok": False, "exit_code": -1, "stdout": (exc.stdout or "")[-4000:] if isinstance(exc.stdout, str) else "",
+            "ok": False, "exit_code": -1, "stdout": out[-4000:],
             "stderr": f"Timed out after {timeout}s", "duration_ms": round((time.monotonic() - started) * 1000, 2),
             "command": " ".join(args),
         }

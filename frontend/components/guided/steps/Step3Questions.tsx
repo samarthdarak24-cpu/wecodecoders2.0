@@ -9,6 +9,7 @@ import {
   ChevronDown,
   ChevronUp,
   CircleHelp,
+  ClipboardCopy,
   History,
   Loader2,
   RotateCcw,
@@ -17,7 +18,7 @@ import {
 import { api } from "@/lib/api";
 import { studioApi } from "@/lib/studio-api";
 import type { Analysis, MeResponse, Question } from "@/lib/types";
-import { cn, humanize } from "../helpers";
+import { cn, copyToClipboard, humanize } from "../helpers";
 import { Badge, EmptyState, GuidedFooter, LoadingCard, Notice, StepScaffold, PRIMARY_BTN, QUIET_BTN, SECONDARY_BTN } from "../ui";
 
 const NOT_SURE = "__NOT_SURE__";
@@ -155,8 +156,12 @@ function optionValuesFromQuestion(text: string, analysis: Analysis | null, backe
   const confirmed = (analysis?.requirements || []).filter((req) => req.status === "confirmed" && !req.conflict_flag && !req.exclusion && req.type !== "exclusion");
   const cleanBackend = (backendOptions || []).filter((option) => !isDeferredAnswer(option));
   const backendIsGenericYesNo = cleanBackend.length > 0 && cleanBackend.every((option) => /^(yes|no)$/i.test(option.trim()));
+  // Real backend choices always win over local fallbacks; a generic Yes/No
+  // fallback is only used by the explicit yes/no branch below.
+  const backendChoices = cleanBackend.length > 1 && !backendIsGenericYesNo ? cleanBackend : [];
 
   const addGeneric = (values: string[], multi = false) => ({ values, multi });
+  const withBackend = (fallback: string[], multi = false) => addGeneric(backendChoices.length ? backendChoices : fallback, multi);
 
   if (/audience|target user|persona|who will use|user classes/.test(lower)) {
     const base = domainAudience(domain);
@@ -175,6 +180,9 @@ function optionValuesFromQuestion(text: string, analysis: Analysis | null, backe
     });
     return addGeneric(uniq(values));
   }
+  if (/what should .*admin.*manage|admin.*(?:able|need) to manage/.test(lower)) {
+    return withBackend(["Manage products and content", "Manage products, orders and customer records", "Manage everything including users and settings"]);
+  }
   if (/registration|attendee information|sign.?up|participant/.test(lower)) {
     return addGeneric(["Name and email", "Name, email and phone number", "Name, email, phone and organisation", "Name and email, with an optional phone number"]);
   }
@@ -184,33 +192,53 @@ function optionValuesFromQuestion(text: string, analysis: Analysis | null, backe
   if (/notification|channel|trigger|reminder|alert/.test(lower)) {
     return addGeneric(["Email confirmation only", "Email confirmation and reminders", "Email and in-app notifications", "Email, reminders and admin alerts"]);
   }
-  if (/date|time|venue|recurrence|schedule/.test(lower)) {
+  // Delivery timeline wording ("quickly", "launch date", "deadline") must not
+  // be swallowed by the event-scheduling branch below. Ask for the launch
+  // date or a measurable speed target instead of event-format choices.
+  if (/\b(?:quickly|speed target|launch date|launch timeline|deadline|go[- ]live|time to market|how soon|how fast|delivery timeline)\b/.test(lower)) {
+    return withBackend(["Set a launch date/deadline", "Define a measurable speed target", "Both a date and speed target"]);
+  }
+  // Vague design wording ("modern", "attractive", "professional") needs
+  // visual references or style guidelines - not a list of already-confirmed
+  // feature names.
+  if (/\b(?:modern|design|visual|style|brand|reference|guideline|attractive|beautiful|premium|look\s+and\s+feel|theme|aesthetic)\b/.test(lower)) {
+    return withBackend(["Reference sites or moodboard", "Brand/style guidelines", "Clean, minimal visual style"]);
+  }
+  if (/\b(?:venue|recurrence|recurring|schedule|one-off|event date|date and time|date, time|time and venue)\b/.test(lower) || (domain === "event" && /date|time/.test(lower))) {
     return addGeneric(["One-off events with date, time and venue", "Recurring events with schedules", "Both one-off and recurring events"]);
   }
-  if (/payment provider|payment methods|currencies|checkout/.test(lower)) {
-    if (cleanBackend.length > 1) return addGeneric(cleanBackend);
-    return addGeneric(["Razorpay", "Stripe", "PayPal", "Cash on delivery"]);
+  if (/payment provider or methods|payment methods|currencies|currency|checkout/.test(lower)) {
+    return withBackend(["INR with UPI and cards", "INR and USD with UPI, cards and netbanking", "Multiple currencies with wallets"]);
   }
-  if (/refund|failed-payment/.test(lower) && cleanBackend.length > 1) return addGeneric(cleanBackend);
+  if (/payment\s+(?:provider|gateway)s?\b/.test(lower) && !/method|currenc/.test(lower)) {
+    return withBackend(["Razorpay", "Stripe", "PayPal", "Cash on delivery"]);
+  }
+  if (/refund|failed-payment/.test(lower)) {
+    return withBackend(["Standard refund within 7 days", "No refunds"]);
+  }
   if (/delivery|shipping/.test(lower)) {
-    if (cleanBackend.length > 1) return addGeneric(cleanBackend);
-    return addGeneric(["Flat-rate shipping", "Free shipping", "Weight or location based"]);
+    return withBackend(["Flat-rate shipping", "Free shipping", "Weight or location based"]);
   }
   if (/security|access control|login|auth/.test(lower)) {
-    if (cleanBackend.length > 1) return addGeneric(cleanBackend);
-    return addGeneric(["Email and password login", "Email and password login with role-based access", "No login for the first release"]);
+    return withBackend(["Email and password login", "Email and password login with role-based access", "No login for the first release"]);
   }
-  if (/performance|latency|scale/.test(lower) && cleanBackend.length > 1) return addGeneric(cleanBackend);
-  if (/business rules|approval polic/.test(lower) && cleanBackend.length > 1) return addGeneric(cleanBackend);
+  if (/performance|latency|scale/.test(lower)) {
+    return withBackend(["Fast demo scale (< 100 users)", "Production scale (specify)"]);
+  }
+  if (/business rules|approval polic/.test(lower)) {
+    return withBackend(["Admin approves all changes", "No approval workflow"]);
+  }
   if (/primary outcome|what is the primary|main goal/.test(lower)) {
     return addGeneric(["Deliver the confirmed features in my request to its intended users", "Launch a simple first version quickly", "Replace an existing manual process"]);
   }
-  if (cleanBackend.length > 1) return addGeneric(cleanBackend);
+  if (backendChoices.length) return addGeneric(backendChoices);
   if (/^(is|are|do|does|did|should|will|would|can|could|has|have|was|were)\b/.test(lower) || backendIsGenericYesNo) {
     return addGeneric(["Yes", "No"]);
   }
   const featureFallback = confirmed.slice(0, 4).map((req) => req.label || req.statement || req.text).filter(Boolean);
-  if (featureFallback.length) return addGeneric(uniq([...featureFallback, "All confirmed items in my request"]).slice(0, 5));
+  if (featureFallback.length && /\b(?:features?|requirements?|modules?|scope|pages?|include|deliverables?)\b/.test(lower)) {
+    return addGeneric(uniq([...featureFallback, "All confirmed items in my request"]).slice(0, 5));
+  }
   return addGeneric(["Follow the details already in my request", "Keep it simple for the first release", "Add this as a later enhancement"]);
 }
 
@@ -393,8 +421,10 @@ export function Step3Questions({
   const [draft, setDraft] = useState<QuestionDraft>({ selected: [], otherText: "" });
   const [showHistory, setShowHistory] = useState(false);
   const [syncingNote, setSyncingNote] = useState("");
+  const [copiedQuestions, setCopiedQuestions] = useState(false);
   const currentKeyRef = useRef<string>("");
   const flashTimer = useRef<number | null>(null);
+  const copyTimer = useRef<number | null>(null);
 
   const domain = useMemo(() => domainKey(analysis), [analysis]);
   const canAnswer = can("studio.edit") || can("brief.edit") || can("request.edit") || can("scope.propose");
@@ -443,10 +473,29 @@ export function Step3Questions({
   useEffect(() => {
     return () => {
       if (flashTimer.current) window.clearTimeout(flashTimer.current);
+      if (copyTimer.current) window.clearTimeout(copyTimer.current);
     };
   }, []);
 
   const queue = useMemo(() => buildQueue(analysis, session, domain), [analysis, session, domain]);
+
+  const copyQuestionList = async () => {
+    if (!queue.active.length) return;
+    const lines = queue.active.map((item, index) => `${index + 1}. [${humanize(item.priority || "planning")}] ${item.text}`);
+    const ok = await copyToClipboard(`Open questions\n\n${lines.join("\n")}`);
+    if (ok) {
+      setCopiedQuestions(true);
+      if (copyTimer.current) window.clearTimeout(copyTimer.current);
+      copyTimer.current = window.setTimeout(() => setCopiedQuestions(false), 4000);
+    }
+    notify?.(ok ? "Open questions copied to the clipboard." : "Clipboard access is unavailable in this browser.");
+  };
+  const copyQuestionsButton = queue.active.length > 0 ? (
+    <button type="button" onClick={() => void copyQuestionList()} className={QUIET_BTN} aria-label="Copy all open questions">
+      {copiedQuestions ? <Check size={14} aria-hidden="true" /> : <ClipboardCopy size={14} aria-hidden="true" />}
+      {copiedQuestions ? "Copied" : "Copy questions"}
+    </button>
+  ) : null;
   const remainingActive = useMemo(() => queue.active.filter((entry) => !skipped.includes(entry.key)), [queue.active, skipped]);
   const reviewEntry = useMemo(() => {
     if (!reviewKey) return null;
@@ -702,7 +751,12 @@ export function Step3Questions({
               : "No open questions were found for this request. You can continue to confirm your project scope."
         }
         onExit={onExit}
-        headerAside={<span className="text-xs font-semibold text-slate-500">Answer a few questions</span>}
+        headerAside={
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold text-slate-500">Answer a few questions</span>
+            {copyQuestionsButton}
+          </div>
+        }
         footer={
           <GuidedFooter
             onBack={onBack}
@@ -800,9 +854,12 @@ export function Step3Questions({
       intro={isReview ? "Reviewing an earlier answer. Saving a change may mark later outputs as Needs update." : "Choose the option that best matches what you need."}
       onExit={onExit}
       headerAside={
-        <span className="text-xs font-semibold text-slate-500">
-          {isReview ? "Reviewing a previous answer" : questionCounter}
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-semibold text-slate-500">
+            {isReview ? "Reviewing a previous answer" : questionCounter}
+          </span>
+          {copyQuestionsButton}
+        </div>
       }
       footer={
         <GuidedFooter

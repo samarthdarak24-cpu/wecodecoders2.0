@@ -11,9 +11,9 @@ from app.services.evidence import make_evidence
 VAGUE_TERMS: dict[str, tuple[str, str, str, str]] = {
     "fast": ("Define a measurable target.", "Different owners may interpret speed differently.", "A performance target may be assumed without agreement.", "What load time is acceptable?"),
     "quick": ("Define a measurable target and deadline.", "A vague deadline causes scheduling disputes.", "The agreed launch date is missed.", "What is the target launch date?"),
-    "quickly": ("Define a measurable target and deadline.", "A vague deadline causes scheduling disputes.", "The agreed launch date is missed.", "What is the target launch date?"),
+    "quickly": ("Define a measurable target and deadline.", "A vague deadline causes scheduling disputes.", "The agreed launch date is missed.", "Does “quickly” mean a launch date or a speed target, and what exact value applies?"),
     "slow": ("Define the unacceptable threshold.", "No shared definition of slow.", "Performance is rejected at review.", "What response time is unacceptable?"),
-    "simple": ("Describe the exact screens and steps.", "Different users call different flows simple.", "A built flow is rejected as too complex.", "Which screens and steps should the flow include?"),
+    "simple": ("Describe the exact screens and steps.", "Different users call different flows simple.", "A built flow is rejected as too complex.", "Which user tasks must feel simple, and what measurable criteria define that?"),
     "easy": ("Name the role and task.", "Ease is subjective without a task.", "The interface fails real users.", "Which user task must be easy, and for whom?"),
     "easily": ("Name the role, task and success measure.", "Ease is subjective without a task.", "The interface fails real users.", "Which user task must be easy, and for whom?"),
     "user-friendly": ("Specify users and usability criteria.", "No measurable usability target.", "Design sign-off is delayed.", "What usability criteria should be met?"),
@@ -61,7 +61,62 @@ VAGUE_TERMS: dict[str, tuple[str, str, str, str]] = {
     "error-free": ("Define acceptable error rates and test coverage.", "Zero errors is not a testable acceptance rule.", "Defects are disputed at release.", "What error rate and test coverage are acceptable?"),
     "smooth": ("Define the measurable interaction or performance target.", "Smoothness is subjective.", "The experience is rejected at review.", "What measurable behaviour defines smooth?"),
     "smoothly": ("Define the measurable interaction or performance target.", "Smoothness is subjective.", "The experience is rejected at review.", "What measurable behaviour defines smooth?"),
+    "limited": ("State the exact budget, time or capacity limit.", "A limit with no number cannot be planned or tested.", "Work is scoped beyond the real budget or capacity.", "What exact budget or capacity limit applies?"),
+    "maybe": ("Confirm whether this is required or optional.", "Optional ideas treated as commitments cause rework.", "Unconfirmed features enter scope, or a needed one is dropped.", "Is this confirmed as required, or still optional?"),
+    "perhaps": ("Confirm whether this is required or optional.", "Optional ideas treated as commitments cause rework.", "Unconfirmed features enter scope, or a needed one is dropped.", "Is this confirmed as required, or still optional?"),
+    "possibly": ("Confirm whether this is required or optional.", "Optional ideas treated as commitments cause rework.", "Unconfirmed features enter scope, or a needed one is dropped.", "Is this confirmed as required, or still optional?"),
+    "probably": ("Confirm whether this is required or optional.", "Optional ideas treated as commitments cause rework.", "Unconfirmed features enter scope, or a needed one is dropped.", "Is this confirmed as required, or still optional?"),
+    "might": ("Confirm whether this is required or optional.", "Optional ideas treated as commitments cause rework.", "Unconfirmed features enter scope, or a needed one is dropped.", "Is this confirmed as required, or still optional?"),
+    "not sure": ("Confirm which part of the statement is decided.", "Uncertain statements must not be treated as agreed scope.", "A tentative detail is built as a firm commitment or dropped by mistake.", "Is this confirmed as required, or still optional?"),
+    "not certain": ("Confirm which part of the statement is decided.", "Uncertain statements must not be treated as agreed scope.", "A tentative detail is built as a firm commitment or dropped by mistake.", "Is this confirmed as required, or still optional?"),
+    "unsure": ("Confirm which part of the statement is decided.", "Uncertain statements must not be treated as agreed scope.", "A tentative detail is built as a firm commitment or dropped by mistake.", "Is this confirmed as required, or still optional?"),
+    "uncertain": ("Confirm which part of the statement is decided.", "Uncertain statements must not be treated as agreed scope.", "A tentative detail is built as a firm commitment or dropped by mistake.", "Is this confirmed as required, or still optional?"),
+    "tentative": ("Confirm whether this is required or optional.", "Optional ideas treated as commitments cause rework.", "Unconfirmed features enter scope, or a needed one is dropped.", "Is this confirmed as required, or still optional?"),
+    "i think": ("Confirm whether this is required or optional.", "A personal guess is not a client commitment.", "A tentative detail is built as agreed scope.", "Is this confirmed as required, or still optional?"),
+    "we think": ("Confirm whether this is required or optional.", "A personal guess is not a client commitment.", "A tentative detail is built as agreed scope.", "Is this confirmed as required, or still optional?"),
+    "i guess": ("Confirm whether this is required or optional.", "A guess is not a client commitment.", "A tentative detail is built as agreed scope.", "Is this confirmed as required, or still optional?"),
+    "we guess": ("Confirm whether this is required or optional.", "A guess is not a client commitment.", "A tentative detail is built as agreed scope.", "Is this confirmed as required, or still optional?"),
+    "if possible": ("Confirm whether this is a must-have or a nice-to-have.", "Nice-to-haves can crowd out committed scope.", "Optional work displaces required scope.", "Is this confirmed as required, or still optional?"),
+    "hopefully": ("Confirm whether this is required or only desirable.", "A wish is not a testable commitment.", "A desirable item is treated as agreed scope.", "Is this confirmed as required, or still optional?"),
 }
+
+# Uncertainty cues mark a sentence as tentative rather than confirmed. They are
+# checked against the containing sentence because the cue often sits outside
+# the exact quoted phrase ("We also need booking maybe" -> quote "booking").
+UNCERTAINTY_CUES = re.compile(
+    r"\b(?:maybe|perhaps|possibly|probably|might|not\s+sure|not\s+certain|unsure|uncertain|"
+    r"tentative(?:ly)?|i\s+think|we\s+think|i\s+guess|we\s+guess|if\s+possible|hopefully)\b",
+    re.I,
+)
+
+# Explicit page inventories: a stated page/screen count or an explicit list of
+# named pages answers the generic "how many pages or screens?" decision.
+_PAGE_NAME = (
+    r"(?:home|about(?:\s+us)?|menu|gallery|contact(?:\s+us)?|services?|pricing|blog|faq|"
+    r"portfolio|shop|products?|cart|checkout|login|register|sign[- ]?up|dashboard|"
+    r"profile|terms|privacy|landing)"
+)
+PAGE_COUNT_RE = re.compile(
+    r"\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|single)[\s-]+(?:pages?|screens?)\b",
+    re.I,
+)
+PAGE_LIST_RE = re.compile(
+    rf"\b{_PAGE_NAME}(?:\s+pages?)?\s*(?:,|/|&|\band\b)\s*(?:the\s+)?{_PAGE_NAME}(?:\s+pages?)?(?:\s*(?:,|/|&|\band\b)\s*(?:the\s+)?{_PAGE_NAME}(?:\s+pages?)?)*\b",
+    re.I,
+)
+
+
+def page_inventory_answered(all_text: str) -> bool:
+    """True when the brief states a page count or an explicit list of pages."""
+    text = all_text or ""
+    if PAGE_COUNT_RE.search(text):
+        return True
+    for match in PAGE_LIST_RE.finditer(text):
+        before = text[max(0, match.start() - 32) : match.start()]
+        series = match.group(0)
+        if ":" in before or re.search(r"\b(?:pages?|screens?|include[sd]?|with)\s*$", before, re.I) or series[:1].isupper():
+            return True
+    return False
 
 DECISION_CHECKS: dict[str, list[str]] = {
     "ecommerce": [
@@ -295,6 +350,9 @@ def detect_vague_terms(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 start, end = match.span()
                 if any(s <= start and end <= e for s, e in claimed):
                     continue
+                if term == "limited" and re.match(r"\s+to\s+\d", lower[end:]):
+                    # "limited to 100 users" is a concrete bound, not vague.
+                    continue
                 claimed.append((start, end))
                 canonical_trigger = "secure" if term in {"secure", "completely secure", "highly secure"} else match.group(0)
                 findings.append(
@@ -389,8 +447,10 @@ def decision_answered(question: str, all_text: str) -> bool:
         )
     if any(token in lowered for token in ("content", "images", "descriptions")) and _content_owner_assigned(all_text):
         return True
-    # A list of named pages answers "which pages must exist at launch".
-    if "pages" in lowered:
+    # A list of named pages or a stated page count answers page inventory questions.
+    if "pages" in lowered or "screens" in lowered:
+        if page_inventory_answered(effective):
+            return True
         named_pages = sum(
             1
             for phrase in (
@@ -774,53 +834,10 @@ def detect_conflicts(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 )
             )
 
-    # Two different absolute calendar deadlines ("live by 10 January 2027 and
-    # also by 20 February 2027") are contradictory. Restrict to "by"/"before"
-    # deadlines without a distinct milestone noun so separate phase dates are
-    # not misclassified as a conflict.
-    _MILESTONE_NOUN = re.compile(
-        r"\b(?:kickoff|kick-off|meeting|review|beta|alpha|phase|milestone|sprint|"
-        r"prototype|handover|launch\s+of\s+phase|delivery\s+of\s+phase)\b",
-        re.I,
-    )
-    _MONTHS = r"(?:January|February|March|April|May|June|July|August|September|October|November|December)"
-    absolute_deadline_re = re.compile(
-        r"\b(?P<prep>by|before)\s+(?P<date>\d{1,2}\s+" + _MONTHS + r"\s+\d{4}"
-        r"|" + _MONTHS + r"\s+\d{1,2},?\s+\d{4}"
-        r"|\d{1,2}[/-]\d{1,2}[/-]\d{2,4})\b"
-    )
-    absolute_dates: list[tuple[str, dict[str, Any], str]] = []
-    for segment in segments:
-        text = segment["text"]
-        for match in absolute_deadline_re.finditer(text):
-            context = text[max(0, match.start() - 40) : match.start()].lower()
-            if _MILESTONE_NOUN.search(context):
-                continue
-            date_value = match.group("date").strip().lower()
-            if not any(existing == date_value for existing, _, _ in absolute_dates):
-                absolute_dates.append((date_value, segment, match.group(0).strip()))
-    if len(absolute_dates) > 1:
-        first, second = absolute_dates[0], absolute_dates[1]
-        findings.append(
-            _finding(
-                "conflict",
-                f"Conflicting absolute deadlines ({first[2]} vs {second[2]})",
-                "Two different calendar deadlines are stated for the same delivery.",
-                "The binding launch date is ambiguous.",
-                f"One team builds to {first[2]}, another to {second[2]}.",
-                "Which absolute deadline is authoritative?",
-                [
-                    make_evidence("", first[1], first[2]),
-                    make_evidence("", second[1], second[2]),
-                ],
-                "high",
-                f"{first[2]} / {second[2]}",
-                "conflicts",
-                0.9,
-                source_kind="client_stated",
-            )
-        )
-
+    # Calendar-date roles, corrections and launch-date conflicts are analysed
+    # by ``calendar_dates`` (including multilingual dates and explicit
+    # "moved to ..."/"Actually, ..." corrections), so this rule module keeps
+    # only numeric deadline conflicts and capability contradictions here.
     # General capability contradiction: one clause asks for a capability while
     # another negates or removes the same capability. Both quotes are preserved.
     # The positive and negative statements may live in the same source segment

@@ -14,7 +14,7 @@ import uuid
 from typing import Any, Callable
 
 from app.config import get_settings
-from app.services import actor_roles, ambiguity_taxonomy, domains as domain_engine, extractor, language, multilingual, multilingual_rules, polarity, rules, usage_tracking
+from app.services import actor_roles, ambiguity_taxonomy, calendar_dates, domains as domain_engine, extractor, language, multilingual, multilingual_rules, polarity, rules, usage_tracking
 from app.services.assumption_firewall import tag_all
 from app.services.brief import compose_brief
 from app.services.dependencies import build_requirement_dependencies
@@ -555,6 +555,11 @@ def analyze(
     ) or []
     if ambiguity_requirements:
         requirements = requirements + list(ambiguity_requirements)
+    calendar_facts = stage(
+        "04f_calendar_dates",
+        lambda: calendar_dates.sync_requirements(raw_text, segments, requirements),
+        "calendar date roles, corrections and conflicts",
+    ) or {}
     requirements = stage("05_evidence_mapping", lambda: requirements, "offsets already mapped") or requirements
     requirements = stage("06_exact_quote_validation", lambda: requirements, "assumption firewall") or requirements
     from app.services.semantic_support import model_health
@@ -670,7 +675,33 @@ def analyze(
         lambda: rules.findings_from_decision_specs(dom_specs, segments),
         "domain decisions -> findings",
     ) or []
-    findings = ambiguity_findings + domain_ambiguities + legacy_findings + domain_findings
+    findings = (
+        ambiguity_findings
+        + domain_ambiguities
+        + list(calendar_facts.get("findings") or [])
+        + legacy_findings
+        + domain_findings
+    )
+    # Generic "what measurable acceptance criterion..." gaps are redundant when
+    # the same sentence already produced specific vague-term questions (for
+    # example modern / simple / ASAP). Keep the specific questions instead.
+    vague_segment_ids = {
+        str(ev.get("segment_id") or "")
+        for finding in findings
+        if finding.get("type") == "vague_term"
+        for ev in finding.get("evidence", [])
+        if ev.get("segment_id")
+    }
+    if vague_segment_ids:
+        findings = [
+            finding
+            for finding in findings
+            if finding.get("type") != "acceptance_gap"
+            or not any(
+                str(ev.get("segment_id") or "") in vague_segment_ids
+                for ev in finding.get("evidence", [])
+            )
+        ]
 
     def dependency_stage() -> list[dict[str, Any]]:
         """Requirement-ID-anchored dependency graph.
@@ -688,7 +719,11 @@ def analyze(
     dependencies = stage("11_dependency_analysis", dependency_stage, "requirement-ID directed graph") or []
 
     # 13/14 Status + assumption firewall
-    requirements = stage("14_status_classification", lambda: apply_statuses(requirements, findings), "confirmed/unclear/missing") or requirements
+    requirements = stage(
+        "14_status_classification",
+        lambda: apply_statuses(requirements, findings, segments=segments),
+        "confirmed/unclear/missing",
+    ) or requirements
     # Multiple different numeric deadlines in one brief are unresolved even if
     # each quote is exact. Never leave one of them silently confirmed.
     deadline_reqs = [

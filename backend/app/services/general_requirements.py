@@ -100,10 +100,56 @@ _CHANGE_CUE = re.compile(
     r"\b(?:instead\s+of|rather\s+than|change[sd]?\s+from|no\s+longer|anymore)\b",
     re.I,
 )
+# Commercial requests to the recipient ("Please send a quote by Friday") ask
+# for a proposal or price; they are not product scope or deliverables.
+_COMMERCIAL_REQUEST = re.compile(
+    r"\b(?:send|give|provide|share|email|reply\s+with)\s+(?:us\s+|me\s+)?(?:a\s+|your\s+|the\s+)?"
+    r"(?:quote|quotation|estimate|proposal|pricing|price\s+list|cost\s+breakdown)\b",
+    re.I,
+)
 _CONDITION_CUE = re.compile(
     r"\b(?:only\s+if|unless|otherwise|provided\s+that|in\s+case\s+the)\b",
     re.I,
 )
+
+# Explicit constraints: chosen technology, measurable performance bounds and
+# accessibility obligations. These are clauses worth listing as constraints
+# rather than treating as generic capabilities.
+_TECH_USE_CUE = re.compile(
+    r"\b(?:use|uses|using|built\s+(?:with|on|using)|powered\s+by|developed\s+(?:with|in))\s+"
+    r"(?:the\s+)?(?:WordPress|WooCommerce|Flutter|React(?:\s+Native)?|Next\.?js|Node\.?js|Django|Laravel|"
+    r"Shopify|Magento|Firebase|Supabase|MySQL|PostgreSQL|MongoDB|AWS|Azure|Google\s+Cloud|Figma|"
+    r"PHP|Python|Java|Kotlin|Swift)\b",
+    re.I | re.UNICODE,
+)
+_MEASURABLE_PERF_CUE = re.compile(
+    r"\b(?:load|loads|loading|respond|responds|response|render|renders|start|starts|open|opens)\b"
+    r"[^.!?;\n]{0,40}\b(?:under|within|in|less\s+than|below)\s+\d+(?:\.\d+)?\s*"
+    r"(?:seconds?|secs?|ms|milliseconds?|minutes?)\b",
+    re.I | re.UNICODE,
+)
+_ACCESSIBILITY_CUE = re.compile(
+    r"\b(?:accessible\s+to\s+(?:screen\s+readers?|keyboard(?:\s+users)?|users?\s+with\s+disabilities?)|"
+    r"keyboard[- ]accessible|wcag\s*(?:2\.\d|3\.\d)?|screen[- ]reader\s+compatible|aria\s+labels?)\b",
+    re.I | re.UNICODE,
+)
+
+
+def _is_constraint_clause(text: str) -> bool:
+    return bool(
+        _TECH_USE_CUE.search(text or "")
+        or _MEASURABLE_PERF_CUE.search(text or "")
+        or _ACCESSIBILITY_CUE.search(text or "")
+    )
+
+
+def _has_predicate(text: str) -> bool:
+    return bool(
+        _ACTION_CUE.search(text or "")
+        or _is_constraint_clause(text or "")
+        or _PROJECT_TYPE.search(text or "")
+        or _DATE_CUE.search(text or "")
+    )
 
 _LEADING_NOISE = re.compile(
     r"^\s*(?:and|अन्य|और|आणि|also|then|the\s+)?\s*(?:users?|students?|teachers?|parents?|buyers?|customers?|"
@@ -124,8 +170,8 @@ def _clauses(segment_text: str, start: int) -> list[tuple[int, int, str]]:
         if token in {"and", "और", "आणि", "तथा"}:
             left = segment_text[max(0, m.start() - 60) : m.start()]
             right = segment_text[m.end() : m.end() + 60]
-            left_verb = bool(_ACTION_CUE.search(left))
-            right_verb = bool(_ACTION_CUE.search(right))
+            left_verb = _has_predicate(left)
+            right_verb = _has_predicate(right)
             if not (left_verb and right_verb):
                 continue
         boundaries.append(m.end())
@@ -158,6 +204,8 @@ def _classify(clause: str, is_first_clause: bool) -> str:
         return "constraint"
     if _DATE_CUE.search(clause) and re.search(r"\d", clause):
         return "date"
+    if _is_constraint_clause(clause):
+        return "constraint"
     if _DELIVERABLE_CUE.search(clause) and re.search(
         r"\b(?:need|we\s+need|chahiye|हवे|हवी|required|deliver|create|provide|एक|needed)\b",
         clause,
@@ -182,6 +230,19 @@ def _statement_for(clause: str, req_type: str) -> str:
     if len(raw) < 3:
         raw = clause.strip(" \t\r\n,;:।.!?-")
     raw = re.sub(r"\s+", " ", raw)
+    if req_type == "constraint":
+        stripped = re.sub(
+            r"^\s*(?:the\s+|our\s+|your\s+)?(?:site|website|web\s+app|web\s+application|app|application|"
+            r"platform|system|portal|product|store|shop|it)\s+(?:must|should|will|needs?\s+to|has\s+to)\s+(?:be\s+)?",
+            "",
+            raw,
+            flags=re.I,
+        )
+        stripped = re.sub(
+            r"^\s*(?:must|should|has\s+to|needs?\s+to)\s+(?:be\s+)?", "", stripped, flags=re.I
+        )
+        if stripped.strip():
+            raw = stripped.strip()
     if len(raw) > 140:
         raw = raw[:140].rsplit(" ", 1)[0]
     return raw[0].upper() + raw[1:]
@@ -266,9 +327,14 @@ def extract_general_requirements(
             first = False
             if len(clause) < 8 or len(clause.split()) > 45:
                 continue
-            if _VAGUE_ONLY.match(clause) or _NEGATION.search(clause) or _QUESTION_CUE.search(clause) or _CHANGE_CUE.search(clause) or _CONDITION_CUE.search(clause):
+            if _VAGUE_ONLY.match(clause) or _NEGATION.search(clause) or _COMMERCIAL_REQUEST.search(clause) or _QUESTION_CUE.search(clause) or _CHANGE_CUE.search(clause) or _CONDITION_CUE.search(clause):
                 continue
-            if not _ACTION_CUE.search(clause) and not _PROJECT_TYPE.search(clause) and not _DATE_CUE.search(clause):
+            if (
+                not _ACTION_CUE.search(clause)
+                and not _is_constraint_clause(clause)
+                and not _PROJECT_TYPE.search(clause)
+                and not _DATE_CUE.search(clause)
+            ):
                 continue
             if _overlaps_existing(start, end, covered) or _overlaps_existing(start, end, emitted):
                 continue

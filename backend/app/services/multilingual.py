@@ -19,6 +19,17 @@ from app.services import extractor, lexicon
 from app.services.evidence import make_evidence, verified
 
 _DEVANAGARI = re.compile(r"[\u0900-\u097F]")
+_PUBLIC_PHONE_RE = re.compile(r"फोन|फ़ोन|\bphones?\b|मोबाइल|\bmobile\b", re.I)
+_PUBLIC_PROFILE_RE = re.compile(r"प्रोफ़ाइल|प्रोफाइल|\bprofiles?\b", re.I)
+_PRIVACY_NEGATION_RE = re.compile(
+    r"दाखवू\s*नका|दाखवू\s*नको|शामिल\s*न\s*करें|शामिल\s*न\s*करा|समावेश\s*न\s*करा|"
+    r"नहीं|नही|नको|नका|न\s*करें|न\s*करा|\bnahi\b|\bnahin\b|\bnot\b|\bnever\b|\bdo\s+not\b|\bdon't\b",
+    re.I,
+)
+_CONDITION_RE = re.compile(
+    r"(?:when|whenever|if|once|जब|अगर|यदि|जेव्हा|जर|\bjab\w*\b|\bagar\b|\byadi\b)\s+([^,.;।!?]+)",
+    re.I,
+)
 _ROMAN_HINT = re.compile(
     r"\b(?:chahiye|chahie|karo|karein|karna|karne|kijiye|hoga|hogi|honge|nahi|nahin|hata|hatao|hata\s+do|"
     r"jodo|jodna|jodein|shamil|ke\s+liye|ki\s+zaroorat|mujhe|hume|humein|ahe|aahe|ahet|pahije|hava|havi|nako|kara|karun|dakhva|dakhvat|sathi|madhe)\b",
@@ -176,7 +187,7 @@ def extract_multilingual_requirements(
     categories: set[str] = set()
     seen: set[tuple[str, str]] = set()
 
-    def add(key: str, category: str, statement: str, req_type: str, quote: str, segment: dict[str, Any], priority: str = "should") -> None:
+    def add(key: str, category: str, statement: str, req_type: str, quote: str, segment: dict[str, Any], priority: str = "should", condition: str = "") -> None:
         quote = _quote_ok(raw_text, segment, quote)
         if not quote:
             return
@@ -190,11 +201,18 @@ def extract_multilingual_requirements(
         req = extractor._requirement(category, statement, req_type, quote, evidence, priority=priority)
         req["language"] = (lang or {}).get("code", "und")
         req["extraction_rule"] = f"multilingual:{key}"
+        if condition:
+            req["condition"] = condition
         requirements.append(req)
         categories.add(category)
 
     for segment in segments:
         text = segment["text"]
+        condition_match = _CONDITION_RE.search(text)
+        condition = (
+            re.sub(r"\s+", " ", condition_match.group(1)).strip(" .,;:!?।")
+            if condition_match else ""
+        )
         # --- Rule-based features ------------------------------------------
         guest_spans: list[tuple[int, int]] = []
         for key, pattern, category, statement, req_type in FEATURE_RULES:
@@ -204,7 +222,10 @@ def extract_multilingual_requirements(
                 quote = match.group(0)
                 if key == "guest_checkout":
                     guest_spans.append((match.start(), match.end()))
-                add(key, category, statement, req_type, quote, segment)
+                add(
+                    key, category, statement, req_type, quote, segment,
+                    condition=condition if key == "notifications" else "",
+                )
         # Generic checkout: skip matches that are part of "guest checkout".
         for key, pattern, category, statement, req_type in FEATURE_RULES:
             if key != "checkout":
@@ -237,6 +258,32 @@ def extract_multilingual_requirements(
             if has_provider or (has_payment and has_assignment):
                 display = _brand_display(brand_match.group(0))
                 add("payment_provider", "payments", f"Payment provider: {display}", "feature", clause, segment, priority="must")
+
+        # --- Public phone / profile privacy exclusion ----------------------
+        # "सार्वजनिक फोन नंबर दाखवू नका", "सार्वजनिक फ़ोन नंबर और
+        # सार्वजनिक प्रोफ़ाइल शामिल न करें", "Phone numbers public nahi
+        # chahiye but public profile nahi chahiye" are explicit exclusions,
+        # not positive scope.  Keep the entire client sentence as the exact
+        # quote/evidence (including both phone and profile when both occur).
+        if _PUBLIC_PHONE_RE.search(text) and _PRIVACY_NEGATION_RE.search(text):
+            quote = text.strip()
+            has_profile = bool(_PUBLIC_PROFILE_RE.search(quote))
+            statement = "Excluded: Show phone numbers" + (
+                " or public profiles" if has_profile else ""
+            )
+            evidence = make_evidence(raw_text, segment, quote)
+            if verified(evidence):
+                req = extractor._requirement(
+                    "privacy", statement, "exclusion", quote, evidence, priority="must"
+                )
+                req["language"] = (lang or {}).get("code", "und")
+                req["extraction_rule"] = "multilingual:public_privacy_exclusion"
+                req["exclusion"] = True
+                req["polarity"] = "excluded"
+                req["original_type"] = "constraint"
+                req["reason"] = "Explicitly excluded (negated) in the client message."
+                requirements.append(req)
+                categories.add("privacy")
 
         # --- Timeline / delivery duration ---------------------------------
         duration_match = _DURATION_RE.search(text)
